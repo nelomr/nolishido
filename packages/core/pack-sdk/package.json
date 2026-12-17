@@ -1,0 +1,35 @@
+{
+  "name": "@nolishido/pack-sdk",
+  "version": "0.1.0",
+  "description": "VerticalPack contract: schema, signed-pack validator and crypto-agile signature policy.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nelomr/nolishido.git",
+    "directory": "packages/core/pack-sdk"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.mts",
+        "import": "./dist/index.mjs"
+      }
+    },
+    "access": "public"
+  },
+  "scripts": {
+    "build": "vp pack src/index.ts --dts",
+    "prepack": "pnpm run build",
+    "test": "vp test"
+  },
+  "devDependencies": {
+    "vite-plus": "catalog:"
+  }
+}

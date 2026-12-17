@@ -1,0 +1,29 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/core/shell",
+  "crates/core/shell/tests/fixtures/extension-plugin",
+  "crates/core/shell/tests/fixtures/extension-app",
+  "apps/core/desktop/src-tauri",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.100"
+license = "MPL-2.0"
+repository = "https://github.com/nelomr/nolishido"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+cognitive_complexity = "deny"

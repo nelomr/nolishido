@@ -1,0 +1,33 @@
+{
+  "name": "@nolishido/shell-desktop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Neutral desktop shell frontend: bootstrap reused by the official app.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nelomr/nolishido.git",
+    "directory": "apps/core/desktop"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "vp dev",
+    "build": "vp build",
+    "tauri": "tauri"
+  },
+  "dependencies": {
+    "@pinia/colada": "catalog:",
+    "@tauri-apps/api": "catalog:",
+    "pinia": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

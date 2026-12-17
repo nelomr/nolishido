@@ -1,0 +1,18 @@
+# Limits mirror the TS quality gates. File length has no clippy lint:
+# scripts/rs-file-lines.ts enforces 600 code lines per .rs file.
+cognitive-complexity-threshold = 8
+too-many-lines-threshold = 60
+too-many-arguments-threshold = 5
+excessive-nesting-threshold = 4
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true
+
+# Runtime plugin add/replace/remove bypasses the extension hook's name claims (F5(b)).
+# Paths are the crate-root re-exports of tauri::app::AppHandle.
+disallowed-methods = [
+  { path = "tauri::AppHandle::plugin", reason = "plugins are registered at build through the extension hook; adding, replacing or removing one at runtime bypasses its name claims" },
+  { path = "tauri::AppHandle::plugin_boxed", reason = "plugins are registered at build through the extension hook; adding, replacing or removing one at runtime bypasses its name claims" },
+  { path = "tauri::AppHandle::remove_plugin", reason = "plugins are registered at build through the extension hook; adding, replacing or removing one at runtime bypasses its name claims" },
+]

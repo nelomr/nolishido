@@ -1,0 +1,43 @@
+{
+  "name": "nolishido",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Nolishido: local-first, deterministic desktop platform for vertical workstations.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nelomr/nolishido.git"
+  },
+  "type": "module",
+  "scripts": {
+    "prepare": "vp config",
+    "check": "vp check",
+    "fmt": "vp fmt",
+    "lint": "vp lint",
+    "test": "vp test",
+    "leaks": "node scripts/leaks.ts",
+    "core-boundary": "node scripts/core-boundary.ts",
+    "mutate": "node scripts/mutate.ts",
+    "ready": "vp check && vp run leaks && vp run core-boundary && vp test"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
+    "@stryker-mutator/core": "catalog:",
+    "@stryker-mutator/vitest-runner": "catalog:",
+    "@types/node": "catalog:",
+    "eslint-plugin-security": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

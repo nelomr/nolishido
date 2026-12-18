@@ -4,9 +4,9 @@
 
 //! Signed-envelope scenarios, verified through `verify_envelope`. Most scenarios use fake signature
 //! algorithms; the native-only modules use the `aws-lc-rs` adapters with keys generated at test
-//! time. Covered: envelope shape and unknown members, signatures over type and payload (DSSE PAE),
-//! hybrid signatures per key, small-order Ed25519 key policy (checked with a spy port), keys of the
-//! role, role threshold with one or several keys, and unknown algorithms.
+//! time. Covered: envelope shape, unknown members and non-object forms, signatures over type and
+//! payload (DSSE PAE), hybrid signatures per key, small-order Ed25519 key policy (checked with a spy
+//! port), keys of the role, role threshold with one or several keys, and unknown algorithms.
 
 mod dsse_pae;
 mod envelope_shape;

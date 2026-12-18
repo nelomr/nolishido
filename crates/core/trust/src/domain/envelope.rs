@@ -30,6 +30,16 @@ impl SignedEnvelope {
             signatures,
         }
     }
+
+    /// The `payloadType`, not yet covered by a verified signature.
+    pub(crate) fn payload_type(&self) -> &str {
+        &self.payload_type
+    }
+
+    /// The payload bytes, not yet covered by a verified signature.
+    pub(crate) fn payload(&self) -> &[u8] {
+        &self.payload
+    }
 }
 
 /// One `signatures[]` entry; `algorithm` is `None` when this build does not know its `alg`.

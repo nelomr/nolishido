@@ -8,6 +8,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde::Deserialize;
 
+use super::json_object::JsonObject;
 use crate::domain::{
     AlgorithmId, EnvelopeSignature, KeyId, MalformedReason, SignedEnvelope, TrustError,
 };
@@ -18,7 +19,7 @@ struct EnvelopeDto {
     #[serde(rename = "payloadType")]
     payload_type: String,
     payload: String,
-    signatures: Vec<SignatureDto>,
+    signatures: Vec<JsonObject<SignatureDto>>,
 }
 
 #[derive(Deserialize)]
@@ -38,7 +39,7 @@ struct SignatureDto {
 /// match the envelope format, and with [`MalformedReason::Base64`] when a `payload` or `sig` is not
 /// strict base64.
 pub(crate) fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustError> {
-    let dto: EnvelopeDto = serde_json::from_slice(envelope)
+    let JsonObject(dto) = serde_json::from_slice::<JsonObject<EnvelopeDto>>(envelope)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
     let payload = decode_base64(&dto.payload)?;
     let signatures = dto
@@ -49,7 +50,7 @@ pub(crate) fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustErr
     Ok(SignedEnvelope::new(dto.payload_type, payload, signatures))
 }
 
-fn signature(dto: SignatureDto) -> Result<EnvelopeSignature, TrustError> {
+fn signature(JsonObject(dto): JsonObject<SignatureDto>) -> Result<EnvelopeSignature, TrustError> {
     Ok(EnvelopeSignature::new(
         algorithm_id(&dto.alg),
         KeyId::new(dto.keyid),
@@ -66,7 +67,12 @@ fn algorithm_id(wire_id: &str) -> Option<AlgorithmId> {
     }
 }
 
-fn decode_base64(encoded: &str) -> Result<Vec<u8>, TrustError> {
+/// Decodes `encoded` strictly (standard alphabet, canonical padding, no trailing bits).
+///
+/// # Errors
+///
+/// [`TrustError::Malformed`] with [`MalformedReason::Base64`] when `encoded` is not strict base64.
+pub(super) fn decode_base64(encoded: &str) -> Result<Vec<u8>, TrustError> {
     STANDARD
         .decode(encoded)
         .map_err(|_| TrustError::Malformed(MalformedReason::Base64))

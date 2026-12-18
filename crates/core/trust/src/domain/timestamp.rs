@@ -5,3 +5,11 @@
 /// Seconds since the Unix epoch, UTC. Metadata is expired when `expires_at <= clock.now()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Timestamp(u64);
+
+impl Timestamp {
+    /// Wraps `seconds` since the Unix epoch, UTC, as given.
+    #[must_use]
+    pub(crate) fn new(seconds: u64) -> Self {
+        Self(seconds)
+    }
+}

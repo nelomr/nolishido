@@ -12,5 +12,8 @@ description = "Trust chain for signed Nolishido metadata: ports, domain rules an
 # Third-party trust roots are compiled out until the human decides otherwise.
 third-party-roots = []
 
+[dependencies]
+thiserror = "2.0"
+
 [lints]
 workspace = true

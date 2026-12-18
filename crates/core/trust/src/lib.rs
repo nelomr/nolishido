@@ -7,3 +7,9 @@
 mod adapters;
 mod domain;
 mod ports;
+
+pub use domain::{
+    AlgorithmId, MetadataKind, PackId, SeenVersionsUnavailable, Timestamp, TrustRootId, Version,
+    VersionedItem,
+};
+pub use ports::{Clock, SeenVersions, SignatureAlgorithm};

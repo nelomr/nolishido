@@ -1,7 +1,14 @@
 {
   "name": "@nolishido/pack-sdk",
   "version": "0.1.0",
-  "description": "VerticalPack contract: schema, signed-pack validator and crypto-agile signature policy.",
+  "description": "Authoring tool for Nolishido packs (0.1 exports only the package name).",
+  "keywords": [
+    "nolishido",
+    "pack",
+    "schema",
+    "sdk"
+  ],
+  "homepage": "https://github.com/nelomr/nolishido/tree/main/packages/core/pack-sdk#readme",
   "license": "MPL-2.0",
   "repository": {
     "type": "git",

@@ -7,7 +7,7 @@ license.workspace = true
 repository.workspace = true
 readme = "README.md"
 description = "Neutral Tauri desktop shell library: tray, window state, single instance, logging."
-keywords = ["tauri", "desktop", "tray"]
+keywords = ["tauri", "desktop", "tray", "single-instance", "window-state"]
 categories = ["gui"]
 
 [dependencies]

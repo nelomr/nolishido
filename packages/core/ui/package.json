@@ -1,7 +1,14 @@
 {
   "name": "@nolishido/ui",
   "version": "0.1.0",
-  "description": "Declarative UI blocks rendered from VerticalPack schemas.",
+  "description": "Presentational UI blocks for the Nolishido core (0.1 exports only the package name).",
+  "keywords": [
+    "declarative-ui",
+    "nolishido",
+    "schema-driven",
+    "ui"
+  ],
+  "homepage": "https://github.com/nelomr/nolishido/tree/main/packages/core/ui#readme",
   "license": "MPL-2.0",
   "repository": {
     "type": "git",

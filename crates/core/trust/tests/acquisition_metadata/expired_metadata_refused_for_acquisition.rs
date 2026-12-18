@@ -8,7 +8,6 @@
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError,
-    TrustRootId,
 };
 use serde_json::{Map, Value, json};
 
@@ -31,12 +30,7 @@ use crate::trusted_root::{ROOT_EXPIRES_AT, RootRoles};
 fn acquiring_at<T>(now: u64, acquisition: impl FnOnce(&AcquisitionContext<'_>) -> T) -> T {
     let clock = FakeClock::at(now);
     let seen_versions = InMemorySeenVersions::default();
-    let context = AcquisitionContext::new(
-        &clock,
-        &seen_versions,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context = AcquisitionContext::new(&clock, &seen_versions, MinimumVersions::new(None, None));
     acquisition(&context)
 }
 
@@ -137,12 +131,8 @@ fn expiry_is_judged_at_the_update_start_time() {
     // The root and the list both expire at `LIST_EXPIRES_AT`; the update begins one second before.
     let clock = MovingClock::at(LIST_EXPIRES_AT - 1);
     let no_version_seen = InMemorySeenVersions::default();
-    let context = AcquisitionContext::new(
-        &clock,
-        &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context =
+        AcquisitionContext::new(&clock, &no_version_seen, MinimumVersions::new(None, None));
     clock.move_to(LIST_EXPIRES_AT + 1);
 
     let result = list.acquire(&root, &context).map(|_| "acquired");

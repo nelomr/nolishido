@@ -10,8 +10,8 @@
 use std::num::NonZeroU32;
 
 use nolishido_trust::{
-    AcquiredPublishersList, AcquisitionContext, ApiHost, InMemorySeenVersions, MinimumVersions,
-    PublisherId, RoleKeys, TrustError, TrustRootId, VerifiedPublishersList, VerifiedRoot,
+    AcquiredPublishersList, AcquisitionContext, ApiHost, AwsLcSha256, InMemorySeenVersions,
+    MinimumVersions, PublisherId, RoleKeys, TrustError, VerifiedPublishersList, VerifiedRoot,
     verify_publishers_list,
 };
 use serde_json::{Map, Value, json};
@@ -39,9 +39,14 @@ impl ListedPublisher {
         threshold: NonZeroU32,
         api_hosts: &[&'static str],
     ) -> Self {
+        Self::with_keys(id, SigningKeySet::new(seeds, threshold), api_hosts)
+    }
+
+    /// Publisher `id` with `keys` and `api_hosts`.
+    pub fn with_keys(id: &'static str, keys: SigningKeySet, api_hosts: &[&'static str]) -> Self {
         Self {
             id,
-            keys: SigningKeySet::new(seeds, threshold),
+            keys,
             api_hosts: api_hosts.to_vec(),
         }
     }
@@ -104,7 +109,9 @@ pub fn verify_list(
     envelope: &str,
     root: &VerifiedRoot,
 ) -> Result<VerifiedPublishersList, TrustError> {
-    with_fake_algorithms(|algorithms| verify_publishers_list(envelope.as_bytes(), root, algorithms))
+    with_fake_algorithms(|algorithms| {
+        verify_publishers_list(envelope.as_bytes(), root, algorithms, &AwsLcSha256)
+    })
 }
 
 /// Verifies `envelope` as a publishers list against `root` and acquires it through the gate one
@@ -116,11 +123,7 @@ pub fn acquired_list(
 ) -> Result<AcquiredPublishersList, TrustError> {
     let clock = FakeClock::at(LIST_EXPIRES_AT - 1);
     let no_version_seen = InMemorySeenVersions::default();
-    let context = AcquisitionContext::new(
-        &clock,
-        &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context =
+        AcquisitionContext::new(&clock, &no_version_seen, MinimumVersions::new(None, None));
     verify_list(envelope, root)?.acquire(root, &context)
 }

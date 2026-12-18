@@ -1,5 +1,7 @@
 # Mutation testing
 test_tool = "nextest"
+# every feature on, so feature-gated code is mutated and tested in a single run (features are additive)
+all_features = true
 # Logic files only; each later mutation task adds its own logic files to this list.
 examine_globs = [
   "crates/core/trust/src/adapters/envelope_json.rs",
@@ -18,4 +20,17 @@ examine_globs = [
   "crates/core/trust/src/adapters/publishers_list_json.rs",
   "crates/core/trust/src/adapters/registry_index_json.rs",
   "crates/core/trust/src/adapters/in_memory_seen_versions.rs",
+  "crates/core/trust/src/domain/key_id.rs",
+  "crates/core/trust/src/domain/trust_root_id.rs",
+  "crates/core/trust/src/domain/https_url.rs",
+  "crates/core/trust/src/domain/trust_roots.rs",
+  "crates/core/trust/src/domain/role_keys.rs",
+  "crates/core/trust/src/domain/role_payload_type.rs",
+  "crates/core/trust/src/domain/role_scope_policy.rs",
+  "crates/core/trust/src/domain/review_policy.rs",
+  "crates/core/trust/src/adapters/trust_root_verification.rs",
+  "crates/core/trust/src/adapters/third_party_import.rs",
+  "crates/core/trust/src/domain/lowercase_hex.rs",
+  "crates/core/trust/src/domain/trust_root_id_error.rs",
+  "crates/core/trust/src/adapters/trust_root_rotation.rs",
 ]

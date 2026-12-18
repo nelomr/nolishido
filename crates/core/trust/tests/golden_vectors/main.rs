@@ -4,4 +4,12 @@
 
 //! Golden vectors under `tests/golden/`, read as data by one runner per vector kind.
 
+// The key id and root id runners compute with `AwsLcSha256`, which wasm32 builds do not have.
+#[cfg(not(target_arch = "wasm32"))]
+mod fake_signature_algorithm;
+#[cfg(not(target_arch = "wasm32"))]
+mod key_id_vectors;
+mod lowercase_hex;
 mod pae_vectors;
+#[cfg(not(target_arch = "wasm32"))]
+mod root_id_vectors;

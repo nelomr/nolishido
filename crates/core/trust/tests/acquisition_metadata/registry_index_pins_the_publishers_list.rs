@@ -9,7 +9,6 @@
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MalformedReason, MinimumVersions, Role, TrustError,
-    TrustRootId,
 };
 use serde_json::{Map, Value, json};
 
@@ -267,12 +266,8 @@ fn acquired_registry_index_looks_up_its_packs() {
         verify_index(&envelope, &root, &publishers_list).expect("the registry index is verified");
     let clock = FakeClock::at(ROOT_EXPIRES_AT - 1);
     let no_version_seen = InMemorySeenVersions::default();
-    let context = AcquisitionContext::new(
-        &clock,
-        &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context =
+        AcquisitionContext::new(&clock, &no_version_seen, MinimumVersions::new(None, None));
     let acquired = index
         .acquire(&root, &context)
         .expect("the registry index passes the acquisition gate");

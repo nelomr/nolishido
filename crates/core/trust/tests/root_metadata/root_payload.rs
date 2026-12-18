@@ -11,7 +11,9 @@ use std::num::NonZeroU32;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_trust::{Role, RoleKeys, SignatureAlgorithm, TrustError, VerifiedRoot, verify_root};
+use nolishido_trust::{
+    AwsLcSha256, Role, RoleKeys, SignatureAlgorithm, TrustError, VerifiedRoot, verify_root,
+};
 use serde_json::{Map, Value, json};
 
 use crate::fake_signature_algorithm::FakeSignatureAlgorithm;
@@ -35,10 +37,15 @@ pub struct RootRole {
 impl RootRole {
     /// A role of one key per seed, in order, with `threshold`.
     pub fn new(seeds: &[u8], threshold: NonZeroU32) -> Self {
-        Self {
-            keys: seeds.iter().map(|seed| SigningKey::new(*seed)).collect(),
+        Self::of_keys(
+            seeds.iter().map(|seed| SigningKey::new(*seed)).collect(),
             threshold,
-        }
+        )
+    }
+
+    /// A role of `keys`, in order, with `threshold`.
+    pub fn of_keys(keys: Vec<SigningKey>, threshold: NonZeroU32) -> Self {
+        Self { keys, threshold }
     }
 
     /// The keys and threshold this role lists, as the verifier is expected to return them.
@@ -55,7 +62,8 @@ impl RootRole {
         self.keys.iter().take(threshold)
     }
 
-    fn listed(&self) -> Value {
+    /// The keys and threshold of this role as a signed listing names them.
+    pub fn listed(&self) -> Value {
         let keys: Vec<Value> = self.keys.iter().map(SigningKey::listed).collect();
         json!({
             "keys": keys,
@@ -116,9 +124,25 @@ impl PrimaryRoles {
 
     /// The members of root metadata `version` listing these roles.
     pub fn payload_at(&self, version: u64) -> Map<String, Value> {
+        self.payload_listing(version, |_| true)
+    }
+
+    /// The members of root metadata version 1 listing these roles except `missing`.
+    pub fn payload_without(&self, missing: Role) -> Map<String, Value> {
+        self.payload_without_at(VERSION, missing)
+    }
+
+    /// The members of root metadata `version` listing these roles except `missing`.
+    pub fn payload_without_at(&self, version: u64, missing: Role) -> Map<String, Value> {
+        self.payload_listing(version, |role| role != missing)
+    }
+
+    /// The members of root metadata `version` listing those of these roles that `keeps` keeps.
+    fn payload_listing(&self, version: u64, keeps: impl Fn(Role) -> bool) -> Map<String, Value> {
         let roles: Map<String, Value> = self
             .listed()
             .into_iter()
+            .filter(|(_, role, _)| keeps(*role))
             .map(|(name, _, role)| (name.to_owned(), role.listed()))
             .collect();
         let mut members = Map::new();
@@ -149,7 +173,7 @@ pub fn signed_by(signers: &[&RootRole], payload_type: &str, payload: Map<String,
 
 /// An envelope of `payload_type` carrying the root metadata text `payload` as is, signed with
 /// both algorithms by a threshold of the keys of each of `signers`.
-fn signed_text_by(signers: &[&RootRole], payload_type: &str, payload: &str) -> String {
+pub fn signed_text_by(signers: &[&RootRole], payload_type: &str, payload: &str) -> String {
     let signatures: Vec<Value> = signers
         .iter()
         .flat_map(|role| role.threshold_signers())
@@ -165,16 +189,17 @@ fn signed_text_by(signers: &[&RootRole], payload_type: &str, payload: &str) -> S
 
 /// Verifies `envelope` as initial root metadata with both fake algorithms.
 pub fn verify(envelope: &str) -> Result<VerifiedRoot, TrustError> {
-    with_fake_algorithms(|algorithms| verify_root(envelope.as_bytes(), algorithms))
+    with_fake_algorithms(|algorithms| verify_root(envelope.as_bytes(), algorithms, &AwsLcSha256))
 }
 
 /// Verifies `envelope` as the rotation of `trusted` to its next root metadata with both fake
 /// algorithms.
 pub fn rotate(trusted: &VerifiedRoot, envelope: &str) -> Result<VerifiedRoot, TrustError> {
-    with_fake_algorithms(|algorithms| trusted.rotate(envelope.as_bytes(), algorithms))
+    with_fake_algorithms(|algorithms| trusted.rotate(envelope.as_bytes(), algorithms, &AwsLcSha256))
 }
 
-fn with_fake_algorithms<T>(verification: impl FnOnce(&[&dyn SignatureAlgorithm]) -> T) -> T {
+/// Runs `verification` with both fake algorithms.
+pub fn with_fake_algorithms<T>(verification: impl FnOnce(&[&dyn SignatureAlgorithm]) -> T) -> T {
     let ed25519 = FakeSignatureAlgorithm::ed25519();
     let ml_dsa_65 = FakeSignatureAlgorithm::ml_dsa_65();
     verification(&[&ed25519, &ml_dsa_65])

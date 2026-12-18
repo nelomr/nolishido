@@ -11,7 +11,7 @@ use crate::domain::{SeenVersionsUnavailable, Version, VersionedItem};
 use crate::ports::SeenVersions;
 
 /// Keeps the highest version seen per item in memory; `record` keeps the maximum, so the highest seen
-/// never decreases even when concurrent acquisitions record out of order (G22).
+/// never decreases even when concurrent acquisitions record out of order.
 #[derive(Debug, Default)]
 pub struct InMemorySeenVersions {
     highest: Mutex<HashMap<VersionedItem, Version>>,

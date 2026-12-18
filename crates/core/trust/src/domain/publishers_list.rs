@@ -5,13 +5,11 @@
 use std::collections::HashMap;
 
 use super::{
-    ApiHost, PublisherId, Role, RoleKeys, SignedEnvelope, Timestamp, TrustError, VerifiedRoot,
-    Version, by_unique_id, threshold_reachable, verify_signatures,
+    ApiHost, PublisherId, Role, RoleKeys, SignedEnvelope, Timestamp, TrustError, TrustRootId,
+    VerifiedRoot, Version, by_unique_id, reserved_payload_type, threshold_reachable,
+    verify_signatures,
 };
-use crate::ports::SignatureAlgorithm;
-
-/// The payload type of an envelope carrying a publishers list.
-const PUBLISHERS_LIST_PAYLOAD_TYPE: &str = "application/vnd.nolishido.publishers-list+json";
+use crate::ports::{Digest, SignatureAlgorithm};
 
 /// The payload of `envelope`, which must carry a publishers list.
 ///
@@ -19,7 +17,7 @@ const PUBLISHERS_LIST_PAYLOAD_TYPE: &str = "application/vnd.nolishido.publishers
 ///
 /// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
 pub(crate) fn publishers_list_payload(envelope: &SignedEnvelope) -> Result<&[u8], TrustError> {
-    envelope.payload_of_type(PUBLISHERS_LIST_PAYLOAD_TYPE)
+    envelope.payload_of_type(reserved_payload_type(Role::Publishers))
 }
 
 /// One publisher of the publishers list: its id, keys and threshold, and allowed API hosts.
@@ -68,19 +66,27 @@ pub(crate) struct UnverifiedPublishersList {
 }
 
 impl UnverifiedPublishersList {
-    /// A publishers list listing `publishers`.
+    /// A publishers list listing `publishers`, whose declared key ids are checked against the key
+    /// ids computed through `digest` before the thresholds are counted.
     ///
     /// # Errors
     ///
     /// [`TrustError::Malformed`] with [`MalformedReason::Shape`](super::MalformedReason::Shape) when
-    /// a publisher id is listed more than once, and [`TrustError::RoleThresholdUnreachable`] when a
-    /// publisher lists fewer distinct key ids than its threshold.
+    /// a publisher id is listed more than once, [`TrustError::KeyIdMismatch`] when a publisher key
+    /// declares another key id than the one computed from its public keys,
+    /// [`TrustError::DigestUnavailable`] when `digest` cannot compute a key id, and
+    /// [`TrustError::RoleThresholdUnreachable`] when a publisher lists fewer distinct key ids than
+    /// its threshold.
     pub(crate) fn new(
         version: Version,
         expires_at: Timestamp,
         publishers: Vec<Publisher>,
+        digest: &dyn Digest,
     ) -> Result<Self, TrustError> {
         let publishers = by_unique_id(publishers, Publisher::id)?;
+        publishers
+            .values()
+            .try_for_each(|publisher| publisher.keys.check_key_ids(digest))?;
         if publishers
             .values()
             .all(|publisher| threshold_reachable(&publisher.keys))
@@ -112,6 +118,7 @@ impl UnverifiedPublishersList {
         let role = root.require_role(Role::Publishers)?;
         let signed_payload = verify_signatures(envelope, role, algorithms)?.into_payload();
         Ok(VerifiedPublishersList {
+            root: root.id().clone(),
             version: self.version,
             expires_at: self.expires_at,
             publishers: self.publishers,
@@ -120,9 +127,12 @@ impl UnverifiedPublishersList {
     }
 }
 
-/// A publishers list signed by a threshold of the `publishers` keys; built only by the verifier.
+/// A publishers list signed by a threshold of the `publishers` keys, bound to the id of the trust
+/// root it was verified against; built only by the verifier.
 #[derive(Debug)]
 pub struct VerifiedPublishersList {
+    /// The id of the trust root this list was verified against.
+    root: TrustRootId,
     version: Version,
     expires_at: Timestamp,
     publishers: HashMap<PublisherId, Publisher>,
@@ -131,6 +141,12 @@ pub struct VerifiedPublishersList {
 }
 
 impl VerifiedPublishersList {
+    /// The id of the trust root this publishers list was verified against.
+    #[must_use]
+    pub fn root_id(&self) -> &TrustRootId {
+        &self.root
+    }
+
     /// The publishers list version.
     #[must_use]
     pub fn version(&self) -> Version {

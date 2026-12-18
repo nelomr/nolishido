@@ -14,12 +14,14 @@ use super::json_object::JsonObject;
 use crate::domain::{
     KeyId, MalformedReason, Role, RoleKey, RoleKeys, Timestamp, TrustError, UnverifiedRoot, Version,
 };
+use crate::ports::Digest;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RootMetadataDto {
     version: u64,
     expires_at: u64,
+    registry_url: Option<String>,
     roles: JsonObject<RolesDto>,
 }
 
@@ -56,10 +58,20 @@ pub(super) struct KeyDto {
 ///
 /// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the payload is not JSON or does
 /// not match the root metadata format, and with [`MalformedReason::Base64`] when a public key is
-/// not strict base64; [`TrustError::RoleThresholdUnreachable`] when a role lists fewer distinct
-/// key ids than its threshold.
-pub(crate) fn parse_root_metadata(payload: &[u8]) -> Result<UnverifiedRoot, TrustError> {
-    let JsonObject(dto) = serde_json::from_slice::<JsonObject<RootMetadataDto>>(payload)
+/// not strict base64; [`TrustError::KeyIdMismatch`] when a key declares another key id than the
+/// one computed from its public keys through `digest`, [`TrustError::DigestUnavailable`] when
+/// `digest` cannot compute a key id, and [`TrustError::RoleThresholdUnreachable`] when a role
+/// lists fewer distinct key ids than its threshold.
+pub(crate) fn parse_root_metadata(
+    payload: &[u8],
+    digest: &dyn Digest,
+) -> Result<UnverifiedRoot, TrustError> {
+    let JsonObject(RootMetadataDto {
+        version,
+        expires_at,
+        registry_url,
+        roles,
+    }) = serde_json::from_slice::<JsonObject<RootMetadataDto>>(payload)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
     let JsonObject(RolesDto {
         root,
@@ -67,7 +79,7 @@ pub(crate) fn parse_root_metadata(payload: &[u8]) -> Result<UnverifiedRoot, Trus
         registry,
         release,
         licence,
-    }) = dto.roles;
+    }) = roles;
     let delegated = [
         (Role::Publishers, publishers),
         (Role::Registry, registry),
@@ -78,11 +90,13 @@ pub(crate) fn parse_root_metadata(payload: &[u8]) -> Result<UnverifiedRoot, Trus
     .filter_map(|(role, listed)| listed.map(|listed| Ok((role, role_keys(listed)?))))
     .collect::<Result<HashMap<_, _>, TrustError>>()?;
     UnverifiedRoot::new(
-        Version::new(dto.version),
-        Timestamp::new(dto.expires_at),
+        Version::new(version),
+        Timestamp::new(expires_at),
         role_keys(root)?,
         delegated,
+        digest,
     )
+    .map(|root| root.with_registry_url(registry_url))
 }
 
 fn role_keys(JsonObject(dto): JsonObject<RoleDto>) -> Result<RoleKeys, TrustError> {

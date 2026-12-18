@@ -15,10 +15,12 @@ pub use adapters::{
     verify_root,
 };
 pub use domain::{
-    AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext, AlgorithmId, ApiHost,
-    DigestUnavailable, KeyId, MalformedReason, MetadataKind, MinimumVersions, PackEntry, PackId,
-    Publisher, PublisherId, Role, RoleKey, RoleKeys, SeenVersionsUnavailable, Timestamp,
-    TrustError, TrustRootId, VerifiedEnvelope, VerifiedPublishersList, VerifiedRegistryIndex,
-    VerifiedRoot, Version, VersionedItem, pre_authentication_encoding,
+    Acceptance, AcceptedPack, AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext,
+    AlgorithmId, ApiHost, DigestUnavailable, FullPublisherId, HttpsUrl, KeyId, MalformedReason,
+    MetadataKind, MinimumVersions, ModuleId, PackEntry, PackId, Publisher, PublisherId, Review,
+    Role, RoleKey, RoleKeys, RootKind, SeenVersionsUnavailable, Timestamp, TrustError, TrustRoot,
+    TrustRootId, TrustRootIdError, TrustRoots, VerifiedEnvelope, VerifiedPublishersList,
+    VerifiedRegistryIndex, VerifiedRoot, Version, VersionedItem, pre_authentication_encoding,
+    review,
 };
 pub use ports::{Clock, Digest, SeenVersions, SignatureAlgorithm};

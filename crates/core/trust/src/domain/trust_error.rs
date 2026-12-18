@@ -6,6 +6,7 @@ use super::{MetadataKind, Role, SeenVersionsUnavailable};
 
 /// Why an envelope or metadata was refused.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum TrustError {
     /// The envelope or metadata is not well formed.
     #[error("envelope or metadata refused as malformed")]
@@ -43,6 +44,40 @@ pub enum TrustError {
     /// The `SeenVersions` port could not read or write its record.
     #[error("metadata refused: seen versions are unavailable")]
     SeenVersionsUnavailable(#[from] SeenVersionsUnavailable),
+    /// A key id declared by root metadata or by a publisher of the publishers list differs from the key id computed from its public keys.
+    #[error("metadata refused: a declared key id does not match its public keys")]
+    KeyIdMismatch,
+    /// A publishers list or registry index bound to another trust root id than the root it is used with.
+    #[error("metadata refused: it is bound to another trust root")]
+    RootMismatch,
+    /// The primary root metadata does not delegate one of the five roles.
+    #[error("trust roots refused: the primary root does not list the {0:?} role")]
+    PrimaryRoleMissing(Role),
+    /// A `registry_url` of root metadata that is not an HTTPS URL with a host and no user information.
+    #[error("root metadata refused: the registry location is not an HTTPS URL")]
+    RegistryUrlNotHttps,
+    /// The primary root metadata carries a `registry_url`.
+    #[error("trust roots refused: the primary root carries a registry location")]
+    PrimaryRegistryUrl,
+    /// A rotation in the list of trust roots by a trust root id that is not listed.
+    #[error("root rotation refused: the trust root id is not listed")]
+    TrustRootNotListed,
+    /// The fingerprint confirmed out of band for a third-party root import is not its trust root id.
+    #[cfg(feature = "third-party-roots")]
+    #[error("root import refused: the confirmed fingerprint is not the trust root id")]
+    FingerprintMismatch,
+    /// Third-party root metadata imported without a `registry_url`.
+    #[cfg(feature = "third-party-roots")]
+    #[error("root import refused: the third-party root carries no registry location")]
+    RegistryUrlMissing,
+    /// A third-party root naming, or used for, a role outside `root`, `publishers` and `registry`.
+    #[cfg(feature = "third-party-roots")]
+    #[error("trust root refused: a third-party root is out of scope for the {0:?} role")]
+    RoleOutOfScope(Role),
+    /// A third-party root import whose trust root id is already listed, the primary root's included.
+    #[cfg(feature = "third-party-roots")]
+    #[error("root import refused: the trust root id is already listed")]
+    TrustRootAlreadyListed,
 }
 
 /// What made an envelope or metadata malformed.

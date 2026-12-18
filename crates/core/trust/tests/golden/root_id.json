@@ -1,0 +1,52 @@
+{
+  "cases": [
+    {
+      "id": "one-key",
+      "key_cases": ["real-sizes"],
+      "threshold": 1,
+      "root_id": "777d2128d0cbe26d6a1fdd8dbd83f60e8150a11a7c500d38221d719b289bd4d5"
+    },
+    {
+      "id": "two-keys",
+      "key_cases": ["real-sizes", "short-keys"],
+      "threshold": 2,
+      "root_id": "aa582a05d09acbcc7323c8beb508fd030ee0f3d0c8c5444d8f4412e1fe75bea1"
+    },
+    {
+      "id": "two-keys-reversed",
+      "key_cases": ["short-keys", "real-sizes"],
+      "threshold": 2,
+      "root_id": "aa582a05d09acbcc7323c8beb508fd030ee0f3d0c8c5444d8f4412e1fe75bea1"
+    },
+    {
+      "id": "repeated-key",
+      "key_cases": ["real-sizes", "short-keys", "real-sizes"],
+      "threshold": 2,
+      "root_id": "aa582a05d09acbcc7323c8beb508fd030ee0f3d0c8c5444d8f4412e1fe75bea1"
+    },
+    {
+      "id": "repeated-single-key",
+      "key_cases": ["short-keys", "short-keys"],
+      "threshold": 1,
+      "root_id": "e75b324b6cc8bad3c2d92d7b4d5ea69e705fab805507b56e3b9cd35100ea4263"
+    },
+    {
+      "id": "three-keys",
+      "key_cases": ["real-sizes-other-bytes", "short-keys-re-split", "real-sizes"],
+      "threshold": 2,
+      "root_id": "e2ef2fe3cb7629f07d4f9a2997012d870c33f8491b14884dcfa4ed12275aabb6"
+    },
+    {
+      "id": "two-keys-threshold-1",
+      "key_cases": ["real-sizes", "short-keys"],
+      "threshold": 1,
+      "root_id": "0917a156d42f26d96d929e248aec107f53caf723a236e7573c4b636c38081892"
+    },
+    {
+      "id": "three-keys-threshold-3",
+      "key_cases": ["real-sizes-other-bytes", "short-keys-re-split", "real-sizes"],
+      "threshold": 3,
+      "root_id": "1505d432fe7194935599fc0e3867e477593362c2518899b289952439f8b8ca30"
+    }
+  ]
+}

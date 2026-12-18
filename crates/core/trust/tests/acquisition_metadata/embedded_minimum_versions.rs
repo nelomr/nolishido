@@ -7,8 +7,7 @@
 //! second after `now` (design.md, G8).
 
 use nolishido_trust::{
-    AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError,
-    TrustRootId, Version,
+    AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError, Version,
 };
 use serde_json::json;
 
@@ -38,7 +37,6 @@ fn fresh_install_refuses_metadata_below_the_embedded_minimum() {
     let context = AcquisitionContext::new(
         &clock,
         &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
         MinimumVersions::new(Some(Version::new(5)), None),
     );
 
@@ -73,7 +71,6 @@ fn fresh_install_refuses_a_registry_index_below_the_embedded_minimum() {
     let context = AcquisitionContext::new(
         &clock,
         &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
         MinimumVersions::new(None, Some(Version::new(10))),
     );
 

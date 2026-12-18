@@ -10,6 +10,7 @@ mod aws_lc_ed25519;
 mod aws_lc_ml_dsa_65;
 mod envelope_json;
 mod envelope_verification;
+mod json_object;
 mod root_metadata_json;
 mod root_verification;
 

@@ -133,12 +133,23 @@ impl PrimaryRoles {
     pub fn signed_by_root(&self, payload_type: &str, payload: Map<String, Value>) -> String {
         signed_by(&[&self.root], payload_type, payload)
     }
+
+    /// An envelope of `payload_type` carrying the root metadata text `payload` as is, whatever
+    /// its form, signed with both algorithms by a threshold of these roles' `root` keys.
+    pub fn signed_text_by_root(&self, payload_type: &str, payload: &str) -> String {
+        signed_text_by(&[&self.root], payload_type, payload)
+    }
 }
 
 /// An envelope of `payload_type` carrying the root metadata made of `payload`, signed with both
 /// algorithms by a threshold of the keys of each of `signers`.
 pub fn signed_by(signers: &[&RootRole], payload_type: &str, payload: Map<String, Value>) -> String {
-    let payload = Value::Object(payload).to_string();
+    signed_text_by(signers, payload_type, &Value::Object(payload).to_string())
+}
+
+/// An envelope of `payload_type` carrying the root metadata text `payload` as is, signed with
+/// both algorithms by a threshold of the keys of each of `signers`.
+fn signed_text_by(signers: &[&RootRole], payload_type: &str, payload: &str) -> String {
     let signatures: Vec<Value> = signers
         .iter()
         .flat_map(|role| role.threshold_signers())

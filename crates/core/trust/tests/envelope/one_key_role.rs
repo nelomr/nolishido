@@ -75,7 +75,13 @@ pub fn signed_envelope(payload_type: &str, payload: &[u8]) -> Map<String, Value>
 
 /// Verifies the envelope made of `members` against the one-key role with both fake algorithms.
 pub fn verify(members: Map<String, Value>) -> Result<VerifiedEnvelope, TrustError> {
-    let envelope = Value::Object(members).to_string();
+    verify_value(&Value::Object(members))
+}
+
+/// Verifies the envelope given as the JSON value `envelope`, whatever its form, against the
+/// one-key role with both fake algorithms.
+pub fn verify_value(envelope: &Value) -> Result<VerifiedEnvelope, TrustError> {
+    let envelope = envelope.to_string();
     let ed25519 = FakeSignatureAlgorithm::ed25519();
     let ml_dsa_65 = FakeSignatureAlgorithm::ml_dsa_65();
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&ed25519, &ml_dsa_65];

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// Why an envelope was refused.
+/// Why an envelope or metadata was refused.
 #[derive(Debug, thiserror::Error)]
 pub enum TrustError {
     /// The envelope or metadata is not well formed.
@@ -22,7 +22,7 @@ pub enum TrustError {
     RootVersionNotNext,
 }
 
-/// What made an envelope malformed.
+/// What made an envelope or metadata malformed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MalformedReason {
     /// Not JSON, or a missing, unknown or wrongly typed member.

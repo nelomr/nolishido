@@ -28,7 +28,8 @@ fn root_metadata_signed_by_its_root_keys_is_trusted() {
 #[test]
 fn role_with_fewer_keys_than_its_threshold_is_refused() {
     let mut roles = PrimaryRoles::primary();
-    roles.publishers = RootRole::new(&[0x21], THRESHOLD_TWO);
+    // One key id listed twice: two keys, one distinct key id, threshold 2.
+    roles.publishers = RootRole::new(&[0x21, 0x21], THRESHOLD_TWO);
 
     let result = verify(&roles.signed_by_root(ROOT_PAYLOAD_TYPE, roles.payload()));
 

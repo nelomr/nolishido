@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use super::{MetadataKind, Role};
+use super::{MetadataKind, Role, SeenVersionsUnavailable};
 
 /// Why an envelope or metadata was refused.
 #[derive(Debug, thiserror::Error)]
@@ -37,6 +37,12 @@ pub enum TrustError {
     /// The metadata's `expires_at` is at or before the current time.
     #[error("metadata refused: {0:?} metadata is expired")]
     Expired(MetadataKind),
+    /// The metadata's version is below the floor of the versions already seen, the embedded minimum included.
+    #[error("metadata refused: {0:?} metadata version is below the seen floor")]
+    Rollback(MetadataKind),
+    /// The `SeenVersions` port could not read or write its record.
+    #[error("metadata refused: seen versions are unavailable")]
+    SeenVersionsUnavailable(#[from] SeenVersionsUnavailable),
 }
 
 /// What made an envelope or metadata malformed.

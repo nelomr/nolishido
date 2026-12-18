@@ -10,22 +10,26 @@ use std::sync::Mutex;
 use crate::domain::{SeenVersionsUnavailable, Version, VersionedItem};
 use crate::ports::SeenVersions;
 
-/// Keeps the highest version seen per item in memory.
+/// Keeps the highest version seen per item in memory; the gate records only versions at or above the
+/// floor, so `record` is a plain insert.
 #[derive(Debug, Default)]
 pub struct InMemorySeenVersions {
-    _highest: Mutex<HashMap<VersionedItem, Version>>,
+    highest: Mutex<HashMap<VersionedItem, Version>>,
 }
 
 impl SeenVersions for InMemorySeenVersions {
-    fn highest(&self, _item: &VersionedItem) -> Result<Option<Version>, SeenVersionsUnavailable> {
-        Ok(None)
+    fn highest(&self, item: &VersionedItem) -> Result<Option<Version>, SeenVersionsUnavailable> {
+        let highest = self.highest.lock().map_err(|_| SeenVersionsUnavailable)?;
+        Ok(highest.get(item).copied())
     }
 
     fn record(
         &self,
-        _item: &VersionedItem,
-        _version: Version,
+        item: &VersionedItem,
+        version: Version,
     ) -> Result<(), SeenVersionsUnavailable> {
+        let mut highest = self.highest.lock().map_err(|_| SeenVersionsUnavailable)?;
+        highest.insert(item.clone(), version);
         Ok(())
     }
 }

@@ -13,6 +13,10 @@
 //! clock: expired root metadata, registry index and publishers list refused.
 
 #[cfg(not(target_arch = "wasm32"))]
+mod anti_rollback_of_metadata;
+#[cfg(not(target_arch = "wasm32"))]
+mod embedded_minimum_versions;
+#[cfg(not(target_arch = "wasm32"))]
 mod expired_metadata_refused_for_acquisition;
 #[cfg(not(target_arch = "wasm32"))]
 mod fake_clock;
@@ -30,3 +34,5 @@ mod signing_key_set;
 mod trusted_root;
 #[cfg(not(target_arch = "wasm32"))]
 mod unknown_trust_metadata_members;
+#[cfg(not(target_arch = "wasm32"))]
+mod unreadable_seen_versions;

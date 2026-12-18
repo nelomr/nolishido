@@ -10,7 +10,7 @@ pub struct TrustRootId(String);
 impl TrustRootId {
     /// Wraps the trust root's key fingerprint `id` as given.
     #[must_use]
-    pub fn new(_id: String) -> Self {
-        Self(String::new())
+    pub fn new(id: String) -> Self {
+        Self(id)
     }
 }

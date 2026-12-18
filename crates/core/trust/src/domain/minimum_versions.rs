@@ -14,10 +14,20 @@ pub struct MinimumVersions {
 impl MinimumVersions {
     /// The embedded minimums the composition root passes in.
     #[must_use]
-    pub fn new(_publishers_list: Option<Version>, _registry_index: Option<Version>) -> Self {
+    pub fn new(publishers_list: Option<Version>, registry_index: Option<Version>) -> Self {
         Self {
-            publishers_list: None,
-            registry_index: None,
+            publishers_list,
+            registry_index,
         }
+    }
+
+    /// The embedded minimum of the publishers list.
+    pub(crate) fn publishers_list(&self) -> Option<Version> {
+        self.publishers_list
+    }
+
+    /// The embedded minimum of the registry index.
+    pub(crate) fn registry_index(&self) -> Option<Version> {
+        self.registry_index
     }
 }

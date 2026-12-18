@@ -23,6 +23,13 @@ impl RoleKeys {
     pub(crate) fn keys(&self) -> &[RoleKey] {
         &self.keys
     }
+
+    /// Whether `distinct_signing_keys` reaches the role's threshold; a threshold this platform
+    /// cannot represent is never met (fail closed).
+    pub(crate) fn threshold_met(&self, distinct_signing_keys: usize) -> bool {
+        usize::try_from(self.threshold.get())
+            .is_ok_and(|threshold| distinct_signing_keys >= threshold)
+    }
 }
 
 /// One key of a role: its key id and its raw Ed25519 and ML-DSA-65 public keys.
@@ -42,6 +49,11 @@ impl RoleKey {
             ed25519,
             ml_dsa_65,
         }
+    }
+
+    /// The key id that names this key pair.
+    pub(crate) fn id(&self) -> &KeyId {
+        &self.id
     }
 
     /// The raw public key this key pair holds for `algorithm`.

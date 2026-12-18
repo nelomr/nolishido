@@ -13,8 +13,12 @@ mod fake_signature_algorithm;
 mod generated_hybrid_key;
 #[cfg(not(target_arch = "wasm32"))]
 mod hybrid_signature_per_key;
+mod keys_of_the_role;
 mod one_key_role;
+mod role_threshold;
 mod signatures_cover_type_and_payload;
+mod signing_key;
 mod small_order_ed25519_keys;
 mod spy_signature_algorithm;
+mod unknown_algorithm;
 mod unknown_envelope_members;

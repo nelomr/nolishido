@@ -2,6 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::collections::HashSet;
+
 use super::{
     AlgorithmId, KeyDecision, KeyId, RoleKey, RoleKeys, TrustError, ed25519_key_decision,
     pre_authentication_encoding,
@@ -79,23 +81,20 @@ impl VerifiedEnvelope {
 /// The algorithms of the hybrid pair: a key counts only with a valid signature for each.
 const HYBRID_ALGORITHMS: [AlgorithmId; 2] = [AlgorithmId::Ed25519, AlgorithmId::MlDsa65];
 
-/// Accepts `envelope` when a key of `role` has a valid signature over its pre-authentication
-/// encoding for each algorithm of the hybrid pair.
+/// Accepts `envelope` when at least the threshold of distinct keys of `role` have each a valid
+/// signature over its pre-authentication encoding for each algorithm of the hybrid pair.
 ///
 /// # Errors
 ///
-/// [`TrustError::ThresholdNotMet`] when no key of the role has both signatures valid.
+/// [`TrustError::ThresholdNotMet`] when fewer distinct keys of the role have both signatures valid.
 pub(crate) fn verify_signatures(
     envelope: SignedEnvelope,
     role: &RoleKeys,
     algorithms: &[&dyn SignatureAlgorithm],
 ) -> Result<VerifiedEnvelope, TrustError> {
     let message = pre_authentication_encoding(&envelope.payload_type, &envelope.payload);
-    let signed = role
-        .keys()
-        .iter()
-        .any(|key| key_signed(&envelope.signatures, key, algorithms, &message));
-    if signed {
+    let signing_keys = signing_key_ids(&envelope.signatures, role, algorithms, &message);
+    if role.threshold_met(signing_keys.len()) {
         Ok(VerifiedEnvelope::new(
             envelope.payload_type,
             envelope.payload,
@@ -103,6 +102,21 @@ pub(crate) fn verify_signatures(
     } else {
         Err(TrustError::ThresholdNotMet)
     }
+}
+
+/// The distinct key ids of `role` whose keys signed `message` in `signatures`; a key id listed or
+/// signed several times is one key.
+fn signing_key_ids<'role>(
+    signatures: &[EnvelopeSignature],
+    role: &'role RoleKeys,
+    algorithms: &[&dyn SignatureAlgorithm],
+    message: &[u8],
+) -> HashSet<&'role KeyId> {
+    role.keys()
+        .iter()
+        .filter(|key| key_signed(signatures, key, algorithms, message))
+        .map(RoleKey::id)
+        .collect()
 }
 
 /// Whether `key` passes the key-acceptance policy and has a valid signature in `signatures` for each
@@ -121,7 +135,8 @@ fn key_signed(
         })
 }
 
-/// Whether `entry` is an `id` signature that verifies for `key` through the adapter for `id`.
+/// Whether `entry` is an `id` signature under `key`'s key id that verifies for `key` through the
+/// adapter for `id`; an entry of an unknown algorithm or of another key id never counts.
 fn signature_verifies(
     id: AlgorithmId,
     entry: &EnvelopeSignature,
@@ -130,6 +145,7 @@ fn signature_verifies(
     message: &[u8],
 ) -> bool {
     entry.algorithm == Some(id)
+        && entry.key_id == *key.id()
         && algorithms
             .iter()
             .find(|algorithm| algorithm.id() == id)

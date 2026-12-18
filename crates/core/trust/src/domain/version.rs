@@ -12,4 +12,9 @@ impl Version {
     pub fn new(version: u64) -> Self {
         Self(version)
     }
+
+    /// Whether this version is exactly `previous` plus one; nothing follows the largest version.
+    pub(crate) fn follows(self, previous: Version) -> bool {
+        previous.0.checked_add(1) == Some(self.0)
+    }
 }

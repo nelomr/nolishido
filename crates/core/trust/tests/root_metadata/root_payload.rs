@@ -3,8 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Root metadata payloads (design.md "Root metadata") listing the five roles of a primary root,
-//! each a set of seeded signing keys with a threshold; envelopes of them signed by a threshold of
-//! the `root` keys; and their verification with both fake algorithms.
+//! each a set of seeded signing keys with a threshold, at a chosen version; envelopes of them
+//! signed by a threshold of the `root` keys of one or more roots; and their verification, as
+//! initial root metadata or as a rotation of a trusted root, with both fake algorithms.
 
 use std::num::NonZeroU32;
 
@@ -96,15 +97,32 @@ impl PrimaryRoles {
         ]
     }
 
+    /// Five roles of distinct keys, none shared with `primary`, with the same key counts and
+    /// thresholds: the roles of the root metadata that rotates from it.
+    pub fn successor() -> Self {
+        Self {
+            root: RootRole::new(&[0x61, 0x62, 0x63], THRESHOLD_TWO),
+            publishers: RootRole::new(&[0x71, 0x72], THRESHOLD_TWO),
+            registry: RootRole::new(&[0x81], THRESHOLD_ONE),
+            release: RootRole::new(&[0x91], THRESHOLD_ONE),
+            licence: RootRole::new(&[0xa1], THRESHOLD_ONE),
+        }
+    }
+
     /// The members of root metadata version 1 listing these roles.
     pub fn payload(&self) -> Map<String, Value> {
+        self.payload_at(VERSION)
+    }
+
+    /// The members of root metadata `version` listing these roles.
+    pub fn payload_at(&self, version: u64) -> Map<String, Value> {
         let roles: Map<String, Value> = self
             .listed()
             .into_iter()
             .map(|(name, _, role)| (name.to_owned(), role.listed()))
             .collect();
         let mut members = Map::new();
-        members.insert("version".to_owned(), json!(VERSION));
+        members.insert("version".to_owned(), json!(version));
         members.insert("expires_at".to_owned(), json!(EXPIRES_AT));
         members.insert("roles".to_owned(), Value::Object(roles));
         members
@@ -113,25 +131,40 @@ impl PrimaryRoles {
     /// An envelope of `payload_type` carrying the root metadata made of `payload`, signed with
     /// both algorithms by a threshold of these roles' `root` keys.
     pub fn signed_by_root(&self, payload_type: &str, payload: Map<String, Value>) -> String {
-        let payload = Value::Object(payload).to_string();
-        let signatures: Vec<Value> = self
-            .root
-            .threshold_signers()
-            .flat_map(|key| key.hybrid_entries(payload_type, payload.as_bytes()))
-            .collect();
-        json!({
-            "payloadType": payload_type,
-            "payload": STANDARD.encode(payload.as_bytes()),
-            "signatures": signatures,
-        })
-        .to_string()
+        signed_by(&[&self.root], payload_type, payload)
     }
+}
+
+/// An envelope of `payload_type` carrying the root metadata made of `payload`, signed with both
+/// algorithms by a threshold of the keys of each of `signers`.
+pub fn signed_by(signers: &[&RootRole], payload_type: &str, payload: Map<String, Value>) -> String {
+    let payload = Value::Object(payload).to_string();
+    let signatures: Vec<Value> = signers
+        .iter()
+        .flat_map(|role| role.threshold_signers())
+        .flat_map(|key| key.hybrid_entries(payload_type, payload.as_bytes()))
+        .collect();
+    json!({
+        "payloadType": payload_type,
+        "payload": STANDARD.encode(payload.as_bytes()),
+        "signatures": signatures,
+    })
+    .to_string()
 }
 
 /// Verifies `envelope` as initial root metadata with both fake algorithms.
 pub fn verify(envelope: &str) -> Result<VerifiedRoot, TrustError> {
+    with_fake_algorithms(|algorithms| verify_root(envelope.as_bytes(), algorithms))
+}
+
+/// Verifies `envelope` as the rotation of `trusted` to its next root metadata with both fake
+/// algorithms.
+pub fn rotate(trusted: &VerifiedRoot, envelope: &str) -> Result<VerifiedRoot, TrustError> {
+    with_fake_algorithms(|algorithms| trusted.rotate(envelope.as_bytes(), algorithms))
+}
+
+fn with_fake_algorithms<T>(verification: impl FnOnce(&[&dyn SignatureAlgorithm]) -> T) -> T {
     let ed25519 = FakeSignatureAlgorithm::ed25519();
     let ml_dsa_65 = FakeSignatureAlgorithm::ml_dsa_65();
-    let algorithms: [&dyn SignatureAlgorithm; 2] = [&ed25519, &ml_dsa_65];
-    verify_root(envelope.as_bytes(), &algorithms)
+    verification(&[&ed25519, &ml_dsa_65])
 }

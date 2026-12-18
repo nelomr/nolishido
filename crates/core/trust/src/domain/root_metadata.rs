@@ -80,9 +80,36 @@ impl UnverifiedRoot {
         algorithms: &[&dyn SignatureAlgorithm],
     ) -> Result<VerifiedRoot, TrustError> {
         verify_signatures(envelope, &self.root, algorithms)?;
-        let mut roles = self.delegated;
-        roles.insert(Role::Root, self.root);
-        Ok(VerifiedRoot::new(self.version, self.expires_at, roles))
+        Ok(VerifiedRoot {
+            version: self.version,
+            expires_at: self.expires_at,
+            root: self.root,
+            delegated: self.delegated,
+        })
+    }
+
+    /// Trusts this root metadata as the rotation of `trusted` when `envelope`, which carries it,
+    /// is signed by a threshold of the `trusted` `root` keys, then by a threshold of its own
+    /// `root` keys, and its version is exactly the `trusted` version plus one; a key listed in
+    /// both sets counts in both.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::ThresholdNotMet`] when fewer distinct `trusted` or own `root` keys signed than
+    /// their thresholds, and [`TrustError::RootVersionNotNext`] when the version is not the next.
+    pub(crate) fn rotate_from(
+        self,
+        trusted: &VerifiedRoot,
+        envelope: SignedEnvelope,
+        algorithms: &[&dyn SignatureAlgorithm],
+    ) -> Result<VerifiedRoot, TrustError> {
+        verify_signatures(envelope.clone(), &trusted.root, algorithms)?;
+        let rotated = self.verify(envelope, algorithms)?;
+        if rotated.version.follows(trusted.version) {
+            Ok(rotated)
+        } else {
+            Err(TrustError::RootVersionNotNext)
+        }
     }
 }
 
@@ -97,22 +124,11 @@ fn threshold_reachable(role: &RoleKeys) -> bool {
 pub struct VerifiedRoot {
     version: Version,
     expires_at: Timestamp,
-    roles: HashMap<Role, RoleKeys>,
+    root: RoleKeys,
+    delegated: HashMap<Role, RoleKeys>,
 }
 
 impl VerifiedRoot {
-    pub(crate) fn new(
-        version: Version,
-        expires_at: Timestamp,
-        roles: HashMap<Role, RoleKeys>,
-    ) -> Self {
-        Self {
-            version,
-            expires_at,
-            roles,
-        }
-    }
-
     /// The root metadata version.
     #[must_use]
     pub fn version(&self) -> Version {
@@ -128,6 +144,9 @@ impl VerifiedRoot {
     /// The keys and threshold of `role`, `None` when the root metadata does not list it.
     #[must_use]
     pub fn role_keys(&self, role: Role) -> Option<&RoleKeys> {
-        self.roles.get(&role)
+        match role {
+            Role::Root => Some(&self.root),
+            _ => self.delegated.get(&role),
+        }
     }
 }

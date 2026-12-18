@@ -17,6 +17,9 @@ pub enum TrustError {
     /// The envelope carries another payload type than the root metadata payload type.
     #[error("root metadata refused: wrong payload type")]
     WrongPayloadType,
+    /// A root rotation whose version is not exactly the trusted root version plus one.
+    #[error("root metadata refused: rotation version is not the next version")]
+    RootVersionNotNext,
 }
 
 /// What made an envelope malformed.

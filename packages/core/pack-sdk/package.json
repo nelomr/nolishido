@@ -1,6 +1,6 @@
 {
   "name": "@nolishido/pack-sdk",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "Authoring tool for Nolishido packs (0.1 exports only the package name).",
   "keywords": [
     "nolishido",

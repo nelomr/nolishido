@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.3 (2026-12-18)
+
+### Features
+
+- verify self-signed root metadata
+- rotate root metadata from version N to N+1
+- verify and rotate root metadata (#6)
+
+### Fixes
+
+- accept the envelope and root metadata only as JSON objects
+
 ## 0.1.2 (2026-12-18)
 
 ### Features

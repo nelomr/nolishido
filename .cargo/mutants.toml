@@ -1,5 +1,7 @@
 # Mutation testing
 test_tool = "nextest"
+# every feature on, so feature-gated code is mutated and tested in a single run (features are additive)
+all_features = true
 # Logic files only; each later mutation task adds its own logic files to this list.
 examine_globs = [
   "crates/core/trust/src/adapters/envelope_json.rs",

@@ -15,4 +15,6 @@ mod generated_hybrid_key;
 mod hybrid_signature_per_key;
 mod one_key_role;
 mod signatures_cover_type_and_payload;
+mod small_order_ed25519_keys;
+mod spy_signature_algorithm;
 mod unknown_envelope_members;

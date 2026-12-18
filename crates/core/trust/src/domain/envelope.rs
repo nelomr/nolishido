@@ -2,7 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use super::{AlgorithmId, KeyId, RoleKey, RoleKeys, TrustError, pre_authentication_encoding};
+use super::{
+    AlgorithmId, KeyDecision, KeyId, RoleKey, RoleKeys, TrustError, ed25519_key_decision,
+    pre_authentication_encoding,
+};
 use crate::ports::SignatureAlgorithm;
 
 /// A well-formed envelope whose signatures are not checked yet.
@@ -102,18 +105,20 @@ pub(crate) fn verify_signatures(
     }
 }
 
-/// Whether `key` has a valid signature in `signatures` for each algorithm of the hybrid pair.
+/// Whether `key` passes the key-acceptance policy and has a valid signature in `signatures` for each
+/// algorithm of the hybrid pair; a refused key never reaches either port.
 fn key_signed(
     signatures: &[EnvelopeSignature],
     key: &RoleKey,
     algorithms: &[&dyn SignatureAlgorithm],
     message: &[u8],
 ) -> bool {
-    HYBRID_ALGORITHMS.iter().all(|&id| {
-        signatures
-            .iter()
-            .any(|entry| signature_verifies(id, entry, key, algorithms, message))
-    })
+    ed25519_key_decision(key.public_key(AlgorithmId::Ed25519)) == KeyDecision::Allow
+        && HYBRID_ALGORITHMS.iter().all(|&id| {
+            signatures
+                .iter()
+                .any(|entry| signature_verifies(id, entry, key, algorithms, message))
+        })
 }
 
 /// Whether `entry` is an `id` signature that verifies for `key` through the adapter for `id`.

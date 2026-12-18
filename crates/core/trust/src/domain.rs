@@ -5,6 +5,7 @@
 //! Pure trust-chain rules: no I/O, no clock, no framework.
 
 mod algorithm_id;
+mod ed25519_key_policy;
 mod envelope;
 mod key_id;
 mod metadata_kind;
@@ -19,6 +20,7 @@ mod version;
 mod versioned_item;
 
 pub use algorithm_id::AlgorithmId;
+pub(crate) use ed25519_key_policy::{KeyDecision, ed25519_key_decision};
 pub use envelope::VerifiedEnvelope;
 pub(crate) use envelope::{EnvelopeSignature, SignedEnvelope, verify_signatures};
 pub use key_id::KeyId;

@@ -5,3 +5,11 @@
 /// A metadata or pack version; root rotation needs exactly N+1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Version(u64);
+
+impl Version {
+    /// Wraps `version` as given; no range check (floors are checked against the embedded minimums).
+    #[must_use]
+    pub fn new(version: u64) -> Self {
+        Self(version)
+    }
+}

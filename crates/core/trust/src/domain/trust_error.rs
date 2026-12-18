@@ -5,12 +5,18 @@
 /// Why an envelope was refused.
 #[derive(Debug, thiserror::Error)]
 pub enum TrustError {
-    /// The envelope is not well formed.
-    #[error("envelope refused as malformed")]
+    /// The envelope or metadata is not well formed.
+    #[error("envelope or metadata refused as malformed")]
     Malformed(MalformedReason),
     /// Fewer distinct keys of the role signed than its threshold.
     #[error("envelope refused: signature threshold not met")]
     ThresholdNotMet,
+    /// A role of the root metadata lists fewer distinct keys than its threshold.
+    #[error("root metadata refused: a role has fewer keys than its threshold")]
+    RoleThresholdUnreachable,
+    /// The envelope carries another payload type than the root metadata payload type.
+    #[error("root metadata refused: wrong payload type")]
+    WrongPayloadType,
 }
 
 /// What made an envelope malformed.
@@ -18,6 +24,6 @@ pub enum TrustError {
 pub enum MalformedReason {
     /// Not JSON, or a missing, unknown or wrongly typed member.
     Shape,
-    /// A `payload` or `sig` that fails strict base64 decoding.
+    /// A `payload`, `sig` or metadata public key that fails strict base64 decoding.
     Base64,
 }

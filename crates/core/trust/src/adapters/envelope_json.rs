@@ -66,7 +66,12 @@ fn algorithm_id(wire_id: &str) -> Option<AlgorithmId> {
     }
 }
 
-fn decode_base64(encoded: &str) -> Result<Vec<u8>, TrustError> {
+/// Decodes `encoded` strictly (standard alphabet, canonical padding, no trailing bits).
+///
+/// # Errors
+///
+/// [`TrustError::Malformed`] with [`MalformedReason::Base64`] when `encoded` is not strict base64.
+pub(super) fn decode_base64(encoded: &str) -> Result<Vec<u8>, TrustError> {
     STANDARD
         .decode(encoded)
         .map_err(|_| TrustError::Malformed(MalformedReason::Base64))

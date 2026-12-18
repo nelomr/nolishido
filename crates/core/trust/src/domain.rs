@@ -5,19 +5,30 @@
 //! Pure trust-chain rules: no I/O, no clock, no framework.
 
 mod algorithm_id;
+mod envelope;
+mod key_id;
 mod metadata_kind;
 mod pack_id;
+mod pae;
+mod role_keys;
 mod seen_versions_unavailable;
 mod timestamp;
+mod trust_error;
 mod trust_root_id;
 mod version;
 mod versioned_item;
 
 pub use algorithm_id::AlgorithmId;
+pub use envelope::VerifiedEnvelope;
+pub(crate) use envelope::{EnvelopeSignature, SignedEnvelope, verify_signatures};
+pub use key_id::KeyId;
 pub use metadata_kind::MetadataKind;
 pub use pack_id::PackId;
+pub use pae::pre_authentication_encoding;
+pub use role_keys::{RoleKey, RoleKeys};
 pub use seen_versions_unavailable::SeenVersionsUnavailable;
 pub use timestamp::Timestamp;
+pub use trust_error::{MalformedReason, TrustError};
 pub use trust_root_id::TrustRootId;
 pub use version::Version;
 pub use versioned_item::VersionedItem;

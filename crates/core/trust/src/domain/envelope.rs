@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+use super::{AlgorithmId, KeyId, RoleKey, RoleKeys, TrustError, pre_authentication_encoding};
+use crate::ports::SignatureAlgorithm;
+
+/// A well-formed envelope whose signatures are not checked yet.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct SignedEnvelope {
+    payload_type: String,
+    payload: Vec<u8>,
+    signatures: Vec<EnvelopeSignature>,
+}
+
+impl SignedEnvelope {
+    pub(crate) fn new(
+        payload_type: String,
+        payload: Vec<u8>,
+        signatures: Vec<EnvelopeSignature>,
+    ) -> Self {
+        Self {
+            payload_type,
+            payload,
+            signatures,
+        }
+    }
+}
+
+/// One `signatures[]` entry; `algorithm` is `None` when this build does not know its `alg`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct EnvelopeSignature {
+    algorithm: Option<AlgorithmId>,
+    key_id: KeyId,
+    signature: Vec<u8>,
+}
+
+impl EnvelopeSignature {
+    pub(crate) fn new(algorithm: Option<AlgorithmId>, key_id: KeyId, signature: Vec<u8>) -> Self {
+        Self {
+            algorithm,
+            key_id,
+            signature,
+        }
+    }
+}
+
+/// An envelope whose signatures met its role's threshold; built only by the verifier.
+#[derive(Debug)]
+pub struct VerifiedEnvelope {
+    payload_type: String,
+    payload: Vec<u8>,
+}
+
+impl VerifiedEnvelope {
+    pub(crate) fn new(payload_type: String, payload: Vec<u8>) -> Self {
+        Self {
+            payload_type,
+            payload,
+        }
+    }
+
+    /// The verified `payloadType`.
+    #[must_use]
+    pub fn payload_type(&self) -> &str {
+        &self.payload_type
+    }
+
+    /// The verified payload bytes.
+    #[must_use]
+    pub fn payload(&self) -> &[u8] {
+        &self.payload
+    }
+}
+
+/// Accepts `envelope` when a signature over its pre-authentication encoding verifies for a key of
+/// `role` through the signature algorithm its entry names.
+///
+/// # Errors
+///
+/// [`TrustError::ThresholdNotMet`] when no signature verifies.
+pub(crate) fn verify_signatures(
+    envelope: SignedEnvelope,
+    role: &RoleKeys,
+    algorithms: &[&dyn SignatureAlgorithm],
+) -> Result<VerifiedEnvelope, TrustError> {
+    let message = pre_authentication_encoding(&envelope.payload_type, &envelope.payload);
+    let signed = envelope.signatures.iter().any(|entry| {
+        role.keys()
+            .iter()
+            .any(|key| signature_verifies(entry, key, algorithms, &message))
+    });
+    if signed {
+        Ok(VerifiedEnvelope::new(
+            envelope.payload_type,
+            envelope.payload,
+        ))
+    } else {
+        Err(TrustError::ThresholdNotMet)
+    }
+}
+
+fn signature_verifies(
+    entry: &EnvelopeSignature,
+    key: &RoleKey,
+    algorithms: &[&dyn SignatureAlgorithm],
+    message: &[u8],
+) -> bool {
+    let Some(id) = entry.algorithm else {
+        return false;
+    };
+    algorithms
+        .iter()
+        .find(|algorithm| algorithm.id() == id)
+        .is_some_and(|algorithm| algorithm.verify(key.public_key(id), message, &entry.signature))
+}

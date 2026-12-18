@@ -8,8 +8,10 @@ mod adapters;
 mod domain;
 mod ports;
 
+pub use adapters::verify_envelope;
 pub use domain::{
-    AlgorithmId, MetadataKind, PackId, SeenVersionsUnavailable, Timestamp, TrustRootId, Version,
-    VersionedItem,
+    AlgorithmId, KeyId, MalformedReason, MetadataKind, PackId, RoleKey, RoleKeys,
+    SeenVersionsUnavailable, Timestamp, TrustError, TrustRootId, VerifiedEnvelope, Version,
+    VersionedItem, pre_authentication_encoding,
 };
 pub use ports::{Clock, SeenVersions, SignatureAlgorithm};

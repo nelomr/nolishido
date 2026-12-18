@@ -3,10 +3,15 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Registry index pins the publishers list": registry indexes verified against the
-//! pinned publishers list version 7.
+//! pinned publishers list version 7; the acquired index passes the gate one second before the
+//! trusted root and the index expire, with no version seen and no embedded minimum (design.md, G8).
 
-use nolishido_trust::{MalformedReason, Role, TrustError};
+use nolishido_trust::{
+    AcquisitionContext, InMemorySeenVersions, MalformedReason, MinimumVersions, Role, TrustError,
+    TrustRootId,
+};
 
+use crate::fake_clock::FakeClock;
 use crate::registry_index_payload::{
     ListedPack, PINNED_LIST_SHA256, PINNED_LIST_VERSION, pinned_publishers_list,
     registry_index_payload, verify_index,
@@ -14,7 +19,7 @@ use crate::registry_index_payload::{
 use crate::signed_envelope::{
     PUBLISHERS_LIST_PAYLOAD_TYPE, REGISTRY_INDEX_PAYLOAD_TYPE, signed_by,
 };
-use crate::trusted_root::RootRoles;
+use crate::trusted_root::{ROOT_EXPIRES_AT, RootRoles};
 
 /// `PINNED_LIST_SHA256` with its last hex digit changed.
 const OTHER_SHA256: &str = "3f72e8b4af3e3a22dce345d64141e02428e2718c6e2b666971b999fd50dad88b";
@@ -167,5 +172,48 @@ fn registry_index_repeating_a_pack_id_is_refused() {
     assert!(
         matches!(result, Err(TrustError::Malformed(MalformedReason::Shape))),
         "expected Malformed(Shape), got {result:?}"
+    );
+}
+
+#[test]
+fn acquired_registry_index_looks_up_its_packs() {
+    let roles = RootRoles::seeded();
+    let root = roles.trusted_root().expect("the root metadata is trusted");
+    let publishers_list =
+        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is verified");
+    let listed = weather_station();
+    let envelope = signed_by(
+        &[&roles.registry],
+        REGISTRY_INDEX_PAYLOAD_TYPE,
+        registry_index_payload(
+            PINNED_LIST_VERSION,
+            PINNED_LIST_SHA256,
+            &[weather_station()],
+        ),
+    );
+    let index =
+        verify_index(&envelope, &root, &publishers_list).expect("the registry index is verified");
+    let clock = FakeClock::at(ROOT_EXPIRES_AT - 1);
+    let no_version_seen = InMemorySeenVersions::default();
+    let context = AcquisitionContext::new(
+        &clock,
+        &no_version_seen,
+        TrustRootId::new("trusted-root".to_owned()),
+        MinimumVersions::new(None, None),
+    );
+    let acquired = index
+        .acquire(&root, &context)
+        .expect("the registry index passes the acquisition gate");
+
+    let entry = acquired.pack(&listed.id());
+    let unlisted = acquired.pack(&field_notes().id());
+
+    let entry = entry.expect("the listed pack is found");
+    assert_eq!(entry.version(), listed.version());
+    assert_eq!(entry.sha256(), listed.sha256());
+    assert_eq!(entry.size(), listed.size());
+    assert!(
+        unlisted.is_none(),
+        "expected the unlisted pack not to be found, got {unlisted:?}"
     );
 }

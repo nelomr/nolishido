@@ -10,4 +10,12 @@ examine_globs = [
   "crates/core/trust/src/adapters/root_metadata_json.rs",
   "crates/core/trust/src/domain/version.rs",
   "crates/core/trust/src/adapters/json_object.rs",
+  "crates/core/trust/src/domain/publishers_list.rs",
+  "crates/core/trust/src/domain/registry_index.rs",
+  "crates/core/trust/src/domain/unique_ids.rs",
+  "crates/core/trust/src/domain/acquisition_gate.rs",
+  "crates/core/trust/src/domain/minimum_versions.rs",
+  "crates/core/trust/src/adapters/publishers_list_json.rs",
+  "crates/core/trust/src/adapters/registry_index_json.rs",
+  "crates/core/trust/src/adapters/in_memory_seen_versions.rs",
 ]

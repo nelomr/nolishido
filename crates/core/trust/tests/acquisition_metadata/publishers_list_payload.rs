@@ -3,17 +3,20 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Publishers list payloads (design.md "Formats", "Publishers list"): version 7 listing chosen
-//! publishers, each with seeded signing keys, a threshold and allowed API hosts; and their
-//! verification against a trusted root with both fake algorithms.
+//! publishers, each with seeded signing keys, a threshold and allowed API hosts; their
+//! verification against a trusted root with both fake algorithms; and their acquisition through
+//! the gate one second before the trusted root and the list expire (G8).
 
 use std::num::NonZeroU32;
 
 use nolishido_trust::{
-    ApiHost, PublisherId, RoleKeys, TrustError, VerifiedPublishersList, VerifiedRoot,
+    AcquiredPublishersList, AcquisitionContext, ApiHost, InMemorySeenVersions, MinimumVersions,
+    PublisherId, RoleKeys, TrustError, TrustRootId, VerifiedPublishersList, VerifiedRoot,
     verify_publishers_list,
 };
 use serde_json::{Map, Value, json};
 
+use crate::fake_clock::FakeClock;
 use crate::signed_envelope::with_fake_algorithms;
 use crate::signing_key_set::{SigningKeySet, THRESHOLD_ONE, THRESHOLD_TWO};
 
@@ -102,4 +105,22 @@ pub fn verify_list(
     root: &VerifiedRoot,
 ) -> Result<VerifiedPublishersList, TrustError> {
     with_fake_algorithms(|algorithms| verify_publishers_list(envelope.as_bytes(), root, algorithms))
+}
+
+/// Verifies `envelope` as a publishers list against `root` and acquires it through the gate one
+/// second before the trusted root and the list expire (both at `LIST_EXPIRES_AT`), with no version
+/// seen and no embedded minimum (G8).
+pub fn acquired_list(
+    envelope: &str,
+    root: &VerifiedRoot,
+) -> Result<AcquiredPublishersList, TrustError> {
+    let clock = FakeClock::at(LIST_EXPIRES_AT - 1);
+    let no_version_seen = InMemorySeenVersions::default();
+    let context = AcquisitionContext::new(
+        &clock,
+        &no_version_seen,
+        TrustRootId::new("trusted-root".to_owned()),
+        MinimumVersions::new(None, None),
+    );
+    verify_list(envelope, root)?.acquire(root, &context)
 }

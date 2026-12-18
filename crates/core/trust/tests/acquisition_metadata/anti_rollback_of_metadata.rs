@@ -25,6 +25,7 @@ use crate::signed_envelope::{
 };
 use crate::trusted_root::RootRoles;
 use crate::unreadable_seen_versions::UnreadableSeenVersions;
+use crate::unwritable_seen_versions::UnwritableSeenVersions;
 
 /// One second before the trusted root and the default artefacts expire (all at `1_893_456_000`).
 const NOW: u64 = LIST_EXPIRES_AT - 1;
@@ -106,7 +107,7 @@ fn rolled_back_registry_index_is_refused() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
     let publishers_list =
-        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is verified");
+        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is acquired");
     let seen_versions =
         seen(MetadataKind::RegistryIndex, 12).expect("the in-memory store records the version");
     let envelope = signed_by(
@@ -197,6 +198,52 @@ fn unavailable_seen_versions_refuse_the_artefact() {
     assert!(
         matches!(result, Err(TrustError::SeenVersionsUnavailable(_))),
         "expected SeenVersionsUnavailable, got {result:?}"
+    );
+}
+
+#[test]
+fn unwritable_seen_versions_refuse_the_artefact() {
+    let roles = RootRoles::seeded();
+    let root = roles.trusted_root().expect("the root metadata is trusted");
+    let list = verify_list(&signed_list(&roles, list_version(7)), &root)
+        .expect("the publishers list is verified");
+
+    let result = acquiring_with(&UnwritableSeenVersions, |context| {
+        list.acquire(&root, context)
+    })
+    .map(|_| "acquired");
+
+    assert!(
+        matches!(result, Err(TrustError::SeenVersionsUnavailable(_))),
+        "expected SeenVersionsUnavailable, got {result:?}"
+    );
+}
+
+#[test]
+fn acquired_version_raises_the_floor() {
+    let roles = RootRoles::seeded();
+    let root = roles.trusted_root().expect("the root metadata is trusted");
+    let seen_versions = InMemorySeenVersions::default();
+    let version_8 = verify_list(&signed_list(&roles, list_version(8)), &root)
+        .expect("the publishers list version 8 is verified");
+    let version_7 = verify_list(&signed_list(&roles, list_version(7)), &root)
+        .expect("the publishers list version 7 is verified");
+
+    let first = acquiring_with(&seen_versions, |context| version_8.acquire(&root, context))
+        .map(|_| "acquired");
+    let then = acquiring_with(&seen_versions, |context| version_7.acquire(&root, context))
+        .map(|_| "acquired");
+
+    assert!(
+        matches!(first, Ok("acquired")),
+        "expected the publishers list version 8 to be acquired, got {first:?}"
+    );
+    assert!(
+        matches!(
+            then,
+            Err(TrustError::Rollback(MetadataKind::PublishersList))
+        ),
+        "expected Rollback(PublishersList) for version 7, got {then:?}"
     );
 }
 

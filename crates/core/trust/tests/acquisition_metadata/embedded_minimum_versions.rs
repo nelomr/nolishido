@@ -58,7 +58,7 @@ fn fresh_install_refuses_a_registry_index_below_the_embedded_minimum() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
     let publishers_list =
-        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is verified");
+        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is acquired");
     let mut members = registry_index_payload(
         PINNED_LIST_VERSION,
         PINNED_LIST_SHA256,

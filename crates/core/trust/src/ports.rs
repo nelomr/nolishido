@@ -8,11 +8,15 @@ use crate::domain::{
     AlgorithmId, DigestUnavailable, SeenVersionsUnavailable, Timestamp, Version, VersionedItem,
 };
 
+/// Source of the current time. The acquisition context reads it once, when an update begins, and
+/// judges every expiry of that update at that instant (R8).
 pub trait Clock {
     /// The current time; the domain never reads a clock itself.
     fn now(&self) -> Timestamp;
 }
 
+/// Record of the highest version seen per trust root, of each metadata kind and of each full pack id;
+/// the acquisition gate reads it for the anti-rollback floor and writes it once it accepts.
 pub trait SeenVersions {
     /// The highest version recorded for `item`, `None` when none was seen.
     ///
@@ -31,6 +35,8 @@ pub trait SeenVersions {
     -> Result<(), SeenVersionsUnavailable>;
 }
 
+/// Verifies signatures of one algorithm id; one adapter per algorithm, so adding an algorithm is a
+/// new adapter (crypto agility).
 pub trait SignatureAlgorithm {
     /// The algorithm id this adapter verifies.
     fn id(&self) -> AlgorithmId;
@@ -40,6 +46,8 @@ pub trait SignatureAlgorithm {
     fn verify(&self, public_key: &[u8], message: &[u8], signature: &[u8]) -> bool;
 }
 
+/// Computes the digests the trust module compares: the SHA-256 of a pinned publishers list (and, from
+/// 7.3, of key ids).
 pub trait Digest {
     /// SHA-256 (FIPS 180-4) of `data`.
     ///

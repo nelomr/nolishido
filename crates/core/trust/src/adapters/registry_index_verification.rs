@@ -5,12 +5,12 @@
 use super::envelope_json::parse_signed;
 use super::registry_index_json::parse_registry_index;
 use crate::domain::{
-    TrustError, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot, registry_index_payload,
+    AcquiredPublishersList, TrustError, VerifiedRegistryIndex, VerifiedRoot, registry_index_payload,
 };
 use crate::ports::{Digest, SignatureAlgorithm};
 
 /// Verifies a registry index against the `registry` role of the trusted `root` and its pin
-/// against the verified `publishers_list`, with the signature algorithms available in this build.
+/// against the acquired `publishers_list`, with the signature algorithms available in this build.
 ///
 /// # Errors
 ///
@@ -23,7 +23,7 @@ use crate::ports::{Digest, SignatureAlgorithm};
 pub fn verify_registry_index(
     envelope: &[u8],
     root: &VerifiedRoot,
-    publishers_list: &VerifiedPublishersList,
+    publishers_list: &AcquiredPublishersList,
     algorithms: &[&dyn SignatureAlgorithm],
     digest: &dyn Digest,
 ) -> Result<VerifiedRegistryIndex, TrustError> {

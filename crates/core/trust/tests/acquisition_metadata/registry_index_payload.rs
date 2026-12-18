@@ -4,16 +4,17 @@
 
 //! Registry index payloads (design.md "Formats", "Registry index"): version 12 pinning a chosen
 //! publishers list version and hash and listing chosen packs; the publishers list version 7 they
-//! pin, as a fixed payload text with a known-answer SHA-256; and their verification against a
-//! trusted root and that list, with both fake algorithms and the real `AwsLcSha256`.
+//! pin, as a fixed payload text with a known-answer SHA-256, acquired through the gate (R12); and
+//! their verification against a trusted root and that acquired list, with both fake algorithms and
+//! the real `AwsLcSha256` or a chosen `Digest`.
 
 use nolishido_trust::{
-    AwsLcSha256, PackId, TrustError, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot,
-    Version, verify_registry_index,
+    AcquiredPublishersList, AwsLcSha256, Digest, PackId, TrustError, VerifiedRegistryIndex,
+    VerifiedRoot, Version, verify_registry_index,
 };
 use serde_json::{Map, Value, json};
 
-use crate::publishers_list_payload::verify_list;
+use crate::publishers_list_payload::acquired_list;
 use crate::signed_envelope::{PUBLISHERS_LIST_PAYLOAD_TYPE, signed_text_by, with_fake_algorithms};
 use crate::trusted_root::RootRoles;
 
@@ -96,26 +97,37 @@ pub fn registry_index_payload(
     members
 }
 
-/// The pinned publishers list, signed by a threshold of the `publishers` keys of `roles` and
-/// verified against `root`.
+/// The pinned publishers list, signed by a threshold of the `publishers` keys of `roles`,
+/// verified against `root` and acquired through the gate (G8).
 pub fn pinned_publishers_list(
     roles: &RootRoles,
     root: &VerifiedRoot,
-) -> Result<VerifiedPublishersList, TrustError> {
+) -> Result<AcquiredPublishersList, TrustError> {
     let envelope = signed_text_by(
         &[&roles.publishers],
         PUBLISHERS_LIST_PAYLOAD_TYPE,
         PINNED_LIST_PAYLOAD,
     );
-    verify_list(&envelope, root)
+    acquired_list(&envelope, root)
 }
 
-/// Verifies `envelope` as a registry index against `root` and `publishers_list`, with both fake
-/// algorithms and the real SHA-256.
+/// Verifies `envelope` as a registry index against `root` and the acquired `publishers_list`,
+/// with both fake algorithms and the real SHA-256.
 pub fn verify_index(
     envelope: &str,
     root: &VerifiedRoot,
-    publishers_list: &VerifiedPublishersList,
+    publishers_list: &AcquiredPublishersList,
+) -> Result<VerifiedRegistryIndex, TrustError> {
+    verify_index_digesting_with(envelope, root, publishers_list, &AwsLcSha256)
+}
+
+/// Verifies `envelope` as a registry index against `root` and the acquired `publishers_list`,
+/// with both fake algorithms and `digest` for the pin.
+pub fn verify_index_digesting_with(
+    envelope: &str,
+    root: &VerifiedRoot,
+    publishers_list: &AcquiredPublishersList,
+    digest: &dyn Digest,
 ) -> Result<VerifiedRegistryIndex, TrustError> {
     with_fake_algorithms(|algorithms| {
         verify_registry_index(
@@ -123,7 +135,7 @@ pub fn verify_index(
             root,
             publishers_list,
             algorithms,
-            &AwsLcSha256,
+            digest,
         )
     })
 }

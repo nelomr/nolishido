@@ -7,19 +7,20 @@ use super::{
     TrustError, TrustRootId, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot, Version,
     VersionedItem,
 };
-use crate::ports::{Clock, SeenVersions};
+use crate::ports::{Clock, Digest, SeenVersions};
 
-/// What the acquisition gate needs: the clock, the versions seen, the trust root they are recorded
-/// under and the embedded minimum versions.
+/// What the acquisition gate needs: the update start time, the versions seen, the trust root they
+/// are recorded under and the embedded minimum versions.
 pub struct AcquisitionContext<'a> {
-    clock: &'a dyn Clock,
+    started_at: Timestamp,
     seen_versions: &'a dyn SeenVersions,
     root: TrustRootId,
     minimums: MinimumVersions,
 }
 
 impl<'a> AcquisitionContext<'a> {
-    /// The context of one acquisition.
+    /// The context of one update, which reads `clock` once: every expiry of that update is judged at
+    /// that update start time.
     #[must_use]
     pub fn new(
         clock: &'a dyn Clock,
@@ -28,7 +29,7 @@ impl<'a> AcquisitionContext<'a> {
         minimums: MinimumVersions,
     ) -> Self {
         Self {
-            clock,
+            started_at: clock.now(),
             seen_versions,
             root,
             minimums,
@@ -44,8 +45,7 @@ impl<'a> AcquisitionContext<'a> {
         version: Version,
         expires_at: Timestamp,
     ) -> Result<(), TrustError> {
-        let now = self.clock.now();
-        refuse_expired(root.expires_at(), now, MetadataKind::Root)?;
+        refuse_expired(root.expires_at(), self.started_at, MetadataKind::Root)?;
         let item = VersionedItem::Metadata {
             root: self.root.clone(),
             kind,
@@ -54,7 +54,7 @@ impl<'a> AcquisitionContext<'a> {
         if floor.is_some_and(|floor| version < floor) {
             return Err(TrustError::Rollback(kind));
         }
-        refuse_expired(expires_at, now, kind)?;
+        refuse_expired(expires_at, self.started_at, kind)?;
         self.seen_versions.record(&item, version)?;
         Ok(())
     }
@@ -82,9 +82,15 @@ impl AcquiredPublishersList {
     pub fn require_publisher(&self, id: &PublisherId) -> Result<&Publisher, TrustError> {
         self.0.require_publisher(id)
     }
+
+    /// The verified publishers list this acquired list wraps.
+    pub(crate) fn verified(&self) -> &VerifiedPublishersList {
+        &self.0
+    }
 }
 
-/// A verified registry index that passed the acquisition gate; built only by the gate.
+/// A verified registry index that passed the acquisition gate, carrying the pin of the publishers
+/// list it was verified against; built only by the gate.
 #[derive(Debug)]
 pub struct AcquiredRegistryIndex(VerifiedRegistryIndex);
 
@@ -93,6 +99,22 @@ impl AcquiredRegistryIndex {
     #[must_use]
     pub fn pack(&self, id: &PackId) -> Option<&PackEntry> {
         self.0.pack(id)
+    }
+
+    /// Accepts `publishers_list` only when it is the acquired publishers list this index pinned (the
+    /// same version and SHA-256 of its signed payload bytes, computed by `digest`), so an install
+    /// pairs the index with the list it was verified against.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::PinMismatch`] when `publishers_list` is another list, and
+    /// [`TrustError::DigestUnavailable`] when `digest` cannot compute the SHA-256.
+    pub fn require_pinned_list(
+        &self,
+        publishers_list: &AcquiredPublishersList,
+        digest: &dyn Digest,
+    ) -> Result<(), TrustError> {
+        self.0.pin().check(publishers_list, digest)
     }
 }
 
@@ -142,13 +164,14 @@ impl VerifiedRegistryIndex {
     }
 }
 
-/// Refuses `kind` metadata as expired when `now` has reached its `expires_at`.
+/// Refuses `kind` metadata as expired when the update start time `started_at` has reached its
+/// `expires_at`.
 fn refuse_expired(
     expires_at: Timestamp,
-    now: Timestamp,
+    started_at: Timestamp,
     kind: MetadataKind,
 ) -> Result<(), TrustError> {
-    if now >= expires_at {
+    if started_at >= expires_at {
         return Err(TrustError::Expired(kind));
     }
     Ok(())

@@ -5,7 +5,7 @@
 //! Requirement "Unknown members refused in trust metadata", its publishers list and registry index
 //! scenarios.
 
-use nolishido_trust::{MalformedReason, TrustError, VerifiedPublishersList, VerifiedRoot};
+use nolishido_trust::{AcquiredPublishersList, MalformedReason, TrustError, VerifiedRoot};
 use serde_json::{Map, Value, json};
 
 use crate::publishers_list_payload::{ListedPublisher, publishers_list_payload, verify_list};
@@ -45,11 +45,12 @@ fn publishers_list_not_refused_as_shape(
 }
 
 /// The registry index cases, each signed by a threshold of the `registry` keys of `roles` and
-/// verified against `root` and `publishers_list`, that are not refused as `Malformed(Shape)`.
+/// verified against `root` and the acquired `publishers_list`, that are not refused as
+/// `Malformed(Shape)`.
 fn registry_index_not_refused_as_shape(
     roles: &RootRoles,
     root: &VerifiedRoot,
-    publishers_list: &VerifiedPublishersList,
+    publishers_list: &AcquiredPublishersList,
     cases: Vec<(&'static str, String)>,
 ) -> Vec<(&'static str, Result<&'static str, TrustError>)> {
     not_refused_as_shape(cases, |payload| {
@@ -109,7 +110,7 @@ fn registry_index_with_an_unknown_member_is_refused() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
     let publishers_list =
-        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is verified");
+        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is acquired");
     let payload = registry_index();
     let comment = json!("not defined by the format");
     let mut at_top_level = payload.clone();
@@ -180,7 +181,7 @@ fn registry_index_given_as_a_non_object_json_value_is_refused() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
     let publishers_list =
-        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is verified");
+        pinned_publishers_list(&roles, &root).expect("the pinned publishers list is acquired");
     let payload = registry_index();
     let pin = &payload["publishers_list"];
     let pack = &payload["packs"][0];

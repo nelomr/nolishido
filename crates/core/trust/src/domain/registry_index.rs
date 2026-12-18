@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 
 use super::{
-    PackId, Role, SignedEnvelope, Timestamp, TrustError, VerifiedPublishersList, VerifiedRoot,
+    AcquiredPublishersList, PackId, Role, SignedEnvelope, Timestamp, TrustError, VerifiedRoot,
     Version, by_unique_id, verify_signatures,
 };
 use crate::ports::{Digest, SignatureAlgorithm};
@@ -86,11 +86,12 @@ impl PublishersListPin {
     ///
     /// [`TrustError::PinMismatch`] when the version or the SHA-256 differs, and
     /// [`TrustError::DigestUnavailable`] when `digest` cannot compute the SHA-256.
-    fn check(
+    pub(crate) fn check(
         &self,
-        publishers_list: &VerifiedPublishersList,
+        publishers_list: &AcquiredPublishersList,
         digest: &dyn Digest,
     ) -> Result<(), TrustError> {
+        let publishers_list = publishers_list.verified();
         if self.version != publishers_list.version() {
             return Err(TrustError::PinMismatch);
         }
@@ -160,7 +161,8 @@ impl UnverifiedRegistryIndex {
 pub(crate) struct UnpinnedRegistryIndex(UnverifiedRegistryIndex);
 
 impl UnpinnedRegistryIndex {
-    /// Trusts this registry index when it pins `publishers_list`, whose SHA-256 `digest` computes.
+    /// Trusts this registry index when it pins the acquired `publishers_list`, whose SHA-256
+    /// `digest` computes.
     ///
     /// # Errors
     ///
@@ -168,25 +170,28 @@ impl UnpinnedRegistryIndex {
     /// and [`TrustError::DigestUnavailable`] when the digest cannot be computed.
     pub(crate) fn pinning(
         self,
-        publishers_list: &VerifiedPublishersList,
+        publishers_list: &AcquiredPublishersList,
         digest: &dyn Digest,
     ) -> Result<VerifiedRegistryIndex, TrustError> {
         let Self(index) = self;
-        index.pin.check(publishers_list, digest)?;
-        Ok(VerifiedRegistryIndex {
+        let verified = VerifiedRegistryIndex {
             version: index.version,
             expires_at: index.expires_at,
+            pin: index.pin,
             packs: index.packs,
-        })
+        };
+        verified.pin.check(publishers_list, digest)?;
+        Ok(verified)
     }
 }
 
-/// A registry index signed by a threshold of the `registry` keys that pins the verified publishers
-/// list; built only by the verifier.
+/// A registry index signed by a threshold of the `registry` keys that pins the acquired publishers
+/// list, whose pin it keeps; built only by the verifier.
 #[derive(Debug)]
 pub struct VerifiedRegistryIndex {
     version: Version,
     expires_at: Timestamp,
+    pin: PublishersListPin,
     packs: HashMap<PackId, PackEntry>,
 }
 
@@ -207,5 +212,10 @@ impl VerifiedRegistryIndex {
     #[must_use]
     pub fn pack(&self, id: &PackId) -> Option<&PackEntry> {
         self.packs.get(id)
+    }
+
+    /// The pin of the publishers list this index was verified against.
+    pub(crate) fn pin(&self) -> &PublishersListPin {
+        &self.pin
     }
 }

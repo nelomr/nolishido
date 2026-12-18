@@ -9,8 +9,13 @@
 //! repeated publisher id, a publisher with fewer keys than its threshold), the registry index pin
 //! (accepted, another list version, a different hash, a root without the role, another payload
 //! type, a repeated pack id), unknown members and non-object forms refused in both, and the
-//! publishers-list lookup of a removed publisher.
+//! publishers-list lookup of a removed publisher. The acquisition gate is driven with a fake
+//! clock: expired root metadata, registry index and publishers list refused.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod expired_metadata_refused_for_acquisition;
+#[cfg(not(target_arch = "wasm32"))]
+mod fake_clock;
 mod fake_signature_algorithm;
 mod publishers_list;
 mod publishers_list_payload;

@@ -12,6 +12,7 @@ mod aws_lc_ml_dsa_65;
 mod aws_lc_sha256;
 mod envelope_json;
 mod envelope_verification;
+mod in_memory_seen_versions;
 mod json_object;
 mod publishers_list_json;
 mod publishers_list_verification;
@@ -27,6 +28,7 @@ pub use aws_lc_ml_dsa_65::AwsLcMlDsa65;
 #[cfg(not(target_arch = "wasm32"))]
 pub use aws_lc_sha256::AwsLcSha256;
 pub use envelope_verification::verify_envelope;
+pub use in_memory_seen_versions::InMemorySeenVersions;
 pub use publishers_list_verification::verify_publishers_list;
 pub use registry_index_verification::verify_registry_index;
 pub use root_verification::verify_root;

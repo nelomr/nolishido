@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use super::Role;
+use super::{MetadataKind, Role};
 
 /// Why an envelope or metadata was refused.
 #[derive(Debug, thiserror::Error)]
@@ -34,6 +34,9 @@ pub enum TrustError {
     /// The publishers list does not hold the publisher looked up.
     #[error("publisher refused: not listed in the publishers list")]
     PublisherNotListed,
+    /// The metadata's `expires_at` is at or before the current time.
+    #[error("metadata refused: {0:?} metadata is expired")]
+    Expired(MetadataKind),
 }
 
 /// What made an envelope or metadata malformed.

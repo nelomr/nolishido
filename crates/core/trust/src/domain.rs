@@ -4,6 +4,7 @@
 
 //! Pure trust-chain rules: no I/O, no clock, no framework.
 
+mod acquisition_gate;
 mod algorithm_id;
 mod api_host;
 mod digest_unavailable;
@@ -11,6 +12,7 @@ mod ed25519_key_policy;
 mod envelope;
 mod key_id;
 mod metadata_kind;
+mod minimum_versions;
 mod pack_id;
 mod pae;
 mod publisher_id;
@@ -26,6 +28,7 @@ mod unique_ids;
 mod version;
 mod versioned_item;
 
+pub use acquisition_gate::{AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext};
 pub use algorithm_id::AlgorithmId;
 pub use api_host::ApiHost;
 pub use digest_unavailable::DigestUnavailable;
@@ -34,6 +37,7 @@ pub use envelope::VerifiedEnvelope;
 pub(crate) use envelope::{EnvelopeSignature, SignedEnvelope, verify_signatures};
 pub use key_id::KeyId;
 pub use metadata_kind::MetadataKind;
+pub use minimum_versions::MinimumVersions;
 pub use pack_id::PackId;
 pub use pae::pre_authentication_encoding;
 pub use publisher_id::PublisherId;

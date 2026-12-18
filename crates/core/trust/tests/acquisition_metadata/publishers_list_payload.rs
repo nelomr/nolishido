@@ -18,7 +18,8 @@ use crate::signed_envelope::with_fake_algorithms;
 use crate::signing_key_set::{SigningKeySet, THRESHOLD_ONE, THRESHOLD_TWO};
 
 const LIST_VERSION: u64 = 7;
-const LIST_EXPIRES_AT: u64 = 1_893_456_000;
+/// The `expires_at` of the publishers list payloads.
+pub const LIST_EXPIRES_AT: u64 = 1_893_456_000;
 
 /// One publisher of the publishers list.
 pub struct ListedPublisher {

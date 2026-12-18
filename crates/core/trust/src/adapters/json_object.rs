@@ -32,6 +32,7 @@ struct JsonObjectVisitor<T>(PhantomData<T>);
 impl<'de, T: Deserialize<'de>> Visitor<'de> for JsonObjectVisitor<T> {
     type Value = T;
 
+    #[mutants::skip] // only writes the text of serde's error, which every caller discards via map_err(|_| ...); Visitor::expecting is required
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a JSON object")
     }

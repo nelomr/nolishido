@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.5 (2026-12-18)
+
+### Features
+
+- add trust roots with scoped third-party import and list rotation
+- trust roots with scoped third-party import and list rotation (#10)
+
 ## 0.1.4 (2026-12-18)
 
 ### Features

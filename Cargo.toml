@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
   "crates/core/shell",
+  "crates/core/trust",
   "crates/core/shell/tests/fixtures/extension-plugin",
   "crates/core/shell/tests/fixtures/extension-app",
   "apps/core/desktop/src-tauri",

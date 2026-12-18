@@ -50,7 +50,7 @@ fn hex_from_bytes(bytes: &[u8]) -> String {
 }
 
 #[test]
-fn pre_authentication_encoding_matches_the_golden_vectors() {
+fn pre_authentication_encoding_matches_the_golden_vector() {
     let vectors: PaeVectors =
         serde_json::from_str(PAE_VECTORS).expect("pae.json holds only known members");
     assert!(!vectors.cases.is_empty(), "pae.json holds no case");

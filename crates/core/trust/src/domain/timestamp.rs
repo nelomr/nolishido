@@ -9,7 +9,7 @@ pub struct Timestamp(u64);
 impl Timestamp {
     /// Wraps `seconds` since the Unix epoch, UTC, as given.
     #[must_use]
-    pub(crate) fn new(seconds: u64) -> Self {
+    pub fn new(seconds: u64) -> Self {
         Self(seconds)
     }
 }

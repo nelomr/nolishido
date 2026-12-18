@@ -6,3 +6,11 @@
 /// with, kept across root rotations.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TrustRootId(String);
+
+impl TrustRootId {
+    /// Wraps the trust root's key fingerprint `id` as given.
+    #[must_use]
+    pub fn new(id: String) -> Self {
+        Self(id)
+    }
+}

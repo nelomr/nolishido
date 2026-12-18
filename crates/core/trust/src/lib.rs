@@ -9,11 +9,16 @@ mod domain;
 mod ports;
 
 #[cfg(not(target_arch = "wasm32"))]
-pub use adapters::{AwsLcEd25519, AwsLcMlDsa65};
-pub use adapters::{verify_envelope, verify_root};
-pub use domain::{
-    AlgorithmId, KeyId, MalformedReason, MetadataKind, PackId, Role, RoleKey, RoleKeys,
-    SeenVersionsUnavailable, Timestamp, TrustError, TrustRootId, VerifiedEnvelope, VerifiedRoot,
-    Version, VersionedItem, pre_authentication_encoding,
+pub use adapters::{AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256};
+pub use adapters::{
+    InMemorySeenVersions, verify_envelope, verify_publishers_list, verify_registry_index,
+    verify_root,
 };
-pub use ports::{Clock, SeenVersions, SignatureAlgorithm};
+pub use domain::{
+    AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext, AlgorithmId, ApiHost,
+    DigestUnavailable, KeyId, MalformedReason, MetadataKind, MinimumVersions, PackEntry, PackId,
+    Publisher, PublisherId, Role, RoleKey, RoleKeys, SeenVersionsUnavailable, Timestamp,
+    TrustError, TrustRootId, VerifiedEnvelope, VerifiedPublishersList, VerifiedRegistryIndex,
+    VerifiedRoot, Version, VersionedItem, pre_authentication_encoding,
+};
+pub use ports::{Clock, Digest, SeenVersions, SignatureAlgorithm};

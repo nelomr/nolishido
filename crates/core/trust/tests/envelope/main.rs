@@ -2,9 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Signed-envelope scenarios, verified through `verify_envelope` with one role key and threshold
-//! 1: with the fake signature algorithms, and on native targets with the `aws-lc-rs` adapters and
-//! real keys generated at test time.
+//! Signed-envelope scenarios, verified through `verify_envelope`. Most scenarios use fake signature
+//! algorithms; the native-only modules use the `aws-lc-rs` adapters with keys generated at test
+//! time. Covered: envelope shape and unknown members, signatures over type and payload (DSSE PAE),
+//! hybrid signatures per key, small-order Ed25519 key policy (checked with a spy port), keys of the
+//! role, role threshold with one or several keys, and unknown algorithms.
 
 mod dsse_pae;
 mod envelope_shape;

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.1.4 (2026-12-18)
+
+### Features
+
+- verify the publishers list and the registry index
+- refuse expired metadata at the acquisition gate
+- refuse metadata rollback and enforce embedded minimum versions
+- bind the registry index to the acquired publishers list
+- verify and acquire the publishers list and the registry index (#8)
+
+### Fixes
+
+- keep the highest seen version when records arrive out of order
+
 ## 0.1.3 (2026-12-18)
 
 ### Features

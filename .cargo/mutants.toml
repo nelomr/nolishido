@@ -1,2 +1,9 @@
 # Mutation testing
 test_tool = "nextest"
+# Logic files only; each later mutation task adds its own logic files to this list.
+examine_globs = [
+  "crates/core/trust/src/adapters/envelope_json.rs",
+  "crates/core/trust/src/domain/pae.rs",
+  "crates/core/trust/src/domain/envelope.rs",
+  "crates/core/trust/src/domain/ed25519_key_policy.rs",
+]

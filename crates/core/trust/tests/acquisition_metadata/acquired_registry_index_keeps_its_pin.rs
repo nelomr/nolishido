@@ -8,7 +8,7 @@
 //! and with another acquired list of the same version, whose payload bytes differ.
 
 use nolishido_trust::{
-    AcquisitionContext, AwsLcSha256, InMemorySeenVersions, MinimumVersions, TrustError, TrustRootId,
+    AcquisitionContext, AwsLcSha256, InMemorySeenVersions, MinimumVersions, TrustError,
 };
 
 use crate::fake_clock::FakeClock;
@@ -51,12 +51,8 @@ fn acquired_registry_index_paired_with_another_publishers_list_is_refused() {
         verify_index(&envelope, &root, &pinned_list).expect("the registry index is verified");
     let clock = FakeClock::at(ROOT_EXPIRES_AT - 1);
     let no_version_seen = InMemorySeenVersions::default();
-    let context = AcquisitionContext::new(
-        &clock,
-        &no_version_seen,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context =
+        AcquisitionContext::new(&clock, &no_version_seen, MinimumVersions::new(None, None));
     let acquired = index
         .acquire(&root, &context)
         .expect("the registry index passes the acquisition gate");

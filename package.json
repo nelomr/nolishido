@@ -19,6 +19,7 @@
     "suppressions": "node scripts/lint-suppressions.ts",
     "core-boundary": "node scripts/core-boundary.ts",
     "mutate": "node scripts/mutate.ts",
+    "mutate:rs": "node scripts/mutate-rs.ts",
     "ready": "vp check && vp run leaks && vp run suppressions && vp run core-boundary && vp test"
   },
   "devDependencies": {

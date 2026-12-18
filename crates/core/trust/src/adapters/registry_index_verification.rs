@@ -18,6 +18,7 @@ use crate::ports::{Digest, SignatureAlgorithm};
 /// [`TrustError::Malformed`] when the envelope or the registry index is not well formed,
 /// [`TrustError::RoleNotListed`] when `root` delegates no `registry` role,
 /// [`TrustError::ThresholdNotMet`] when fewer distinct `registry` keys signed than its threshold,
+/// [`TrustError::RootMismatch`] when `publishers_list` was acquired under another trust root,
 /// [`TrustError::PinMismatch`] when the index pins another publishers list version or hash, and
 /// [`TrustError::DigestUnavailable`] when the digest cannot be computed.
 pub fn verify_registry_index(

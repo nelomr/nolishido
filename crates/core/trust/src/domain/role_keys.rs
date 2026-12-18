@@ -4,7 +4,8 @@
 
 use std::num::NonZeroU32;
 
-use super::{AlgorithmId, KeyId};
+use super::{AlgorithmId, KeyId, TrustError};
+use crate::ports::Digest;
 
 /// The keys of one role and how many distinct keys must sign.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -22,6 +23,21 @@ impl RoleKeys {
 
     pub(crate) fn keys(&self) -> &[RoleKey] {
         &self.keys
+    }
+
+    /// How many distinct keys of the role must sign.
+    pub(crate) fn threshold(&self) -> NonZeroU32 {
+        self.threshold
+    }
+
+    /// Checks that every key declares the key id computed from its public keys through `digest`.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::KeyIdMismatch`] when a key declares another key id, and
+    /// [`TrustError::DigestUnavailable`] when `digest` cannot compute a key id.
+    pub(crate) fn check_key_ids(&self, digest: &dyn Digest) -> Result<(), TrustError> {
+        self.keys.iter().try_for_each(|key| key.check_id(digest))
     }
 
     /// Whether `distinct_signing_keys` reaches the role's threshold; a threshold this platform
@@ -54,6 +70,17 @@ impl RoleKey {
     /// The key id that names this key pair.
     pub(crate) fn id(&self) -> &KeyId {
         &self.id
+    }
+
+    /// Checks that `id` is the key id computed from the public keys through `digest`.
+    fn check_id(&self, digest: &dyn Digest) -> Result<(), TrustError> {
+        let computed = KeyId::compute(&self.ed25519, &self.ml_dsa_65, digest)
+            .map_err(|_| TrustError::DigestUnavailable)?;
+        if computed == self.id {
+            Ok(())
+        } else {
+            Err(TrustError::KeyIdMismatch)
+        }
     }
 
     /// The raw public key this key pair holds for `algorithm`.

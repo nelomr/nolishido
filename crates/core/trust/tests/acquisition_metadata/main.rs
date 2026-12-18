@@ -22,36 +22,38 @@
 //! - embedded minimum versions: a fresh install below the publishers list and the registry index
 //!   minimum;
 //! - revocation by removal: a removed publisher looked up in the verified list, and the acquired
-//!   list looking up its publishers (R7).
+//!   list looking up its publishers (R7);
+//! - declared key ids match their keys: a publisher key declaring another key id;
+//! - verified metadata bound to its trust root (R12, G6): a publishers list and a registry index
+//!   verified against another root refused at acquisition, a registry index against a publishers
+//!   list acquired under another root, an acquired registry index paired with a publishers list of
+//!   another root, and a rotated root keeping its id.
+//!
+//! Every seeded key declares the key id computed from its public keys with the real `AwsLcSha256`.
 
-#[cfg(not(target_arch = "wasm32"))]
+// The fixtures compute key ids with `AwsLcSha256`, which wasm32 builds do not have.
+#![cfg(not(target_arch = "wasm32"))]
+
 mod acquired_registry_index_keeps_its_pin;
-#[cfg(not(target_arch = "wasm32"))]
 mod anti_rollback_of_metadata;
-#[cfg(not(target_arch = "wasm32"))]
+mod computed_key_id;
+mod declared_key_ids_match_their_keys;
 mod embedded_minimum_versions;
-#[cfg(not(target_arch = "wasm32"))]
 mod expired_metadata_refused_for_acquisition;
 mod fake_clock;
 mod fake_signature_algorithm;
-#[cfg(not(target_arch = "wasm32"))]
 mod moving_clock;
 mod publishers_list;
 mod publishers_list_payload;
-#[cfg(not(target_arch = "wasm32"))]
 mod registry_index_payload;
-#[cfg(not(target_arch = "wasm32"))]
 mod registry_index_pins_the_publishers_list;
 mod revocation_by_removal;
 mod signed_envelope;
 mod signing_key;
 mod signing_key_set;
 mod trusted_root;
-#[cfg(not(target_arch = "wasm32"))]
 mod unavailable_digest;
-#[cfg(not(target_arch = "wasm32"))]
 mod unknown_trust_metadata_members;
-#[cfg(not(target_arch = "wasm32"))]
 mod unreadable_seen_versions;
-#[cfg(not(target_arch = "wasm32"))]
 mod unwritable_seen_versions;
+mod verified_metadata_bound_to_its_trust_root;

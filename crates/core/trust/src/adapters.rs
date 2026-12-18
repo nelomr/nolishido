@@ -20,6 +20,9 @@ mod registry_index_json;
 mod registry_index_verification;
 mod root_metadata_json;
 mod root_verification;
+mod third_party_import;
+mod trust_root_rotation;
+mod trust_root_verification;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use aws_lc_ed25519::AwsLcEd25519;

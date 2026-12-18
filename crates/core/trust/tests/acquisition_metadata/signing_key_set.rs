@@ -24,10 +24,15 @@ pub struct SigningKeySet {
 impl SigningKeySet {
     /// One key per seed, in order, with `threshold`.
     pub fn new(seeds: &[u8], threshold: NonZeroU32) -> Self {
-        Self {
-            keys: seeds.iter().map(|seed| SigningKey::new(*seed)).collect(),
+        Self::of_keys(
+            seeds.iter().map(|seed| SigningKey::new(*seed)).collect(),
             threshold,
-        }
+        )
+    }
+
+    /// `keys`, in order, with `threshold`.
+    pub fn of_keys(keys: Vec<SigningKey>, threshold: NonZeroU32) -> Self {
+        Self { keys, threshold }
     }
 
     /// The keys and threshold this set lists, as the verifier is expected to return them.

@@ -4,9 +4,10 @@
 
 //! The trusted root of the scenarios: root metadata version 1 delegating the `root`,
 //! `publishers` and `registry` roles (or all but one of the last two), verified through
-//! `verify_root` against its own `root` keys.
+//! `verify_root` against its own `root` keys; root metadata of another version, and its rotation
+//! through `VerifiedRoot::rotate` to the roles of another `root` key.
 
-use nolishido_trust::{Role, TrustError, VerifiedRoot, verify_root};
+use nolishido_trust::{AwsLcSha256, Role, TrustError, VerifiedRoot, verify_root};
 use serde_json::{Map, Value, json};
 
 use crate::signed_envelope::{ROOT_PAYLOAD_TYPE, signed_by, with_fake_algorithms};
@@ -34,10 +35,51 @@ impl RootRoles {
         }
     }
 
+    /// The roles of `seeded`, but with another `root` key (one key, threshold 1): the roles of
+    /// another trust root that delegates the same `publishers` and `registry` keys.
+    pub fn seeded_with_another_root_key() -> Self {
+        Self {
+            root: SigningKeySet::new(&[0x12], THRESHOLD_ONE),
+            ..Self::seeded()
+        }
+    }
+
     /// Root metadata delegating the `root`, `publishers` and `registry` roles, signed by its
     /// `root` keys and verified.
     pub fn trusted_root(&self) -> Result<VerifiedRoot, TrustError> {
         self.root_delegating(ROOT_EXPIRES_AT, |_| true)
+    }
+
+    /// Root metadata version `version` delegating the `root`, `publishers` and `registry` roles,
+    /// signed by its `root` keys and verified.
+    pub fn trusted_root_at_version(&self, version: u64) -> Result<VerifiedRoot, TrustError> {
+        let envelope = signed_by(
+            &[&self.root],
+            ROOT_PAYLOAD_TYPE,
+            self.payload(version, ROOT_EXPIRES_AT, |_| true),
+        );
+        with_fake_algorithms(|algorithms| {
+            verify_root(envelope.as_bytes(), algorithms, &AwsLcSha256)
+        })
+    }
+
+    /// Root metadata version `version` delegating these `root`, `publishers` and `registry` roles,
+    /// signed by the `root` keys of `trusted_roles` and by its own, accepted by rotation from
+    /// `trusted`.
+    pub fn rotated_from(
+        &self,
+        trusted: &VerifiedRoot,
+        trusted_roles: &RootRoles,
+        version: u64,
+    ) -> Result<VerifiedRoot, TrustError> {
+        let envelope = signed_by(
+            &[&trusted_roles.root, &self.root],
+            ROOT_PAYLOAD_TYPE,
+            self.payload(version, ROOT_EXPIRES_AT, |_| true),
+        );
+        with_fake_algorithms(|algorithms| {
+            trusted.rotate(envelope.as_bytes(), algorithms, &AwsLcSha256)
+        })
     }
 
     /// Root metadata delegating the `root`, `publishers` and `registry` roles and expiring at
@@ -57,6 +99,24 @@ impl RootRoles {
         expires_at: u64,
         delegates: impl Fn(Role) -> bool,
     ) -> Result<VerifiedRoot, TrustError> {
+        let envelope = signed_by(
+            &[&self.root],
+            ROOT_PAYLOAD_TYPE,
+            self.payload(ROOT_VERSION, expires_at, delegates),
+        );
+        with_fake_algorithms(|algorithms| {
+            verify_root(envelope.as_bytes(), algorithms, &AwsLcSha256)
+        })
+    }
+
+    /// The members of root metadata version `version` expiring at `expires_at`, delegating the
+    /// `root` role and those of the `publishers` and `registry` roles that `delegates` keeps.
+    fn payload(
+        &self,
+        version: u64,
+        expires_at: u64,
+        delegates: impl Fn(Role) -> bool,
+    ) -> Map<String, Value> {
         let roles: Map<String, Value> = [
             ("root", Role::Root, &self.root),
             ("publishers", Role::Publishers, &self.publishers),
@@ -73,10 +133,9 @@ impl RootRoles {
         })
         .collect();
         let mut payload = Map::new();
-        payload.insert("version".to_owned(), json!(ROOT_VERSION));
+        payload.insert("version".to_owned(), json!(version));
         payload.insert("expires_at".to_owned(), json!(expires_at));
         payload.insert("roles".to_owned(), Value::Object(roles));
-        let envelope = signed_by(&[&self.root], ROOT_PAYLOAD_TYPE, payload);
-        with_fake_algorithms(|algorithms| verify_root(envelope.as_bytes(), algorithms))
+        payload
     }
 }

@@ -10,20 +10,29 @@ mod api_host;
 mod digest_unavailable;
 mod ed25519_key_policy;
 mod envelope;
+mod full_publisher_id;
+mod https_url;
 mod key_id;
+mod lowercase_hex;
 mod metadata_kind;
 mod minimum_versions;
+mod module_id;
 mod pack_id;
 mod pae;
 mod publisher_id;
 mod publishers_list;
 mod registry_index;
+mod review_policy;
 mod role_keys;
+mod role_payload_type;
+mod role_scope_policy;
 mod root_metadata;
 mod seen_versions_unavailable;
 mod timestamp;
 mod trust_error;
 mod trust_root_id;
+mod trust_root_id_error;
+mod trust_roots;
 mod unique_ids;
 mod version;
 mod versioned_item;
@@ -35,9 +44,12 @@ pub use digest_unavailable::DigestUnavailable;
 pub(crate) use ed25519_key_policy::{KeyDecision, ed25519_key_decision};
 pub use envelope::VerifiedEnvelope;
 pub(crate) use envelope::{EnvelopeSignature, SignedEnvelope, verify_signatures};
+pub use full_publisher_id::FullPublisherId;
+pub use https_url::HttpsUrl;
 pub use key_id::KeyId;
 pub use metadata_kind::MetadataKind;
 pub use minimum_versions::MinimumVersions;
+pub use module_id::ModuleId;
 pub use pack_id::PackId;
 pub use pae::pre_authentication_encoding;
 pub use publisher_id::PublisherId;
@@ -47,13 +59,24 @@ pub use registry_index::{PackEntry, VerifiedRegistryIndex};
 pub(crate) use registry_index::{
     PublishersListPin, UnverifiedRegistryIndex, registry_index_payload,
 };
+pub use review_policy::{Acceptance, AcceptedPack, Review, review};
 pub use role_keys::{RoleKey, RoleKeys};
+pub(crate) use role_payload_type::{of_reserved_payload_type, reserved_payload_type};
+#[cfg(feature = "third-party-roots")]
+pub(crate) use role_scope_policy::require_role_in_scope;
 pub use root_metadata::{Role, VerifiedRoot};
 pub(crate) use root_metadata::{UnverifiedRoot, root_payload, threshold_reachable};
 pub use seen_versions_unavailable::SeenVersionsUnavailable;
 pub use timestamp::Timestamp;
 pub use trust_error::{MalformedReason, TrustError};
 pub use trust_root_id::TrustRootId;
+pub use trust_root_id_error::TrustRootIdError;
+pub(crate) use trust_roots::require_kind_rules;
+pub use trust_roots::{RootKind, TrustRoot, TrustRoots};
+#[cfg(feature = "third-party-roots")]
+pub(crate) use trust_roots::{
+    require_confirmed_fingerprint, require_named_roles_in_scope, require_registry_url,
+};
 pub(crate) use unique_ids::by_unique_id;
 pub use version::Version;
 pub use versioned_item::VersionedItem;

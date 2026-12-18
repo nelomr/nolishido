@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Signing keys of root metadata roles: each has a key id and fake Ed25519 and ML-DSA-65 public
-//! keys filled with its seed, is listed in a role of the root metadata, and signs envelopes with
-//! the fake algorithms.
+//! Signing keys of root metadata roles: each has fake Ed25519 and ML-DSA-65 public keys filled
+//! with its seed and declares the key id computed from them (design.md "Key id"), is listed in a
+//! role of the root metadata, and signs envelopes with the fake algorithms.
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
@@ -13,6 +13,7 @@ use nolishido_trust::{
 };
 use serde_json::{Value, json};
 
+use crate::computed_key_id::computed_key_id;
 use crate::fake_signature_algorithm::FakeSignatureAlgorithm;
 
 const ML_DSA_65_PUBLIC_KEY_LEN: usize = 1952;
@@ -24,14 +25,28 @@ pub struct SigningKey {
 }
 
 impl SigningKey {
-    /// A key whose id and public keys are filled with `seed`, so keys of distinct seeds differ.
-    /// `seed` is never 0x00, so the Ed25519 key is not on the small-order blocklist.
+    /// A key whose public keys are filled with `seed`, so keys of distinct seeds differ, declaring
+    /// the key id computed from them. `seed` is never 0x00, so the Ed25519 key is not on the
+    /// small-order blocklist.
     pub fn new(seed: u8) -> Self {
+        let ed25519 = vec![seed; 32];
+        let ml_dsa_65 = vec![seed; ML_DSA_65_PUBLIC_KEY_LEN];
         Self {
-            id: format!("{seed:02x}").repeat(32),
-            ed25519: vec![seed; 32],
-            ml_dsa_65: vec![seed; ML_DSA_65_PUBLIC_KEY_LEN],
+            id: computed_key_id(&ed25519, &ml_dsa_65),
+            ed25519,
+            ml_dsa_65,
         }
+    }
+
+    /// This key declaring `id` in place of the key id computed from its public keys, in the
+    /// listing and in its signature entries.
+    pub fn declaring(self, id: String) -> Self {
+        Self { id, ..self }
+    }
+
+    /// The key id this key declares.
+    pub fn declared_id(&self) -> &str {
+        &self.id
     }
 
     pub fn role_key(&self) -> RoleKey {

@@ -5,10 +5,11 @@
 //! Scenario "Pre-authentication encoding matches the golden vector" (Rust half).
 
 use std::collections::HashSet;
-use std::fmt::Write;
 
 use nolishido_trust::pre_authentication_encoding;
 use serde::Deserialize;
+
+use crate::lowercase_hex::{bytes_from_hex, hex_from_bytes};
 
 const PAE_VECTORS: &str = include_str!("../golden/pae.json");
 
@@ -25,28 +26,6 @@ struct PaeCase {
     payload_type: String,
     payload_hex: String,
     pae_hex: String,
-}
-
-fn bytes_from_hex(hex: &str) -> Result<Vec<u8>, String> {
-    let lowercase = hex
-        .bytes()
-        .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte));
-    if !lowercase || !hex.len().is_multiple_of(2) {
-        return Err(format!("not lowercase hex of whole bytes: {hex:?}"));
-    }
-    (0..hex.len())
-        .step_by(2)
-        .map(|start| {
-            u8::from_str_radix(&hex[start..start + 2], 16).map_err(|error| error.to_string())
-        })
-        .collect()
-}
-
-fn hex_from_bytes(bytes: &[u8]) -> String {
-    bytes.iter().fold(String::new(), |mut hex, byte| {
-        let _ = write!(hex, "{byte:02x}");
-        hex
-    })
 }
 
 #[test]

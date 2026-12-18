@@ -5,13 +5,10 @@
 use std::collections::HashMap;
 
 use super::{
-    AcquiredPublishersList, PackId, Role, SignedEnvelope, Timestamp, TrustError, VerifiedRoot,
-    Version, by_unique_id, verify_signatures,
+    AcquiredPublishersList, PackId, Role, SignedEnvelope, Timestamp, TrustError, TrustRootId,
+    VerifiedRoot, Version, by_unique_id, reserved_payload_type, verify_signatures,
 };
 use crate::ports::{Digest, SignatureAlgorithm};
-
-/// The payload type of an envelope carrying a registry index.
-const REGISTRY_INDEX_PAYLOAD_TYPE: &str = "application/vnd.nolishido.registry-index+json";
 
 /// The payload of `envelope`, which must carry a registry index.
 ///
@@ -19,7 +16,7 @@ const REGISTRY_INDEX_PAYLOAD_TYPE: &str = "application/vnd.nolishido.registry-in
 ///
 /// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
 pub(crate) fn registry_index_payload(envelope: &SignedEnvelope) -> Result<&[u8], TrustError> {
-    envelope.payload_of_type(REGISTRY_INDEX_PAYLOAD_TYPE)
+    envelope.payload_of_type(reserved_payload_type(Role::Registry))
 }
 
 /// One pack of the registry index: its id, version, SHA-256 and size in bytes.
@@ -152,20 +149,28 @@ impl UnverifiedRegistryIndex {
         algorithms: &[&dyn SignatureAlgorithm],
     ) -> Result<UnpinnedRegistryIndex, TrustError> {
         verify_signatures(envelope, root.require_role(Role::Registry)?, algorithms)?;
-        Ok(UnpinnedRegistryIndex(self))
+        Ok(UnpinnedRegistryIndex {
+            root: root.id().clone(),
+            index: self,
+        })
     }
 }
 
-/// A registry index signed by a threshold of the `registry` keys, its pin not checked yet.
+/// A registry index signed by a threshold of the `registry` keys of the trust root `root`, its pin
+/// not checked yet.
 #[derive(Debug)]
-pub(crate) struct UnpinnedRegistryIndex(UnverifiedRegistryIndex);
+pub(crate) struct UnpinnedRegistryIndex {
+    root: TrustRootId,
+    index: UnverifiedRegistryIndex,
+}
 
 impl UnpinnedRegistryIndex {
-    /// Trusts this registry index when it pins the acquired `publishers_list`, whose SHA-256
-    /// `digest` computes.
+    /// Trusts this registry index when the acquired `publishers_list` is bound to the same trust
+    /// root and the index pins it, whose SHA-256 `digest` computes.
     ///
     /// # Errors
     ///
+    /// [`TrustError::RootMismatch`] when `publishers_list` is bound to another trust root,
     /// [`TrustError::PinMismatch`] when the index pins another publishers list version or hash,
     /// and [`TrustError::DigestUnavailable`] when the digest cannot be computed.
     pub(crate) fn pinning(
@@ -173,8 +178,10 @@ impl UnpinnedRegistryIndex {
         publishers_list: &AcquiredPublishersList,
         digest: &dyn Digest,
     ) -> Result<VerifiedRegistryIndex, TrustError> {
-        let Self(index) = self;
+        let Self { root, index } = self;
+        root.require_same(publishers_list.root_id())?;
         let verified = VerifiedRegistryIndex {
+            root,
             version: index.version,
             expires_at: index.expires_at,
             pin: index.pin,
@@ -186,9 +193,12 @@ impl UnpinnedRegistryIndex {
 }
 
 /// A registry index signed by a threshold of the `registry` keys that pins the acquired publishers
-/// list, whose pin it keeps; built only by the verifier.
+/// list, whose pin it keeps, bound to the id of the trust root it was verified against; built only
+/// by the verifier.
 #[derive(Debug)]
 pub struct VerifiedRegistryIndex {
+    /// The id of the trust root this index was verified against.
+    root: TrustRootId,
     version: Version,
     expires_at: Timestamp,
     pin: PublishersListPin,
@@ -196,6 +206,12 @@ pub struct VerifiedRegistryIndex {
 }
 
 impl VerifiedRegistryIndex {
+    /// The id of the trust root this registry index was verified against.
+    #[must_use]
+    pub fn root_id(&self) -> &TrustRootId {
+        &self.root
+    }
+
     /// The registry index version.
     #[must_use]
     pub fn version(&self) -> Version {

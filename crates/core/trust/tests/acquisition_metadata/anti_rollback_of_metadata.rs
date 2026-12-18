@@ -8,7 +8,7 @@
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, SeenVersions,
-    SeenVersionsUnavailable, TrustError, TrustRootId, Version, VersionedItem,
+    SeenVersionsUnavailable, TrustError, VerifiedRoot, Version, VersionedItem,
 };
 use serde_json::{Map, Value, json};
 
@@ -30,18 +30,23 @@ use crate::unwritable_seen_versions::UnwritableSeenVersions;
 /// One second before the trusted root and the default artefacts expire (all at `1_893_456_000`).
 const NOW: u64 = LIST_EXPIRES_AT - 1;
 
-/// The key under which the gate keeps the highest `kind` version seen for the trusted root.
-fn seen_item(kind: MetadataKind) -> VersionedItem {
+/// The key under which the gate keeps the highest `kind` version seen for the trusted `root`: its
+/// trust root id.
+fn seen_item(root: &VerifiedRoot, kind: MetadataKind) -> VersionedItem {
     VersionedItem::Metadata {
-        root: TrustRootId::new("trusted-root".to_owned()),
+        root: root.id().clone(),
         kind,
     }
 }
 
-/// An in-memory store in which `kind` version `version` has been seen.
-fn seen(kind: MetadataKind, version: u64) -> Result<InMemorySeenVersions, SeenVersionsUnavailable> {
+/// An in-memory store in which `kind` version `version` has been seen under the trusted `root`.
+fn seen(
+    root: &VerifiedRoot,
+    kind: MetadataKind,
+    version: u64,
+) -> Result<InMemorySeenVersions, SeenVersionsUnavailable> {
     let seen_versions = InMemorySeenVersions::default();
-    seen_versions.record(&seen_item(kind), Version::new(version))?;
+    seen_versions.record(&seen_item(root, kind), Version::new(version))?;
     Ok(seen_versions)
 }
 
@@ -52,12 +57,7 @@ fn acquiring_with<T>(
     acquisition: impl FnOnce(&AcquisitionContext<'_>) -> T,
 ) -> T {
     let clock = FakeClock::at(NOW);
-    let context = AcquisitionContext::new(
-        &clock,
-        seen_versions,
-        TrustRootId::new("trusted-root".to_owned()),
-        MinimumVersions::new(None, None),
-    );
+    let context = AcquisitionContext::new(&clock, seen_versions, MinimumVersions::new(None, None));
     acquisition(&context)
 }
 
@@ -85,8 +85,8 @@ fn list_version(version: u64) -> Map<String, Value> {
 fn rolled_back_publishers_list_is_refused() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
-    let seen_versions =
-        seen(MetadataKind::PublishersList, 7).expect("the in-memory store records the version");
+    let seen_versions = seen(&root, MetadataKind::PublishersList, 7)
+        .expect("the in-memory store records the version");
     let list = verify_list(&signed_list(&roles, list_version(6)), &root)
         .expect("the publishers list is verified");
 
@@ -108,8 +108,8 @@ fn rolled_back_registry_index_is_refused() {
     let root = roles.trusted_root().expect("the root metadata is trusted");
     let publishers_list =
         pinned_publishers_list(&roles, &root).expect("the pinned publishers list is acquired");
-    let seen_versions =
-        seen(MetadataKind::RegistryIndex, 12).expect("the in-memory store records the version");
+    let seen_versions = seen(&root, MetadataKind::RegistryIndex, 12)
+        .expect("the in-memory store records the version");
     let envelope = signed_by(
         &[&roles.registry],
         REGISTRY_INDEX_PAYLOAD_TYPE,
@@ -142,8 +142,8 @@ fn rolled_back_registry_index_is_refused() {
 fn equal_publishers_list_version_is_accepted() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
-    let seen_versions =
-        seen(MetadataKind::PublishersList, 7).expect("the in-memory store records the version");
+    let seen_versions = seen(&root, MetadataKind::PublishersList, 7)
+        .expect("the in-memory store records the version");
     let list = verify_list(&signed_list(&roles, list_version(7)), &root)
         .expect("the publishers list is verified");
 
@@ -160,8 +160,8 @@ fn equal_publishers_list_version_is_accepted() {
 fn version_is_recorded_only_after_every_gate_check() {
     let roles = RootRoles::seeded();
     let root = roles.trusted_root().expect("the root metadata is trusted");
-    let seen_versions =
-        seen(MetadataKind::PublishersList, 7).expect("the in-memory store records the version");
+    let seen_versions = seen(&root, MetadataKind::PublishersList, 7)
+        .expect("the in-memory store records the version");
     let members = with_member(list_version(8), "expires_at", NOW);
     let list =
         verify_list(&signed_list(&roles, members), &root).expect("the publishers list is verified");
@@ -176,7 +176,7 @@ fn version_is_recorded_only_after_every_gate_check() {
         ),
         "expected Expired(PublishersList), got {result:?}"
     );
-    let highest = seen_versions.highest(&seen_item(MetadataKind::PublishersList));
+    let highest = seen_versions.highest(&seen_item(&root, MetadataKind::PublishersList));
     assert!(
         matches!(highest, Ok(Some(version)) if version == Version::new(7)),
         "expected the highest publishers list version seen to stay 7, got {highest:?}"
@@ -249,14 +249,20 @@ fn acquired_version_raises_the_floor() {
 
 #[test]
 fn recording_a_lower_version_leaves_the_highest_seen_unchanged() {
-    let seen_versions =
-        seen(MetadataKind::PublishersList, 8).expect("the in-memory store records the version");
-
-    seen_versions
-        .record(&seen_item(MetadataKind::PublishersList), Version::new(7))
+    let root = RootRoles::seeded()
+        .trusted_root()
+        .expect("the root metadata is trusted");
+    let seen_versions = seen(&root, MetadataKind::PublishersList, 8)
         .expect("the in-memory store records the version");
 
-    let highest = seen_versions.highest(&seen_item(MetadataKind::PublishersList));
+    seen_versions
+        .record(
+            &seen_item(&root, MetadataKind::PublishersList),
+            Version::new(7),
+        )
+        .expect("the in-memory store records the version");
+
+    let highest = seen_versions.highest(&seen_item(&root, MetadataKind::PublishersList));
     assert!(
         matches!(highest, Ok(Some(version)) if version == Version::new(8)),
         "expected the highest publishers list version seen to stay 8, got {highest:?}"

@@ -14,6 +14,7 @@ use crate::domain::{
     ApiHost, MalformedReason, Publisher, PublisherId, Timestamp, TrustError,
     UnverifiedPublishersList, Version,
 };
+use crate::ports::Digest;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -39,10 +40,13 @@ struct PublisherDto {
 /// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the payload is not JSON, does
 /// not match the publishers list format or lists a publisher id more than once, and with
 /// [`MalformedReason::Base64`] when a public key is not strict base64;
-/// [`TrustError::RoleThresholdUnreachable`] when a publisher lists fewer distinct key ids than its
-/// threshold.
+/// [`TrustError::KeyIdMismatch`] when a publisher key declares another key id than the one
+/// computed from its public keys through `digest`, [`TrustError::DigestUnavailable`] when `digest`
+/// cannot compute a key id, and [`TrustError::RoleThresholdUnreachable`] when a publisher lists
+/// fewer distinct key ids than its threshold.
 pub(crate) fn parse_publishers_list(
     payload: &[u8],
+    digest: &dyn Digest,
 ) -> Result<UnverifiedPublishersList, TrustError> {
     let JsonObject(dto) = serde_json::from_slice::<JsonObject<PublishersListDto>>(payload)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
@@ -55,6 +59,7 @@ pub(crate) fn parse_publishers_list(
         Version::new(dto.version),
         Timestamp::new(dto.expires_at),
         publishers,
+        digest,
     )
 }
 

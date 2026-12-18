@@ -131,6 +131,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vp check
+      - run: node scripts/lint-suppressions.ts
       - run: pnpm exec vp test
       # The frontend builds here: the rust job's paths miss frontend-only changes.
       - run: pnpm --filter @nolishido/shell-desktop build
@@ -180,6 +181,7 @@ jobs:
       - run: cargo publish --dry-run -p nolishido-shell
       - run: node scripts/rs-file-lines.ts
       - run: node scripts/rs-domain-purity.ts
+      - run: node scripts/lint-suppressions.ts
       - run: node scripts/rs-crate-graph.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

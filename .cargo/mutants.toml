@@ -9,4 +9,5 @@ examine_globs = [
   "crates/core/trust/src/domain/root_metadata.rs",
   "crates/core/trust/src/adapters/root_metadata_json.rs",
   "crates/core/trust/src/domain/version.rs",
+  "crates/core/trust/src/adapters/json_object.rs",
 ]

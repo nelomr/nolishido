@@ -1,6 +1,6 @@
 {
   "name": "@nolishido/ui",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Presentational UI blocks for the Nolishido core (0.1 exports only the package name).",
   "keywords": [
     "declarative-ui",

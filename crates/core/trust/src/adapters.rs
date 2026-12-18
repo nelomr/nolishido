@@ -4,7 +4,15 @@
 
 //! Adapters of the ports: native crypto, host crypto and in-memory records.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod aws_lc_ed25519;
+#[cfg(not(target_arch = "wasm32"))]
+mod aws_lc_ml_dsa_65;
 mod envelope_json;
 mod envelope_verification;
 
+#[cfg(not(target_arch = "wasm32"))]
+pub use aws_lc_ed25519::AwsLcEd25519;
+#[cfg(not(target_arch = "wasm32"))]
+pub use aws_lc_ml_dsa_65::AwsLcMlDsa65;
 pub use envelope_verification::verify_envelope;

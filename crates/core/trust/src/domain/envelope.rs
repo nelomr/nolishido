@@ -73,23 +73,25 @@ impl VerifiedEnvelope {
     }
 }
 
-/// Accepts `envelope` when a signature over its pre-authentication encoding verifies for a key of
-/// `role` through the signature algorithm its entry names.
+/// The algorithms of the hybrid pair: a key counts only with a valid signature for each.
+const HYBRID_ALGORITHMS: [AlgorithmId; 2] = [AlgorithmId::Ed25519, AlgorithmId::MlDsa65];
+
+/// Accepts `envelope` when a key of `role` has a valid signature over its pre-authentication
+/// encoding for each algorithm of the hybrid pair.
 ///
 /// # Errors
 ///
-/// [`TrustError::ThresholdNotMet`] when no signature verifies.
+/// [`TrustError::ThresholdNotMet`] when no key of the role has both signatures valid.
 pub(crate) fn verify_signatures(
     envelope: SignedEnvelope,
     role: &RoleKeys,
     algorithms: &[&dyn SignatureAlgorithm],
 ) -> Result<VerifiedEnvelope, TrustError> {
     let message = pre_authentication_encoding(&envelope.payload_type, &envelope.payload);
-    let signed = envelope.signatures.iter().any(|entry| {
-        role.keys()
-            .iter()
-            .any(|key| signature_verifies(entry, key, algorithms, &message))
-    });
+    let signed = role
+        .keys()
+        .iter()
+        .any(|key| key_signed(&envelope.signatures, key, algorithms, &message));
     if signed {
         Ok(VerifiedEnvelope::new(
             envelope.payload_type,
@@ -100,17 +102,33 @@ pub(crate) fn verify_signatures(
     }
 }
 
+/// Whether `key` has a valid signature in `signatures` for each algorithm of the hybrid pair.
+fn key_signed(
+    signatures: &[EnvelopeSignature],
+    key: &RoleKey,
+    algorithms: &[&dyn SignatureAlgorithm],
+    message: &[u8],
+) -> bool {
+    HYBRID_ALGORITHMS.iter().all(|&id| {
+        signatures
+            .iter()
+            .any(|entry| signature_verifies(id, entry, key, algorithms, message))
+    })
+}
+
+/// Whether `entry` is an `id` signature that verifies for `key` through the adapter for `id`.
 fn signature_verifies(
+    id: AlgorithmId,
     entry: &EnvelopeSignature,
     key: &RoleKey,
     algorithms: &[&dyn SignatureAlgorithm],
     message: &[u8],
 ) -> bool {
-    let Some(id) = entry.algorithm else {
-        return false;
-    };
-    algorithms
-        .iter()
-        .find(|algorithm| algorithm.id() == id)
-        .is_some_and(|algorithm| algorithm.verify(key.public_key(id), message, &entry.signature))
+    entry.algorithm == Some(id)
+        && algorithms
+            .iter()
+            .find(|algorithm| algorithm.id() == id)
+            .is_some_and(|algorithm| {
+                algorithm.verify(key.public_key(id), message, &entry.signature)
+            })
 }

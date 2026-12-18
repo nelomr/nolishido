@@ -9,6 +9,8 @@ mod domain;
 mod ports;
 
 pub use adapters::verify_envelope;
+#[cfg(not(target_arch = "wasm32"))]
+pub use adapters::{AwsLcEd25519, AwsLcMlDsa65};
 pub use domain::{
     AlgorithmId, KeyId, MalformedReason, MetadataKind, PackId, RoleKey, RoleKeys,
     SeenVersionsUnavailable, Timestamp, TrustError, TrustRootId, VerifiedEnvelope, Version,

@@ -15,7 +15,8 @@ Tauri `https://v2.tauri.app/llms-small.txt`, Rust API Guidelines, Microsoft Prag
 - Time: through a `Clock` port; tests use a fake clock.
 - Async: tokio; no blocking calls on async tasks (use `spawn_blocking` for SQLite/crypto when heavy).
 - Secrets: zeroized buffers; never in `Debug`, logs or errors.
-- Crypto: `aws-lc-rs` (Ed25519, ML-DSA-65 stable API; never its `unstable` features). rustls with the
+- Crypto: `aws-lc-rs` on native (Ed25519, ML-DSA-65 stable API; never its `unstable` features); the wasm
+  verifier uses the host's native crypto through the signature port. rustls with the
   `aws_lc_rs` provider installed once at startup (`CryptoProvider::install_default`), since a second
   provider (e.g. `ring` pulled by a plugin) makes rustls panic when none is chosen.
 - Keychain: `keyring` with native stores; Windows entries use `Local` persistence.

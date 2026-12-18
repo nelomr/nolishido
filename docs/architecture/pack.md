@@ -37,7 +37,7 @@ When an optional section is absent the core uses its neutral default and never f
 
 ## Assets and safety
 
-- Assets live inside the signed pack, with per-asset and total size limits.
+- Assets live inside the signed pack, with size limits of 5 MiB per asset and 25 MiB per pack.
 - SVG is rendered only through `<img>` (no script execution); raster images are allowed; animations
   only as Lottie JSON validated as data.
 - Pack patterns (keywords, validators) are evaluated only with the Rust `regex` crate (native or wasm;
@@ -47,4 +47,5 @@ When an optional section is absent the core uses its neutral default and never f
   before every `fetch` (HTTPS, allowed hosts, no literal private IPs); the CSP `connect-src` limited to
   the API host is the second layer.
 - Rust is the only runtime verifier. `@nolishido/pack-sdk` is the publisher's authoring tool and validates
-  packs with the same Rust verifier compiled to wasm; both share golden test vectors.
+  packs with the same Rust verifier compiled to wasm, which holds the rules; its signature checks use
+  the host's crypto (Node 26 `node:crypto`) through the signature port. Both share golden test vectors.

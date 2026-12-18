@@ -21,7 +21,8 @@ pub trait SeenVersions {
     /// [`SeenVersionsUnavailable`] when the adapter cannot read its record.
     fn highest(&self, item: &VersionedItem) -> Result<Option<Version>, SeenVersionsUnavailable>;
 
-    /// Records `version` for `item`; called only after acceptance, never below `highest`.
+    /// Records `version` for `item`; the gate calls it only after acceptance. The adapter keeps the
+    /// maximum (a lower version leaves the record unchanged), as calls may arrive out of order (G22).
     ///
     /// # Errors
     ///

@@ -199,3 +199,19 @@ fn unavailable_seen_versions_refuse_the_artefact() {
         "expected SeenVersionsUnavailable, got {result:?}"
     );
 }
+
+#[test]
+fn recording_a_lower_version_leaves_the_highest_seen_unchanged() {
+    let seen_versions =
+        seen(MetadataKind::PublishersList, 8).expect("the in-memory store records the version");
+
+    seen_versions
+        .record(&seen_item(MetadataKind::PublishersList), Version::new(7))
+        .expect("the in-memory store records the version");
+
+    let highest = seen_versions.highest(&seen_item(MetadataKind::PublishersList));
+    assert!(
+        matches!(highest, Ok(Some(version)) if version == Version::new(8)),
+        "expected the highest publishers list version seen to stay 8, got {highest:?}"
+    );
+}

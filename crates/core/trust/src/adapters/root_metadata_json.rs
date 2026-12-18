@@ -41,9 +41,10 @@ struct RoleDto {
     threshold: NonZeroU32,
 }
 
+/// One key of a role or of a publisher.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct KeyDto {
+pub(super) struct KeyDto {
     keyid: String,
     ed25519: String,
     ml_dsa_65: String,
@@ -85,12 +86,22 @@ pub(crate) fn parse_root_metadata(payload: &[u8]) -> Result<UnverifiedRoot, Trus
 }
 
 fn role_keys(JsonObject(dto): JsonObject<RoleDto>) -> Result<RoleKeys, TrustError> {
-    let keys = dto
-        .keys
-        .into_iter()
-        .map(role_key)
-        .collect::<Result<_, _>>()?;
-    Ok(RoleKeys::new(keys, dto.threshold))
+    listed_role_keys(dto.keys, dto.threshold)
+}
+
+/// The listed `keys` with `threshold`, the shape shared by a role and a publisher; the public keys
+/// are decoded strictly.
+///
+/// # Errors
+///
+/// [`TrustError::Malformed`] with [`MalformedReason::Base64`] when a public key is not strict
+/// base64.
+pub(super) fn listed_role_keys(
+    keys: Vec<JsonObject<KeyDto>>,
+    threshold: NonZeroU32,
+) -> Result<RoleKeys, TrustError> {
+    let keys = keys.into_iter().map(role_key).collect::<Result<_, _>>()?;
+    Ok(RoleKeys::new(keys, threshold))
 }
 
 fn role_key(JsonObject(dto): JsonObject<KeyDto>) -> Result<RoleKey, TrustError> {

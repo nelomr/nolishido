@@ -26,11 +26,7 @@ pub enum Role {
 ///
 /// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
 pub(crate) fn root_payload(envelope: &SignedEnvelope) -> Result<&[u8], TrustError> {
-    if envelope.payload_type() == ROOT_PAYLOAD_TYPE {
-        Ok(envelope.payload())
-    } else {
-        Err(TrustError::WrongPayloadType)
-    }
+    envelope.payload_of_type(ROOT_PAYLOAD_TYPE)
 }
 
 /// Well-formed root metadata whose every role can reach its threshold, not yet checked against
@@ -113,8 +109,9 @@ impl UnverifiedRoot {
     }
 }
 
-/// Whether `role` lists at least its threshold of distinct key ids.
-fn threshold_reachable(role: &RoleKeys) -> bool {
+/// Whether `role` (a role of root metadata or a publisher) lists at least its threshold of
+/// distinct key ids.
+pub(crate) fn threshold_reachable(role: &RoleKeys) -> bool {
     let distinct_key_ids: HashSet<_> = role.keys().iter().map(RoleKey::id).collect();
     role.threshold_met(distinct_key_ids.len())
 }
@@ -148,5 +145,14 @@ impl VerifiedRoot {
             Role::Root => Some(&self.root),
             _ => self.delegated.get(&role),
         }
+    }
+
+    /// The keys and threshold of `role`, which the artefact being verified needs.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::RoleNotListed`] when the root metadata does not list `role`.
+    pub(crate) fn require_role(&self, role: Role) -> Result<&RoleKeys, TrustError> {
+        self.role_keys(role).ok_or(TrustError::RoleNotListed(role))
     }
 }

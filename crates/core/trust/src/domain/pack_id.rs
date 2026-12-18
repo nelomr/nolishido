@@ -5,3 +5,11 @@
 /// A full pack id.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct PackId(String);
+
+impl PackId {
+    /// Wraps `id` as given; no format check.
+    #[must_use]
+    pub fn new(id: String) -> Self {
+        Self(id)
+    }
+}

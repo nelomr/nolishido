@@ -2,6 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use super::Role;
+
 /// Why an envelope or metadata was refused.
 #[derive(Debug, thiserror::Error)]
 pub enum TrustError {
@@ -11,15 +13,27 @@ pub enum TrustError {
     /// Fewer distinct keys of the role signed than its threshold.
     #[error("envelope refused: signature threshold not met")]
     ThresholdNotMet,
-    /// A role of the root metadata lists fewer distinct keys than its threshold.
-    #[error("root metadata refused: a role has fewer keys than its threshold")]
+    /// A role of the root metadata, or a publisher of the publishers list, lists fewer distinct keys than its threshold.
+    #[error("metadata refused: a role or publisher has fewer keys than its threshold")]
     RoleThresholdUnreachable,
-    /// The envelope carries another payload type than the root metadata payload type.
-    #[error("root metadata refused: wrong payload type")]
+    /// The envelope carries another payload type than the one of the artefact being verified.
+    #[error("envelope refused: wrong payload type")]
     WrongPayloadType,
     /// A root rotation whose version is not exactly the trusted root version plus one.
     #[error("root metadata refused: rotation version is not the next version")]
     RootVersionNotNext,
+    /// The trusted root metadata delegates no keys to the role the artefact needs.
+    #[error("metadata refused: the trusted root does not list the {0:?} role")]
+    RoleNotListed(Role),
+    /// The registry index pins another publishers list version or hash.
+    #[error("registry index refused: it pins another publishers list")]
+    PinMismatch,
+    /// The `Digest` port could not compute a digest.
+    #[error("metadata refused: digest is unavailable")]
+    DigestUnavailable,
+    /// The publishers list does not hold the publisher looked up.
+    #[error("publisher refused: not listed in the publishers list")]
+    PublisherNotListed,
 }
 
 /// What made an envelope or metadata malformed.

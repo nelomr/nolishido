@@ -31,14 +31,18 @@ impl SignedEnvelope {
         }
     }
 
-    /// The `payloadType`, not yet covered by a verified signature.
-    pub(crate) fn payload_type(&self) -> &str {
-        &self.payload_type
-    }
-
-    /// The payload bytes, not yet covered by a verified signature.
-    pub(crate) fn payload(&self) -> &[u8] {
-        &self.payload
+    /// The payload bytes, not yet covered by a verified signature, which must be of
+    /// `payload_type`.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
+    pub(crate) fn payload_of_type(&self, payload_type: &str) -> Result<&[u8], TrustError> {
+        if self.payload_type == payload_type {
+            Ok(&self.payload)
+        } else {
+            Err(TrustError::WrongPayloadType)
+        }
     }
 }
 
@@ -85,6 +89,11 @@ impl VerifiedEnvelope {
     #[must_use]
     pub fn payload(&self) -> &[u8] {
         &self.payload
+    }
+
+    /// The verified payload bytes, taken out of the envelope.
+    pub(crate) fn into_payload(self) -> Vec<u8> {
+        self.payload
     }
 }
 

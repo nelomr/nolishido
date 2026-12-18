@@ -50,6 +50,22 @@ pub(crate) fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustErr
     Ok(SignedEnvelope::new(dto.payload_type, payload, signatures))
 }
 
+/// Parses `envelope`, takes its payload with `payload` (which checks the payload type) and
+/// parses that payload with `parse_payload`; the signatures are not checked yet.
+///
+/// # Errors
+///
+/// As [`parse_envelope`], then whatever `payload` and `parse_payload` refuse.
+pub(super) fn parse_signed<T>(
+    envelope: &[u8],
+    payload: impl FnOnce(&SignedEnvelope) -> Result<&[u8], TrustError>,
+    parse_payload: impl FnOnce(&[u8]) -> Result<T, TrustError>,
+) -> Result<(SignedEnvelope, T), TrustError> {
+    let envelope = parse_envelope(envelope)?;
+    let parsed = parse_payload(payload(&envelope)?)?;
+    Ok((envelope, parsed))
+}
+
 fn signature(JsonObject(dto): JsonObject<SignatureDto>) -> Result<EnvelopeSignature, TrustError> {
     Ok(EnvelopeSignature::new(
         algorithm_id(&dto.alg),

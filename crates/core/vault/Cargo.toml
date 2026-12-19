@@ -1,0 +1,20 @@
+[package]
+name = "nolishido-vault"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Master keys in the OS keychain and file key derivation behind a KeyProvider port."
+
+[features]
+# Real OS keychain adapter and its tests, off by default.
+os-keychain = []
+
+[dependencies]
+thiserror = "2.0"
+zeroize = "1.9"
+
+[lints]
+workspace = true

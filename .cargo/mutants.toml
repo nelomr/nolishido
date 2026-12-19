@@ -33,6 +33,10 @@ examine_globs = [
   "crates/core/trust/src/domain/lowercase_hex.rs",
   "crates/core/trust/src/domain/trust_root_id_error.rs",
   "crates/core/trust/src/adapters/trust_root_rotation.rs",
+  "crates/core/trust/src/domain/signature_check.rs",
+  "crates/core/trust/src/adapters/host_answer.rs",
+  "crates/core/trust/src/domain/trust_error.rs",
+  "crates/core/trust/src/domain/algorithm_id.rs",
   "crates/core/pack/src/domain/size_limits.rs",
   "crates/core/pack/src/domain/pack_payload_type.rs",
   "crates/core/pack/src/domain/manifest.rs",
@@ -46,4 +50,6 @@ examine_globs = [
   "crates/core/pack/src/adapters/publisher_peek.rs",
   "crates/core/pack/src/adapters/pack_verification.rs",
   "crates/core/pack/src/adapters/pack_installation.rs",
+  "crates/core/pack/src/domain/pack_error.rs",
+  "crates/core/pack/src/adapters/pack_validation.rs",
 ]

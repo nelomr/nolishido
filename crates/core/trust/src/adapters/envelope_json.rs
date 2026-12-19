@@ -69,19 +69,10 @@ pub(super) fn parse_signed<T>(
 
 fn signature(JsonObject(dto): JsonObject<SignatureDto>) -> Result<EnvelopeSignature, TrustError> {
     Ok(EnvelopeSignature::new(
-        algorithm_id(&dto.alg),
+        AlgorithmId::from_wire_id(&dto.alg),
         KeyId::new(dto.keyid),
         decode_base64(&dto.sig)?,
     ))
-}
-
-/// The algorithm a wire id names, `None` for an id this build does not know.
-fn algorithm_id(wire_id: &str) -> Option<AlgorithmId> {
-    match wire_id {
-        "ed25519" => Some(AlgorithmId::Ed25519),
-        "ml-dsa-65" => Some(AlgorithmId::MlDsa65),
-        _ => None,
-    }
 }
 
 /// Decodes `encoded` strictly (standard alphabet, canonical padding, no trailing bits).

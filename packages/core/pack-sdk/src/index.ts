@@ -3,16 +3,25 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { nodeCryptoDigest } from "./adapters/node_crypto_digest.ts";
+import { nodeCryptoHost } from "./adapters/node_crypto_host.ts";
 import {
   ed25519Signer,
   mlDsa65Signer,
   rawPublicKey,
   type SigningKey,
 } from "./adapters/node_crypto_signers.ts";
+import { validatePackInWasm } from "./adapters/pack_verifier_wasm.ts";
 import { keyId } from "./domain/key_id.ts";
+import { PackValidationError } from "./domain/pack_validation_error.ts";
+import type { PublisherKeyPair } from "./domain/publisher_key_pair.ts";
+import { isSignatureThreshold } from "./domain/signature_threshold.ts";
 import { signedEnvelope } from "./domain/signed_envelope.ts";
+import type { Host } from "./ports/host.ts";
 
 export type { SigningKey } from "./adapters/node_crypto_signers.ts";
+export { PackValidationError } from "./domain/pack_validation_error.ts";
+export type { PublisherKeyPair } from "./domain/publisher_key_pair.ts";
+export type { Host } from "./ports/host.ts";
 
 /**
  * The package name.
@@ -49,4 +58,21 @@ export function signPack(
  */
 export function computeKeyId(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array): string {
   return keyId(ed25519PublicKey, mlDsa65PublicKey, nodeCryptoDigest);
+}
+
+/**
+ * Validates a signed pack envelope with the Rust verifier compiled to wasm, against the publisher's raw
+ * public key pairs: returns on acceptance, throws `PackValidationError` on refusal. `threshold` defaults
+ * to 1 and `host` to the `node:crypto` host (design.md "Pack SDK and golden vectors" Validation API).
+ */
+export function validatePack(
+  envelope: Uint8Array,
+  publisherKeys: readonly PublisherKeyPair[],
+  options?: { threshold?: number; host?: Host },
+): void {
+  const threshold = options?.threshold ?? 1;
+  if (!isSignatureThreshold(threshold)) {
+    throw new PackValidationError("Trust.Malformed.Shape");
+  }
+  validatePackInWasm(envelope, publisherKeys, threshold, options?.host ?? nodeCryptoHost);
 }

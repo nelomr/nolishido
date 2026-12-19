@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+use std::num::NonZeroU32;
+
+use nolishido_trust::{
+    Digest, KeyId, MalformedReason, RoleKey, RoleKeys, SignatureAlgorithm, TrustError,
+};
+
+use super::pack_verification::verify_pack;
+use crate::domain::PackError;
+
+/// The raw public keys of one publisher key: named fields, since the two keys have the same type
+/// and must not be swapped silently.
+#[derive(Debug, Clone, Copy)]
+pub struct PublisherKeyPair<'a> {
+    /// The raw Ed25519 public key.
+    pub ed25519: &'a [u8],
+    /// The raw ML-DSA-65 public key.
+    pub ml_dsa_65: &'a [u8],
+}
+
+/// Validates a pack envelope against the publisher's raw public keys, with no registry or
+/// publishers metadata: each key id is computed through the `Digest` port, then the keys and the
+/// threshold become the publisher's `RoleKeys` and `verify_pack` runs. The wasm export and the
+/// native golden refusal runner call this one function, so both sides run the same checks.
+///
+/// # Errors
+///
+/// [`PackError::Trust`] with [`TrustError::Malformed`] (`Shape`) when `threshold` is 0, with
+/// [`TrustError::DigestUnavailable`] when a key id cannot be computed; otherwise the errors of
+/// [`verify_pack`].
+pub fn validate_pack(
+    envelope: &[u8],
+    publisher_keys: &[PublisherKeyPair<'_>],
+    threshold: u32,
+    digest: &dyn Digest,
+    algorithms: &[&dyn SignatureAlgorithm],
+) -> Result<(), PackError> {
+    let threshold = NonZeroU32::new(threshold).ok_or(PackError::Trust(TrustError::Malformed(
+        MalformedReason::Shape,
+    )))?;
+    let keys = publisher_keys
+        .iter()
+        .map(|pair| role_key(pair, digest))
+        .collect::<Result<Vec<_>, _>>()?;
+    verify_pack(envelope, &RoleKeys::new(keys, threshold), algorithms).map(|_| ())
+}
+
+/// The role key of a raw pair, its key id computed through `digest`.
+fn role_key(pair: &PublisherKeyPair<'_>, digest: &dyn Digest) -> Result<RoleKey, PackError> {
+    let id = KeyId::compute(pair.ed25519, pair.ml_dsa_65, digest)
+        .map_err(|_| PackError::Trust(TrustError::DigestUnavailable))?;
+    Ok(RoleKey::new(
+        id,
+        pair.ed25519.to_vec(),
+        pair.ml_dsa_65.to_vec(),
+    ))
+}

@@ -8,6 +8,9 @@ repository.workspace = true
 publish = false
 description = "VerticalPack format and install checks over the Nolishido trust chain."
 
+[lib]
+crate-type = ["rlib", "cdylib"]
+
 [features]
 # Forwards the third-party trust roots switch of nolishido-trust, off by default.
 third-party-roots = ["nolishido-trust/third-party-roots"]
@@ -19,6 +22,13 @@ nolishido-trust = { path = "../trust" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 thiserror = "2.0"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys = { version = "0.3", default-features = false, features = ["std"] }
+wasm-bindgen = "0.2.130"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+aws-lc-rs = "1.20"
 
 [lints]
 workspace = true

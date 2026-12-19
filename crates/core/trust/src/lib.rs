@@ -10,9 +10,11 @@ mod ports;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use adapters::{AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256};
+#[cfg(target_arch = "wasm32")]
+pub use adapters::{Host, HostEd25519, HostMlDsa65, HostSha256};
 pub use adapters::{
-    InMemorySeenVersions, JsonObject, parse_envelope, verify_envelope, verify_publishers_list,
-    verify_registry_index, verify_root,
+    HostAnswer, InMemorySeenVersions, JsonObject, host_digest, host_signature_is_valid,
+    parse_envelope, verify_envelope, verify_publishers_list, verify_registry_index, verify_root,
 };
 pub use domain::{
     Acceptance, AcceptedPack, AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext,
@@ -21,6 +23,6 @@ pub use domain::{
     PublisherId, Review, Role, RoleKey, RoleKeys, RootKind, SeenVersionsUnavailable,
     SignedEnvelope, Timestamp, TrustError, TrustRoot, TrustRootId, TrustRootIdError, TrustRoots,
     VerifiedEnvelope, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot, Version,
-    VersionedItem, pre_authentication_encoding, review,
+    VersionedItem, pre_authentication_encoding, review, verify_signature,
 };
 pub use ports::{Clock, Digest, SeenVersions, SignatureAlgorithm};

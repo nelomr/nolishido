@@ -80,6 +80,63 @@ pub enum TrustError {
     TrustRootAlreadyListed,
 }
 
+impl TrustError {
+    /// The stable code of this refusal, as it crosses the wasm boundary: the variant name, then `.`
+    /// and the reason variant name for a variant that carries one.
+    #[must_use]
+    pub fn code(&self) -> &'static str {
+        match self {
+            Self::Malformed(MalformedReason::Shape) => "Malformed.Shape",
+            Self::Malformed(MalformedReason::Base64) => "Malformed.Base64",
+            Self::ThresholdNotMet => "ThresholdNotMet",
+            Self::RoleThresholdUnreachable => "RoleThresholdUnreachable",
+            Self::WrongPayloadType => "WrongPayloadType",
+            Self::RootVersionNotNext => "RootVersionNotNext",
+            Self::RoleNotListed(Role::Root) => "RoleNotListed.Root",
+            Self::RoleNotListed(Role::Publishers) => "RoleNotListed.Publishers",
+            Self::RoleNotListed(Role::Registry) => "RoleNotListed.Registry",
+            Self::RoleNotListed(Role::Release) => "RoleNotListed.Release",
+            Self::RoleNotListed(Role::Licence) => "RoleNotListed.Licence",
+            Self::PinMismatch => "PinMismatch",
+            Self::DigestUnavailable => "DigestUnavailable",
+            Self::PublisherNotListed => "PublisherNotListed",
+            Self::Expired(MetadataKind::Root) => "Expired.Root",
+            Self::Expired(MetadataKind::PublishersList) => "Expired.PublishersList",
+            Self::Expired(MetadataKind::RegistryIndex) => "Expired.RegistryIndex",
+            Self::Rollback(MetadataKind::Root) => "Rollback.Root",
+            Self::Rollback(MetadataKind::PublishersList) => "Rollback.PublishersList",
+            Self::Rollback(MetadataKind::RegistryIndex) => "Rollback.RegistryIndex",
+            Self::SeenVersionsUnavailable(_) => "SeenVersionsUnavailable",
+            Self::KeyIdMismatch => "KeyIdMismatch",
+            Self::RootMismatch => "RootMismatch",
+            Self::PrimaryRoleMissing(Role::Root) => "PrimaryRoleMissing.Root",
+            Self::PrimaryRoleMissing(Role::Publishers) => "PrimaryRoleMissing.Publishers",
+            Self::PrimaryRoleMissing(Role::Registry) => "PrimaryRoleMissing.Registry",
+            Self::PrimaryRoleMissing(Role::Release) => "PrimaryRoleMissing.Release",
+            Self::PrimaryRoleMissing(Role::Licence) => "PrimaryRoleMissing.Licence",
+            Self::RegistryUrlNotHttps => "RegistryUrlNotHttps",
+            Self::PrimaryRegistryUrl => "PrimaryRegistryUrl",
+            Self::TrustRootNotListed => "TrustRootNotListed",
+            #[cfg(feature = "third-party-roots")]
+            Self::FingerprintMismatch => "FingerprintMismatch",
+            #[cfg(feature = "third-party-roots")]
+            Self::RegistryUrlMissing => "RegistryUrlMissing",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Root) => "RoleOutOfScope.Root",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Publishers) => "RoleOutOfScope.Publishers",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Registry) => "RoleOutOfScope.Registry",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Release) => "RoleOutOfScope.Release",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Licence) => "RoleOutOfScope.Licence",
+            #[cfg(feature = "third-party-roots")]
+            Self::TrustRootAlreadyListed => "TrustRootAlreadyListed",
+        }
+    }
+}
+
 /// What made an envelope or metadata malformed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum MalformedReason {

@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk` (design.md "Spike result and
+// fallback (option B)", Wasm build; G92): `cargo build --locked --release -p nolishido-pack --target
+// wasm32-unknown-unknown`, then `wasm-bindgen --target experimental-nodejs-module` into the
+// gitignored `packages/core/pack-sdk/wasm/`. Refuses to go on unless the `wasm-bindgen` CLI is the
+// version `Cargo.lock` holds. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into
+// `packages/core/pack-sdk/dist/`.
+import { execFileSync } from "node:child_process";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const ROOT = new URL("../", import.meta.url);
+const WASM_DIR = new URL("packages/core/pack-sdk/wasm/", ROOT);
+const DIST_DIR = new URL("packages/core/pack-sdk/dist/", ROOT);
+const BINARY = "nolishido_pack_bg.wasm";
+const CARGO_OUTPUT = new URL("target/wasm32-unknown-unknown/release/nolishido_pack.wasm", ROOT);
+
+const run = (command: string, args: string[]): void => {
+  execFileSync(command, args, { cwd: fileURLToPath(ROOT), stdio: "inherit" });
+};
+
+/** The `wasm-bindgen` version `Cargo.lock` holds, which the CLI must match. */
+const lockedVersion = (): string => {
+  const lock = readFileSync(new URL("Cargo.lock", ROOT), "utf8");
+  const match = /\nname = "wasm-bindgen"\nversion = "([^"]+)"\n/.exec(lock);
+  if (match?.[1] === undefined) {
+    throw new Error("Cargo.lock holds no wasm-bindgen package");
+  }
+  return match[1];
+};
+
+/** The version the installed `wasm-bindgen` CLI reports, `null` when it is not on the PATH. */
+const installedVersion = (): string | null => {
+  try {
+    const output = execFileSync("wasm-bindgen", ["--version"], {
+      cwd: fileURLToPath(ROOT),
+      encoding: "utf8",
+    });
+    return /^wasm-bindgen (\S+)\s*$/.exec(output)?.[1] ?? null;
+  } catch {
+    return null;
+  }
+};
+
+const requireMatchingCli = (): void => {
+  const locked = lockedVersion();
+  const installed = installedVersion();
+  if (installed !== locked) {
+    throw new Error(
+      `wasm-bindgen CLI ${installed ?? "not found"} does not match Cargo.lock (${locked}): install wasm-bindgen-cli ${locked}`,
+    );
+  }
+};
+
+const build = (): void => {
+  requireMatchingCli();
+  run("cargo", [
+    "build",
+    "--locked",
+    "--release",
+    "-p",
+    "nolishido-pack",
+    "--target",
+    "wasm32-unknown-unknown",
+  ]);
+  run("wasm-bindgen", [
+    "--target",
+    "experimental-nodejs-module",
+    "--out-dir",
+    fileURLToPath(WASM_DIR),
+    fileURLToPath(CARGO_OUTPUT),
+  ]);
+  console.log(`Generated in ${fileURLToPath(WASM_DIR)}:`);
+  for (const file of readdirSync(WASM_DIR).sort()) {
+    console.log(`  ${file}`);
+  }
+};
+
+const copyIntoDist = (): void => {
+  mkdirSync(DIST_DIR, { recursive: true });
+  copyFileSync(new URL(BINARY, WASM_DIR), new URL(BINARY, DIST_DIR));
+  console.log(`Copied ${BINARY} into ${fileURLToPath(DIST_DIR)}`);
+};
+
+const { values } = parseArgs({ options: { "copy-into-dist": { type: "boolean" } } });
+if (values["copy-into-dist"] === true) {
+  copyIntoDist();
+} else {
+  build();
+}

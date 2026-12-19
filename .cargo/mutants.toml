@@ -52,4 +52,6 @@ examine_globs = [
   "crates/core/pack/src/adapters/pack_installation.rs",
   "crates/core/pack/src/domain/pack_error.rs",
   "crates/core/pack/src/adapters/pack_validation.rs",
+  "crates/core/vault/src/domain/file_key.rs",
+  "crates/core/vault/src/domain/secret_document.rs",
 ]

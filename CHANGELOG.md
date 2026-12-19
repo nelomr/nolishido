@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.7 (2026-12-19)
+
+### Features
+
+- sign packs in the DSSE envelope with Ed25519 and ML-DSA-65
+- sign packs in the DSSE envelope with Ed25519 and ML-DSA-65 (#14)
+
 ## 0.1.6 (2026-12-19)
 
 ### Features

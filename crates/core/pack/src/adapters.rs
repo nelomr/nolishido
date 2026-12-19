@@ -6,9 +6,13 @@
 
 mod manifest_json;
 mod pack_installation;
+mod pack_validation;
 mod pack_verification;
 mod publisher_peek;
 mod unique_name_map;
+#[cfg(target_arch = "wasm32")]
+mod wasm_exports;
 
 pub use pack_installation::install;
+pub use pack_validation::{PublisherKeyPair, validate_pack};
 pub use pack_verification::verify_pack;

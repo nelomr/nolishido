@@ -15,6 +15,9 @@ export default {
   // TypeScript 7 has no JS API: point at a missing tsconfig so Stryker skips its tsconfig rewrite.
   tsconfigFile: "tsconfig.none.json",
   concurrency: 4,
+  // Delete the sandbox even when the run fails: the default `true` keeps it after a failure, and an aborted
+  // run can leave a multi-GB `.stryker-tmp/`. A killed process still leaves it behind.
+  cleanTempDir: "always",
   // Zero surviving mutants; approved equivalents are
   // annotated in the source with `// Stryker disable next-line <mutator>: <reason>`.
   thresholds: { high: 100, low: 100, break: 100 },

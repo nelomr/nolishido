@@ -40,6 +40,36 @@ pub enum PackError {
     ModuleNotBuiltIn,
 }
 
+impl PackError {
+    /// The stable code of this refusal, as it crosses the wasm boundary: `Trust.` followed by the
+    /// trust code for a trust refusal, else the variant name, then `.` and the reason variant name
+    /// for a variant that carries one.
+    #[must_use]
+    pub fn code(&self) -> String {
+        let code = match self {
+            Self::Trust(error) => return format!("Trust.{}", error.code()),
+            Self::Malformed(MalformedReason::Shape) => "Malformed.Shape",
+            Self::Malformed(MalformedReason::Base64) => "Malformed.Base64",
+            Self::UnknownFormatVersion => "UnknownFormatVersion",
+            Self::MissingSection(Section::Identity) => "MissingSection.Identity",
+            Self::MissingSection(Section::Catalog) => "MissingSection.Catalog",
+            Self::MissingSection(Section::Api) => "MissingSection.Api",
+            Self::MissingSection(Section::Disclaimer) => "MissingSection.Disclaimer",
+            Self::Oversized(Oversize::Pack) => "Oversized.Pack",
+            Self::Oversized(Oversize::Asset) => "Oversized.Asset",
+            Self::Revoked => "Revoked",
+            Self::EntryMismatch(EntryField::Id) => "EntryMismatch.Id",
+            Self::EntryMismatch(EntryField::Version) => "EntryMismatch.Version",
+            Self::EntryMismatch(EntryField::Size) => "EntryMismatch.Size",
+            Self::EntryMismatch(EntryField::Sha256) => "EntryMismatch.Sha256",
+            Self::Rollback => "Rollback",
+            Self::ApiHostNotAllowed => "ApiHostNotAllowed",
+            Self::ModuleNotBuiltIn => "ModuleNotBuiltIn",
+        };
+        code.to_owned()
+    }
+}
+
 /// A required section of the pack manifest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Section {

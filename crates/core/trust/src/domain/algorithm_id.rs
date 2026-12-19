@@ -8,3 +8,15 @@ pub enum AlgorithmId {
     Ed25519,
     MlDsa65,
 }
+
+impl AlgorithmId {
+    /// The algorithm a wire id names, `None` for an id this build does not know.
+    #[must_use]
+    pub fn from_wire_id(wire_id: &str) -> Option<Self> {
+        match wire_id {
+            "ed25519" => Some(Self::Ed25519),
+            "ml-dsa-65" => Some(Self::MlDsa65),
+            _ => None,
+        }
+    }
+}

@@ -27,6 +27,9 @@ target/
 reports/
 mutants.out*/
 
+# Pack verifier wasm built by scripts/build-pack-verifier-wasm.ts
+packages/core/pack-sdk/wasm/
+
 # Coverage
 coverage/
 

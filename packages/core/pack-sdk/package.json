@@ -1,7 +1,7 @@
 {
   "name": "@nolishido/pack-sdk",
   "version": "0.1.7",
-  "description": "Authoring tool for Nolishido packs: signs a pack into its Ed25519 + ML-DSA-65 envelope (signPack) and computes key ids (computeKeyId).",
+  "description": "Authoring tool for Nolishido packs: signs a pack into its Ed25519 + ML-DSA-65 envelope (signPack), computes key ids (computeKeyId) and validates signed packs with the Rust verifier compiled to wasm (validatePack).",
   "keywords": [
     "nolishido",
     "pack",
@@ -32,7 +32,7 @@
     "access": "public"
   },
   "scripts": {
-    "build": "vp pack src/index.ts --dts",
+    "build": "node ../../../scripts/build-pack-verifier-wasm.ts && vp pack src/index.ts --dts && node ../../../scripts/build-pack-verifier-wasm.ts --copy-into-dist",
     "prepack": "pnpm run build",
     "test": "vp test"
   },

@@ -57,7 +57,7 @@ export default defineConfig({
   },
   fmt: {
     sortImports: {},
-    ignorePatterns: ["CHANGELOG.md"],
+    ignorePatterns: ["CHANGELOG.md", "third_party/**"],
   },
   lint: {
     plugins: ["typescript", "vue", "vitest", "oxc", "unicorn", "import", "promise"],
@@ -67,7 +67,14 @@ export default defineConfig({
     ],
     options: { typeAware: true, typeCheck: true },
     categories: { correctness: "error" },
-    ignorePatterns: ["**/dist/**", "**/target/**", "coverage/**", "reports/**", ".stryker-tmp/**"],
+    ignorePatterns: [
+      "**/dist/**",
+      "**/target/**",
+      "coverage/**",
+      "reports/**",
+      ".stryker-tmp/**",
+      "third_party/**",
+    ],
     rules: {
       // Size and complexity limits.
       complexity: ["error", 8],
@@ -139,6 +146,7 @@ export default defineConfig({
     cache: true,
   },
   test: {
+    globalSetup: ["./scripts/pack-verifier-global-setup.ts"],
     exclude: [...configDefaults.exclude, ".stryker-tmp/**", "reports/**"],
   },
 });

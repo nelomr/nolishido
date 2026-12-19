@@ -181,6 +181,10 @@ jobs:
       # nextest skips doctests.
       - run: cargo test --doc -p nolishido-trust
       - run: cargo test --doc -p nolishido-trust --features third-party-roots
+      - run: cargo clippy -p nolishido-pack --all-targets --features third-party-roots -- -D warnings
+      - run: cargo nextest run -p nolishido-pack --features third-party-roots
+      - run: cargo test --doc -p nolishido-pack
+      - run: cargo test --doc -p nolishido-pack --features third-party-roots
       - run: cargo deny check
       # The crate must stay packageable; already-published versions only warn on a dry run.
       - run: cargo publish --dry-run -p nolishido-shell

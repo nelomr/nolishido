@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+use nolishido_trust::{PackId, PublisherId, Version};
+
+use super::Manifest;
+
+/// A pack whose signature, payload type and manifest were verified; built only by `verify_pack`.
+#[derive(Debug)]
+pub struct VerifiedPack {
+    manifest: Manifest,
+}
+
+impl VerifiedPack {
+    pub(crate) fn new(manifest: Manifest) -> Self {
+        Self { manifest }
+    }
+
+    /// The manifest's bare pack id.
+    #[must_use]
+    pub fn id(&self) -> &PackId {
+        self.manifest.id()
+    }
+
+    /// The manifest's bare publisher id.
+    #[must_use]
+    pub fn publisher(&self) -> &PublisherId {
+        self.manifest.publisher()
+    }
+
+    /// The manifest's pack version.
+    #[must_use]
+    pub fn version(&self) -> Version {
+        self.manifest.version()
+    }
+
+    /// The verified manifest.
+    pub(crate) fn manifest(&self) -> &Manifest {
+        &self.manifest
+    }
+}

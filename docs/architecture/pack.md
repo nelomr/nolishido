@@ -4,28 +4,33 @@ Read when: defining or changing the pack schema, adding a pack section, or rende
 
 ## Versioning
 
-- At first, only the signed envelope and the pack manifest (`format_version`, id, publisher,
-  version, sections present) are frozen.
+- The frozen pack manifest members are `format_version`, `id`, `publisher`, `version` and one member
+  per section present (below). `format_version` is the integer `1`; a build refuses any other value as
+  an unknown format version. The signed envelope (payload type `application/vnd.nolishido.pack+json`)
+  is frozen with it.
 - The catalog and templates payload has its own `catalog_schema` version, closed later, after a
   spike over representative question types.
 - Unknown members are refused: optional means "may be absent", never "anything goes".
 
 ## Sections
 
-| Section               | Required | Content                                                                                                                                       |
-| --------------------- | -------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity              | Yes      | id, name per language, publisher id, version                                                                                                  |
-| Catalog and templates | Yes      | question types, inputs, keywords, routes, fields, templates, profiles, modes                                                                  |
-| API                   | Yes      | base URL and hosts (must be within the publisher's allowed hosts); if the API sells prepaid credits, their token format, prefix and endpoints |
-| Disclaimer            | Yes      | legal text per language                                                                                                                       |
-| Theme                 | No       | design token overrides only (light theme), logo, workspace icon                                                                               |
-| Companion             | No       | name and assets per companion state                                                                                                           |
-| Blocks                | No       | block layout per question type (default: standard blocks)                                                                                     |
-| Entity kinds          | No       | kinds of user-named objects and their declarative validators                                                                                  |
-| Onboarding            | No       | welcome screens and texts                                                                                                                     |
-| Required modules      | No       | code modules the pack needs (e.g. a rail); refused if not installed                                                                           |
+| Section               | Member             | Required | Content                                                                                                                                                                                                                                                                             |
+| --------------------- | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity              | `identity`         | Yes      | `name` per language; the id, publisher id and version are the top-level members `id`, `publisher` and `version`, not inside `identity`                                                                                                                                              |
+| Catalog and templates | `catalog`          | Yes      | question types, inputs, keywords, routes, fields, templates, profiles, modes (a JSON object; contents unchecked until `catalog_schema`)                                                                                                                                             |
+| API                   | `api`              | Yes      | `hosts` only in 0b (each must equal one of the publisher's allowed hosts). A later format version adds the base URL and, if the API sells prepaid credits, their token format, prefix and endpoints (`docs/architecture/modules.md`, credits); any new member needs a format change |
+| Disclaimer            | `disclaimer`       | Yes      | `text`: legal text per language                                                                                                                                                                                                                                                     |
+| Theme                 | `theme`            | No       | design token overrides only (light theme), logo, workspace icon                                                                                                                                                                                                                     |
+| Companion             | `companion`        | No       | name and assets per companion state                                                                                                                                                                                                                                                 |
+| Blocks                | `blocks`           | No       | block layout per question type (default: standard blocks)                                                                                                                                                                                                                           |
+| Entity kinds          | `entity_kinds`     | No       | kinds of user-named objects and their declarative validators                                                                                                                                                                                                                        |
+| Onboarding            | `onboarding`       | No       | welcome screens and texts                                                                                                                                                                                                                                                           |
+| Required modules      | `required_modules` | No       | array of code module ids the pack needs (e.g. a rail); refused if not built in                                                                                                                                                                                                      |
+| Assets                | `assets`           | No       | map from asset name to `media_type` and `data` (see "Assets and safety")                                                                                                                                                                                                            |
 
-When an optional section is absent the core uses its neutral default and never fails for it.
+When an optional section is absent the core uses its neutral default and never fails for it. Unknown
+members are refused at the top level and inside `identity`, `api`, `disclaimer` and each `assets`
+entry, so any new member needs a format change.
 
 ## Companion
 
@@ -37,7 +42,12 @@ When an optional section is absent the core uses its neutral default and never f
 
 ## Assets and safety
 
-- Assets live inside the signed pack, with size limits of 5 MiB per asset and 25 MiB per pack.
+- Assets live inside the signed pack, in the `assets` map: each name maps to `media_type` and `data`,
+  where `data` is strict standard base64 (padded; anything else is refused as malformed).
+- Size limits: 5 MiB per asset (5_242_880 bytes) and 25 MiB per pack (26_214_400 bytes), MiB = 2^20. The
+  pack total is measured on the envelope bytes given to install, before any parse; each asset is
+  measured on its decoded bytes. A value strictly greater than its limit is refused; exactly the limit
+  is accepted.
 - SVG is rendered only through `<img>` (no script execution); raster images are allowed; animations
   only as Lottie JSON validated as data.
 - Pack patterns (keywords, validators) are evaluated only with the Rust `regex` crate (native or wasm;

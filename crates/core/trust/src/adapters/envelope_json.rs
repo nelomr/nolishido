@@ -31,14 +31,15 @@ struct SignatureDto {
 }
 
 /// Parses `envelope` and decodes its base64 members strictly (standard alphabet, canonical
-/// padding, no trailing bits).
+/// padding, no trailing bits). The signatures are not checked yet: only
+/// [`verify_envelope`](crate::verify_envelope) checks them.
 ///
 /// # Errors
 ///
 /// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the input is not JSON or does not
 /// match the envelope format, and with [`MalformedReason::Base64`] when a `payload` or `sig` is not
 /// strict base64.
-pub(crate) fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustError> {
+pub fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustError> {
     let JsonObject(dto) = serde_json::from_slice::<JsonObject<EnvelopeDto>>(envelope)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
     let payload = decode_base64(&dto.payload)?;

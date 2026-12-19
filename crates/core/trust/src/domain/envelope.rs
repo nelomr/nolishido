@@ -31,13 +31,13 @@ impl SignedEnvelope {
         }
     }
 
-    /// The payload bytes, not yet covered by a verified signature, which must be of
-    /// `payload_type`.
+    /// The payload bytes, which must be of `payload_type`. The signatures are not checked yet: the
+    /// bytes are not covered by a verified signature.
     ///
     /// # Errors
     ///
     /// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
-    pub(crate) fn payload_of_type(&self, payload_type: &str) -> Result<&[u8], TrustError> {
+    pub fn payload_of_type(&self, payload_type: &str) -> Result<&[u8], TrustError> {
         if self.payload_type == payload_type {
             Ok(&self.payload)
         } else {

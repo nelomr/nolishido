@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.8 (2026-12-19)
+
+### Features
+
+- validate signed packs with the wasm verifier
+- validate signed packs with the wasm verifier (#16)
+
 ## 0.1.7 (2026-12-19)
 
 ### Features

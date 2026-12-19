@@ -12,5 +12,10 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "packages/core/pack-sdk/package.json",
     "packages/core/ui/package.json",
   ],
-  cargoLockEntries: ["nolishido-shell", "nolishido-shell-desktop"],
+  cargoLockEntries: [
+    "nolishido-shell",
+    "nolishido-shell-desktop",
+    "nolishido-trust",
+    "nolishido-pack",
+  ],
 };

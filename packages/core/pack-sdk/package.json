@@ -1,7 +1,7 @@
 {
   "name": "@nolishido/pack-sdk",
   "version": "0.1.5",
-  "description": "Authoring tool for Nolishido packs (0.1 exports only the package name).",
+  "description": "Authoring tool for Nolishido packs: signs a pack into its Ed25519 + ML-DSA-65 envelope (signPack) and computes key ids (computeKeyId).",
   "keywords": [
     "nolishido",
     "pack",
@@ -37,6 +37,10 @@
     "test": "vp test"
   },
   "devDependencies": {
+    "@types/node": "catalog:",
     "vite-plus": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }

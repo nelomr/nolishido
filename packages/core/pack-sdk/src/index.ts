@@ -2,5 +2,51 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/** Package identity; replaced by the first OpenSpec change that gives @nolishido/pack-sdk behavior. */
+import { nodeCryptoDigest } from "./adapters/node_crypto_digest.ts";
+import {
+  ed25519Signer,
+  mlDsa65Signer,
+  rawPublicKey,
+  type SigningKey,
+} from "./adapters/node_crypto_signers.ts";
+import { keyId } from "./domain/key_id.ts";
+import { signedEnvelope } from "./domain/signed_envelope.ts";
+
+export type { SigningKey } from "./adapters/node_crypto_signers.ts";
+
+/**
+ * The package name.
+ *
+ * @deprecated Not part of the authoring API; it stays only until the next minor (0.2), as
+ * `docs/semver.md` allows no breaking change in a patch release.
+ */
 export const PACKAGE_NAME = "@nolishido/pack-sdk";
+
+/** The payload type of a signed pack envelope (the Rust pack crate's `pack_payload_type.rs`). */
+const PACK_PAYLOAD_TYPE = "application/vnd.nolishido.pack+json";
+
+/**
+ * The signed pack envelope of `payload` (the caller's manifest bytes, signed as given and not
+ * validated): compact UTF-8 JSON with `payloadType` `application/vnd.nolishido.pack+json`, `payload`
+ * and `signatures[{alg, keyid, sig}]` (standard padded base64), exactly as the Rust verifier reads it.
+ * Per key, one Ed25519 then one ML-DSA-65 signature over the DSSE v1 pre-authentication encoding,
+ * under the key id computed from the key's raw public keys (`computeKeyId`).
+ */
+export function signPack(
+  payload: Uint8Array,
+  keys: readonly [SigningKey, ...SigningKey[]],
+): Uint8Array {
+  const envelopeKeys = keys.map((key) => ({
+    keyid: computeKeyId(rawPublicKey(key.ed25519), rawPublicKey(key.mlDsa65)),
+    signers: [ed25519Signer(key.ed25519), mlDsa65Signer(key.mlDsa65)],
+  }));
+  return signedEnvelope(PACK_PAYLOAD_TYPE, payload, envelopeKeys);
+}
+
+/**
+ * The key id of a publisher key, from its raw Ed25519 and ML-DSA-65 public keys: the 64-character
+ * lowercase hex string the Rust verifier expects under `keyid` (design.md "Formats" Key id).
+ */
+export function computeKeyId(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array): string {
+  return keyId(ed25519PublicKey, mlDsa65PublicKey, nodeCryptoDigest);
+}

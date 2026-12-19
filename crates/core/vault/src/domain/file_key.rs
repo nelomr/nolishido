@@ -18,3 +18,17 @@ impl FileKey {
         &self.0
     }
 }
+
+/// Writes the fixed text `[REDACTED]` in place of the secret: the bytes never print.
+impl std::fmt::Debug for FileKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[REDACTED]")
+    }
+}
+
+/// Writes the fixed text `[REDACTED]` in place of the secret: the bytes never print.
+impl std::fmt::Display for FileKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("[REDACTED]")
+    }
+}

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.9 (2026-12-19)
+
+### Features
+
+- scaffold the vault and store crates with the vault ports and types
+- scaffold the vault and store crates with the vault ports and types (#18)
+
+### Fixes
+
+- list the vault and store crates in the release-file table
+
 ## 0.1.8 (2026-12-19)
 
 ### Features

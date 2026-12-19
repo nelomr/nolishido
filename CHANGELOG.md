@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.10 (2026-12-19)
+
+### Features
+
+- redact file keys and keychain secrets in Debug and Display
+- redact file keys and keychain secrets in Debug and Display (#20)
+
 ## 0.1.9 (2026-12-19)
 
 ### Features

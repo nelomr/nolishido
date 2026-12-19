@@ -1,0 +1,74 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Pack install scenarios (group 8), driven through `install` against the valid chain (G51): the
+//! Nolishido root as the only trust root, a publishers list listing the sample publisher and a
+//! registry index listing the pack envelope with its id, version, size and hash, all acquired
+//! through the trust gate; fake signature algorithms, seeded fake keys, the real `AwsLcSha256` and
+//! the in-memory seen versions of the trust facade. Every pack derives from the sample pack
+//! `tests/golden/sample_pack.json`, signed at test time by its listed publisher. Covered, one test
+//! per scenario:
+//! - frozen pack manifest: an unknown format version, another payload type, asset data that is
+//!   not strict base64;
+//! - unknown members refused: a member at the top level and inside `api`, a manifest and a
+//!   `catalog` section given as JSON arrays;
+//! - names unique in the manifest: a repeated asset name and a repeated language key;
+//! - required sections: a pack without a disclaimer, and one with only the required sections;
+//! - size limits: an envelope and an asset each of exactly the limit and of the limit plus one byte,
+//!   and an oversized envelope that the registry index does not list;
+//! - publisher signature and registry countersignature: the signed sample pack installed with its
+//!   full id, version and review, a tampered pack, a pack signed by another publisher, a registry
+//!   entry of another size or version, a manifest id other than the requested id, and a publishers
+//!   list the registry index does not pin;
+//! - revoked pack refused: a pack the registry index does not list;
+//! - verification against a list of trust roots: a pack of another trust root, given only the
+//!   Nolishido root;
+//! - revocation by removal: a pack of a publisher the publishers list no longer holds;
+//! - API hosts within the publisher's allowed hosts: a host the publisher does not allow;
+//! - required modules must be built in: a module the build does not include;
+//! - anti-rollback of packs: a rolled-back version, an equal version, an installed version raising
+//!   the floor, the version recorded only after every install check, and unavailable seen versions;
+//! - packs of a third-party root are not reviewed by Nolishido (with the third-party root switch):
+//!   a pack installed through an imported third-party root needs acceptance.
+//! - installed pack runs offline: a pack installed with current metadata loads after that metadata
+//!   has expired, when acquiring it again is refused;
+//! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
+//!   type, a manifest given as a JSON array, and an oversized envelope.
+
+// The fixtures compute key ids and pack hashes with `AwsLcSha256`, which wasm32 builds do not have.
+#![cfg(not(target_arch = "wasm32"))]
+
+mod acquired_chain;
+mod anti_rollback_of_packs;
+mod api_hosts_within_the_publishers_allowed_hosts;
+mod computed_key_id;
+mod edited_sample_pack;
+mod fake_clock;
+mod fake_signature_algorithm;
+mod frozen_pack_manifest;
+mod installed_pack_runs_offline;
+mod load_path_refuses_on_its_own;
+mod names_unique_in_the_manifest;
+mod other_root;
+mod packs_of_a_third_party_root_are_not_reviewed_by_nolishido;
+mod publisher_signature_and_registry_countersignature;
+mod publishers_list_payload;
+mod registry_index_payload;
+mod required_modules_must_be_built_in;
+mod required_sections;
+mod revocation_by_removal;
+mod revoked_pack_refused;
+mod sample_pack;
+mod sha256_hex;
+mod signed_envelope;
+mod signing_key;
+mod signing_key_set;
+mod size_limits;
+mod sized_pack;
+mod trusted_root;
+mod unknown_members_refused;
+mod unreadable_seen_versions;
+mod unwritable_seen_versions;
+mod valid_chain;
+mod verification_against_a_list_of_trust_roots;

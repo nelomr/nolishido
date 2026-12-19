@@ -59,8 +59,8 @@ pub enum TrustError {
     /// The primary root metadata carries a `registry_url`.
     #[error("trust roots refused: the primary root carries a registry location")]
     PrimaryRegistryUrl,
-    /// A rotation in the list of trust roots by a trust root id that is not listed.
-    #[error("root rotation refused: the trust root id is not listed")]
+    /// A trust root id that is not in the list of trust roots.
+    #[error("trust root refused: the trust root id is not listed")]
     TrustRootNotListed,
     /// The fingerprint confirmed out of band for a third-party root import is not its trust root id.
     #[cfg(feature = "third-party-roots")]

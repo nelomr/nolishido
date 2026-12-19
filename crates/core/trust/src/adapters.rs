@@ -30,8 +30,10 @@ pub use aws_lc_ed25519::AwsLcEd25519;
 pub use aws_lc_ml_dsa_65::AwsLcMlDsa65;
 #[cfg(not(target_arch = "wasm32"))]
 pub use aws_lc_sha256::AwsLcSha256;
+pub use envelope_json::parse_envelope;
 pub use envelope_verification::verify_envelope;
 pub use in_memory_seen_versions::InMemorySeenVersions;
+pub use json_object::JsonObject;
 pub use publishers_list_verification::verify_publishers_list;
 pub use registry_index_verification::verify_registry_index;
 pub use root_verification::verify_root;

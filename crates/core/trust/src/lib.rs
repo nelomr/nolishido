@@ -11,16 +11,16 @@ mod ports;
 #[cfg(not(target_arch = "wasm32"))]
 pub use adapters::{AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256};
 pub use adapters::{
-    InMemorySeenVersions, verify_envelope, verify_publishers_list, verify_registry_index,
-    verify_root,
+    InMemorySeenVersions, JsonObject, parse_envelope, verify_envelope, verify_publishers_list,
+    verify_registry_index, verify_root,
 };
 pub use domain::{
     Acceptance, AcceptedPack, AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext,
-    AlgorithmId, ApiHost, DigestUnavailable, FullPublisherId, HttpsUrl, KeyId, MalformedReason,
-    MetadataKind, MinimumVersions, ModuleId, PackEntry, PackId, Publisher, PublisherId, Review,
-    Role, RoleKey, RoleKeys, RootKind, SeenVersionsUnavailable, Timestamp, TrustError, TrustRoot,
-    TrustRootId, TrustRootIdError, TrustRoots, VerifiedEnvelope, VerifiedPublishersList,
-    VerifiedRegistryIndex, VerifiedRoot, Version, VersionedItem, pre_authentication_encoding,
-    review,
+    AlgorithmId, ApiHost, DigestUnavailable, FullPackId, FullPublisherId, HttpsUrl, KeyId,
+    MalformedReason, MetadataKind, MinimumVersions, ModuleId, PackEntry, PackId, Publisher,
+    PublisherId, Review, Role, RoleKey, RoleKeys, RootKind, SeenVersionsUnavailable,
+    SignedEnvelope, Timestamp, TrustError, TrustRoot, TrustRootId, TrustRootIdError, TrustRoots,
+    VerifiedEnvelope, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot, Version,
+    VersionedItem, pre_authentication_encoding, review,
 };
 pub use ports::{Clock, Digest, SeenVersions, SignatureAlgorithm};

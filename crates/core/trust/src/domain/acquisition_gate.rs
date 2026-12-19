@@ -3,8 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::{
-    FullPublisherId, MetadataKind, MinimumVersions, PackEntry, PackId, Publisher, PublisherId,
-    Timestamp, TrustError, TrustRootId, VerifiedPublishersList, VerifiedRegistryIndex,
+    FullPackId, FullPublisherId, MetadataKind, MinimumVersions, PackEntry, PackId, Publisher,
+    PublisherId, Timestamp, TrustError, TrustRootId, VerifiedPublishersList, VerifiedRegistryIndex,
     VerifiedRoot, Version, VersionedItem,
 };
 use crate::ports::{Clock, Digest, SeenVersions};
@@ -115,6 +115,13 @@ impl AcquiredRegistryIndex {
     #[must_use]
     pub fn pack(&self, id: &PackId) -> Option<&PackEntry> {
         self.0.pack(id)
+    }
+
+    /// The full id of the pack `id`: this index's trust root id paired with `id`. Whether `id` is
+    /// listed is checked by [`Self::pack`].
+    #[must_use]
+    pub fn full_id(&self, id: &PackId) -> FullPackId {
+        FullPackId::new(self.root_id().clone(), id.clone())
     }
 
     /// Accepts `publishers_list` only when it is the acquired publishers list this index pinned (the

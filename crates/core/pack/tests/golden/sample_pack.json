@@ -1,0 +1,17 @@
+{
+  "format_version": 1,
+  "id": "sample-pack",
+  "publisher": "sample-publisher",
+  "version": 1,
+  "identity": { "name": { "en": "Sample pack" } },
+  "catalog": {},
+  "api": { "hosts": ["api.example.org"] },
+  "disclaimer": { "text": { "en": "Sample disclaimer." } },
+  "theme": {},
+  "companion": {},
+  "blocks": {},
+  "entity_kinds": {},
+  "onboarding": {},
+  "required_modules": ["sample-module"],
+  "assets": { "logo": { "media_type": "text/plain", "data": "U2FtcGxlIGFzc2V0Lg==" } }
+}

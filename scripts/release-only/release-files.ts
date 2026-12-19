@@ -17,5 +17,7 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "nolishido-shell-desktop",
     "nolishido-trust",
     "nolishido-pack",
+    "nolishido-vault",
+    "nolishido-store",
   ],
 };

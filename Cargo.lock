@@ -2077,6 +2077,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "nolishido-store"
+version = "0.1.8"
+dependencies = [
+ "nolishido-vault",
+]
+
+[[package]]
 name = "nolishido-trust"
 version = "0.1.8"
 dependencies = [
@@ -2089,6 +2096,14 @@ dependencies = [
  "thiserror 2.0.21",
  "url",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "nolishido-vault"
+version = "0.1.8"
+dependencies = [
+ "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]

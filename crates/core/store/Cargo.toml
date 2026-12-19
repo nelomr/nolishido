@@ -1,0 +1,15 @@
+[package]
+name = "nolishido-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Encrypted SQLite file per module, with its migrations runner."
+
+[dependencies]
+nolishido-vault = { path = "../vault" }
+
+[lints]
+workspace = true

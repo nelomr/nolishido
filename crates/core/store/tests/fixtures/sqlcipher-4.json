@@ -1,0 +1,8 @@
+{
+  "sqlcipher": "4.21.0",
+  "master_key_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+  "trust_domain_id": "app",
+  "file_id": "settings",
+  "user_version": 1,
+  "rows": ["alpha", "beta", "gamma"]
+}

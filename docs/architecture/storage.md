@@ -27,14 +27,49 @@ SurrealDB; revised the same day after the architecture audit.
 
 ## SQLCipher 4 → 5 (planned migration)
 
-SQLCipher 4.21 is the last 4.x release; 5.0 (AES-256-GCM, 8 KB pages, incompatible format) has no
-release date. Nolishido ships on 4.x and migrates later, under control:
+Checked 2026-12-20 against the official sources (SQLCipher GitHub releases, the 5.0.0-rc.1 CHANGELOG and
+README, the Zetetic release post, crates.io):
+
+- SQLCipher 4.22.0 was published on 2026-12-15 (SQLite 3.55.0 baseline). Upstream "strongly" recommends it,
+  mainly for apps that open untrusted databases or run user-supplied SQL, and had expected 4.21.0 to be the
+  last 4 release.
+- SQLCipher 5.0.0-rc.1 was published the same day as a pre-release (beta testing only, not for
+  production). It includes 4.22.0's changes and makes AES-256-GCM AEAD the default (per-page subkeys),
+  raises the default page size to 8192 bytes and is not compatible with 4 by default: a 4 file opens only
+  with `PRAGMA cipher_compatibility` or is converted with `PRAGMA cipher_migrate`.
+- The documented scope of `PRAGMA cipher_migrate` is an in-place upgrade of a file made with default
+  settings (4.x docs: from 1.x-3.x to 4; the 5.0.0-rc.1 CHANGELOG: converts 4 files). A file with
+  non-default settings needs a manual `sqlcipher_export`. It is costly (it tries several settings), so it
+  runs only for a file whose recorded format is older, never on every open, and needs a connection that may
+  create files.
+- CommonCrypto has no GCM (Apple's public `CommonCryptor.h` lists ECB, CBC, CFB, CTR, OFB, RC4 and CFB8
+  only), so SQLCipher 5 deprecates its CommonCrypto provider behind a special compile define.
+
+The engine pinned here is 4.21.0 (`rusqlite` 0.44.0 / `libsqlite3-sys` 0.41.0 pin `sqlcipher-src =421.0.0`).
+It stays until a `rusqlite`/`libsqlite3-sys` release carries 4.22.0 (bump merged upstream in rusqlite
+PR 2033 on 2026-12-17, unreleased): the store opens only its own files, runs no user SQL and denies
+`ATTACH`, so the cases upstream stresses do not apply; no git dependency, no `[patch]`. The move to 4.22.0
+is made with that release; 4.22 reads 4.21 files, so the fixture is not regenerated. Nolishido ships on 4.x
+and moves to 5 later, under control:
 
 - The cipher format version of each file is stored next to its key in the vault (not inside the file).
 - Moving from 4 to 5 is always a deliberate, reviewed change, never a dependency bump (exact pin).
 - On open, a file whose recorded format is older is backed up, migrated with `PRAGMA cipher_migrate`,
   verified and recorded. Later, a test migrates a 4.x fixture.
+  The committed 4 → 5 migration test (backup, migrate, verify, record) comes with the change that moves
+  to 5, not before.
 - With SQLCipher 5 the macOS CommonCrypto provider is deprecated: plan vendored OpenSSL on macOS too.
+- Fixture: `crates/core/store/tests/fixtures/sqlcipher-4.db` and `sqlcipher-4.json` (public repository)
+  hold a 4.21.0 file (table `entries(value TEXT NOT NULL)`, rows `alpha`, `beta`, `gamma`,
+  `user_version = 1`) and the facts to open it: trust domain `app`, file id `settings` and a low-entropy
+  test master key (32 bytes of `0x11`, a test value, never a real key). A standalone scratch generator
+  made it (HKDF-SHA256 file key, `rusqlite` with `bundled-sqlcipher`, `journal_mode = DELETE`); it never
+  used the store or vault code, so the fixture is independent evidence of the 4 format. Test "The 4.x
+  fixture reads back its rows" opens it through the store.
+- Spike result (task 10.3, Linux container, sandboxed, nothing built on the host): SQLCipher 5.0.0-rc.1
+  with OpenSSL migrated a copy of the fixture with `PRAGMA cipher_migrate` and reopened it under the 5
+  defaults with the same rows and `user_version`. Input for the move to 5: a raw 32-byte key
+  (`x'<64 hex>'`) makes 5.x warn about the "legacy raw key format" and suggest the full keyspec form.
 
 ## One database per module
 

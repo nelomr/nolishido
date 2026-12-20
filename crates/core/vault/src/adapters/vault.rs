@@ -4,14 +4,16 @@
 
 //! The vault facade: master keys in the keychain and the file keys derived from them.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use zeroize::Zeroizing;
 
 use crate::adapters::hkdf_file_key::hkdf_file_key;
-use crate::adapters::keychain_item_json::{read_keychain_item, write_keychain_item};
+use crate::adapters::keychain_item_json::{KeychainItem, read_keychain_item, write_keychain_item};
 use crate::domain::{
-    BundleId, FileId, FileKey, FilesExist, MasterKey, TrustDomainId, VaultError, file_key_info,
+    BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, MasterKey, TrustDomainId,
+    VaultError, file_key_info,
 };
 use crate::ports::{KeychainStore, RandomBytes};
 
@@ -52,6 +54,39 @@ impl Vault {
         hkdf_file_key(&master_key, &file_key_info(domain, file))
     }
 
+    /// The cipher format version recorded for the file `file` of `domain`, `None` when the trust
+    /// domain's keychain item holds no record for it or the keychain holds no item for the trust
+    /// domain (G32). One keychain read, no item lock: a read racing a record sees the item before or
+    /// after it.
+    pub(super) fn read_cipher_format(
+        &self,
+        domain: &TrustDomainId,
+        file: &FileId,
+    ) -> Result<Option<CipherFormatVersion>, VaultError> {
+        Ok(self
+            .read_item(&master_key_account(domain))?
+            .and_then(|item| item.files.get(file.as_str()).copied())
+            .map(CipherFormatVersion::new))
+    }
+
+    /// Records `version` as the cipher format version of the file `file` of `domain`, replacing any
+    /// earlier record, by rewriting the trust domain's keychain item under the item lock. A trust
+    /// domain with no item is refused with `MissingMasterKey` and nothing is written (G32).
+    pub(super) fn write_cipher_format(
+        &self,
+        domain: &TrustDomainId,
+        file: &FileId,
+        version: CipherFormatVersion,
+    ) -> Result<(), VaultError> {
+        let _item_guard = self.lock_item();
+        let account = master_key_account(domain);
+        let mut item = self
+            .read_item(&account)?
+            .ok_or(VaultError::MissingMasterKey)?;
+        item.files.insert(file.as_str().to_owned(), version.get());
+        self.write_item(&account, &item)
+    }
+
     /// The master key of `domain`: read from its keychain item, or, when the keychain holds no item
     /// for it, created and stored if no file of `domain` exists and refused if one does (Q5). The
     /// read-create-write runs under the item lock.
@@ -60,13 +95,10 @@ impl Vault {
         domain: &TrustDomainId,
         files_exist: FilesExist,
     ) -> Result<MasterKey, VaultError> {
-        let _item_guard = self
-            .item_lock
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let _item_guard = self.lock_item();
         let account = master_key_account(domain);
-        match self.keychain.read(self.bundle_id.as_str(), &account)? {
-            Some(document) => read_keychain_item(&document),
+        match self.read_item(&account)? {
+            Some(item) => Ok(item.master_key),
             None => match files_exist {
                 FilesExist::No => self.create_master_key(&account),
                 FilesExist::Yes => Err(VaultError::MissingMasterKey),
@@ -74,15 +106,41 @@ impl Vault {
         }
     }
 
-    /// A new random master key, stored in the keychain item of `account`.
+    /// A new random master key, stored with an empty file list in the keychain item of `account`.
     fn create_master_key(&self, account: &str) -> Result<MasterKey, VaultError> {
         let mut generated = Zeroizing::new([0_u8; 32]);
         self.random.fill(&mut generated)?;
-        let master_key = MasterKey::new(generated);
-        let document = write_keychain_item(&master_key)?;
+        let item = KeychainItem {
+            master_key: MasterKey::new(generated),
+            files: BTreeMap::new(),
+        };
+        self.write_item(account, &item)?;
+        Ok(item.master_key)
+    }
+
+    /// The keychain item of `account`, `None` when the keychain holds none. Takes no lock: callers
+    /// that rewrite the item hold the item lock around it.
+    fn read_item(&self, account: &str) -> Result<Option<KeychainItem>, VaultError> {
+        self.keychain
+            .read(self.bundle_id.as_str(), account)?
+            .map(|document| read_keychain_item(&document))
+            .transpose()
+    }
+
+    /// Stores `item` as the keychain item of `account`.
+    fn write_item(&self, account: &str, item: &KeychainItem) -> Result<(), VaultError> {
+        let document = write_keychain_item(item)?;
         self.keychain
             .write(self.bundle_id.as_str(), account, &document)?;
-        Ok(master_key)
+        Ok(())
+    }
+
+    /// The item lock, which serialises each read-create-write of a keychain item (G31). A poisoned
+    /// lock is recovered: it guards no data.
+    fn lock_item(&self) -> MutexGuard<'_, ()> {
+        self.item_lock
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
     }
 }
 

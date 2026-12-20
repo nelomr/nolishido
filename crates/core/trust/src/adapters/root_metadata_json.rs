@@ -34,6 +34,7 @@ struct RolesDto {
     registry: Option<JsonObject<RoleDto>>,
     release: Option<JsonObject<RoleDto>>,
     licence: Option<JsonObject<RoleDto>>,
+    timestamp: Option<JsonObject<RoleDto>>,
 }
 
 #[derive(Deserialize)]
@@ -79,12 +80,14 @@ pub(crate) fn parse_root_metadata(
         registry,
         release,
         licence,
+        timestamp,
     }) = roles;
     let delegated = [
         (Role::Publishers, publishers),
         (Role::Registry, registry),
         (Role::Release, release),
         (Role::Licence, licence),
+        (Role::Timestamp, timestamp),
     ]
     .into_iter()
     .filter_map(|(role, listed)| listed.map(|listed| Ok((role, role_keys(listed)?))))

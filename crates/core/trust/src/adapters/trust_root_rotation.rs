@@ -18,11 +18,11 @@ impl TrustRoots {
     ///
     /// [`TrustError::TrustRootNotListed`] when no listed trust root has the id `id`, then every
     /// refusal of [`crate::VerifiedRoot::rotate`] for the root metadata N+1, then, for the primary
-    /// root, [`TrustError::PrimaryRoleMissing`] when root N+1 does not delegate one of the five
+    /// root, [`TrustError::PrimaryRoleMissing`] when root N+1 does not delegate one of the six
     /// roles and [`TrustError::PrimaryRegistryUrl`] when it carries a registry location; with the
     /// `third-party-roots` feature, for a third-party root, `TrustError::RoleOutOfScope` when root
-    /// N+1 names `release` or `licence` and `TrustError::RegistryUrlMissing` when it carries no
-    /// registry location.
+    /// N+1 names `release`, `licence` or `timestamp` and `TrustError::RegistryUrlMissing` when it
+    /// carries no registry location.
     pub fn rotate(
         &mut self,
         id: &TrustRootId,

@@ -12,12 +12,12 @@ use super::{Role, RootKind, TrustError};
 /// # Errors
 ///
 /// [`TrustError::RoleOutOfScope`] with `role` when a third-party root names, or is used for,
-/// `release` or `licence`.
+/// `release`, `licence` or `timestamp`.
 pub(crate) fn require_role_in_scope(kind: RootKind, role: Role) -> Result<(), TrustError> {
     match (kind, role) {
         (RootKind::Primary, _)
         | (RootKind::ThirdParty, Role::Root | Role::Publishers | Role::Registry) => Ok(()),
-        (RootKind::ThirdParty, Role::Release | Role::Licence) => {
+        (RootKind::ThirdParty, Role::Release | Role::Licence | Role::Timestamp) => {
             Err(TrustError::RoleOutOfScope(role))
         }
     }

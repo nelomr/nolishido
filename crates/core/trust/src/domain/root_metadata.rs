@@ -12,12 +12,14 @@ use crate::ports::{Digest, SignatureAlgorithm};
 
 /// A role that root metadata delegates keys and a threshold to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Role {
     Root,
     Publishers,
     Registry,
     Release,
     Licence,
+    Timestamp,
 }
 
 /// The payload of `envelope`, which must carry root metadata.

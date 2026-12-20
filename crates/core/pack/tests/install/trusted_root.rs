@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The Nolishido root of the scenarios: root metadata version 1 delegating the five roles of a
+//! The Nolishido root of the scenarios: root metadata version 1 delegating the six roles of a
 //! primary root, each of distinct seeded keys, signed by its `root` keys, verified through
 //! `verify_root` and made the primary root of the list of trust roots.
 
@@ -16,13 +16,14 @@ use crate::signing_key_set::{SigningKeySet, THRESHOLD_ONE};
 pub const METADATA_EXPIRES_AT: u64 = 1_893_456_000;
 const ROOT_VERSION: u64 = 1;
 
-/// The keys of the five roles of the Nolishido root.
+/// The keys of the six roles of the Nolishido root.
 pub struct NolishidoRoles {
     root: SigningKeySet,
     pub publishers: SigningKeySet,
     pub registry: SigningKeySet,
     release: SigningKeySet,
     licence: SigningKeySet,
+    timestamp: SigningKeySet,
 }
 
 impl NolishidoRoles {
@@ -34,6 +35,7 @@ impl NolishidoRoles {
             registry: SigningKeySet::new(&[0x31], THRESHOLD_ONE),
             release: SigningKeySet::new(&[0x41], THRESHOLD_ONE),
             licence: SigningKeySet::new(&[0x51], THRESHOLD_ONE),
+            timestamp: SigningKeySet::new(&[0x56], THRESHOLD_ONE),
         }
     }
 
@@ -47,7 +49,7 @@ impl NolishidoRoles {
         TrustRoots::new(root)
     }
 
-    /// Root metadata version 1 delegating the five roles, with no `registry_url`.
+    /// Root metadata version 1 delegating the six roles, with no `registry_url`.
     fn payload(&self) -> Value {
         let roles: Map<String, Value> = [
             ("root", &self.root),
@@ -55,6 +57,7 @@ impl NolishidoRoles {
             ("registry", &self.registry),
             ("release", &self.release),
             ("licence", &self.licence),
+            ("timestamp", &self.timestamp),
         ]
         .into_iter()
         .map(|(name, set)| (name.to_owned(), Value::Object(set.listed())))

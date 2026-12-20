@@ -15,7 +15,7 @@ impl TrustRoot {
     /// # Errors
     ///
     /// With the `third-party-roots` feature, `TrustError::RoleOutOfScope` first when a
-    /// third-party root is used for `release` or `licence`; then
+    /// third-party root is used for `release`, `licence` or `timestamp`; then
     /// [`TrustError::RoleNotListed`] when this trust root delegates no keys to `role`,
     /// [`TrustError::Malformed`] when the envelope is not well formed,
     /// [`TrustError::ThresholdNotMet`] when fewer distinct keys of `role` signed than its

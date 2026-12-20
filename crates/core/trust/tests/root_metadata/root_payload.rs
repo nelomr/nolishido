@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Root metadata payloads (design.md "Root metadata") listing the five roles of a primary root,
+//! Root metadata payloads (design.md "Root metadata") listing the six roles of a primary root,
 //! each a set of seeded signing keys with a threshold, at a chosen version; envelopes of them
 //! signed by a threshold of the `root` keys of one or more roots; and their verification, as
 //! initial root metadata or as a rotation of a trusted root, with both fake algorithms.
@@ -72,18 +72,19 @@ impl RootRole {
     }
 }
 
-/// The five roles of a primary root, each of distinct keys.
+/// The six roles of a primary root, each of distinct keys.
 pub struct PrimaryRoles {
     pub root: RootRole,
     pub publishers: RootRole,
     pub registry: RootRole,
     pub release: RootRole,
     pub licence: RootRole,
+    pub timestamp: RootRole,
 }
 
 impl PrimaryRoles {
     /// `root`: three keys, threshold 2; `publishers`: two keys, threshold 2; `registry`,
-    /// `release` and `licence`: one key, threshold 1.
+    /// `release`, `licence` and `timestamp`: one key, threshold 1.
     pub fn primary() -> Self {
         Self {
             root: RootRole::new(&[0x11, 0x12, 0x13], THRESHOLD_TWO),
@@ -91,21 +92,23 @@ impl PrimaryRoles {
             registry: RootRole::new(&[0x31], THRESHOLD_ONE),
             release: RootRole::new(&[0x41], THRESHOLD_ONE),
             licence: RootRole::new(&[0x51], THRESHOLD_ONE),
+            timestamp: RootRole::new(&[0x56], THRESHOLD_ONE),
         }
     }
 
     /// Each role with its member name in `roles` and its `Role`.
-    pub fn listed(&self) -> [(&'static str, Role, &RootRole); 5] {
+    pub fn listed(&self) -> [(&'static str, Role, &RootRole); 6] {
         [
             ("root", Role::Root, &self.root),
             ("publishers", Role::Publishers, &self.publishers),
             ("registry", Role::Registry, &self.registry),
             ("release", Role::Release, &self.release),
             ("licence", Role::Licence, &self.licence),
+            ("timestamp", Role::Timestamp, &self.timestamp),
         ]
     }
 
-    /// Five roles of distinct keys, none shared with `primary`, with the same key counts and
+    /// Six roles of distinct keys, none shared with `primary`, with the same key counts and
     /// thresholds: the roles of the root metadata that rotates from it.
     pub fn successor() -> Self {
         Self {
@@ -114,6 +117,7 @@ impl PrimaryRoles {
             registry: RootRole::new(&[0x81], THRESHOLD_ONE),
             release: RootRole::new(&[0x91], THRESHOLD_ONE),
             licence: RootRole::new(&[0xa1], THRESHOLD_ONE),
+            timestamp: RootRole::new(&[0x96], THRESHOLD_ONE),
         }
     }
 

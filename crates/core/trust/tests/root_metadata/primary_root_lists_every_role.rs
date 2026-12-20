@@ -22,3 +22,18 @@ fn primary_root_missing_a_role_is_refused() {
         "expected PrimaryRoleMissing(Licence), got {result:?}"
     );
 }
+
+#[test]
+fn primary_root_missing_the_timestamp_role_is_refused() {
+    let roles = PrimaryRoles::primary();
+    let without_timestamp =
+        verify(&roles.signed_by_root(ROOT_PAYLOAD_TYPE, roles.payload_without(Role::Timestamp)))
+            .expect("root metadata delegating every role but timestamp is correctly signed");
+
+    let result = TrustRoots::new(without_timestamp);
+
+    assert!(
+        matches!(result, Err(TrustError::PrimaryRoleMissing(Role::Timestamp))),
+        "expected PrimaryRoleMissing(Timestamp), got {result:?}"
+    );
+}

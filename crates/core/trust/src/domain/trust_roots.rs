@@ -7,12 +7,13 @@ use super::require_role_in_scope;
 use super::{Role, TrustError, TrustRootId, VerifiedRoot};
 
 /// The roles the primary root delegates, in the order a missing one is reported.
-const PRIMARY_ROLES: [Role; 5] = [
+const PRIMARY_ROLES: [Role; 6] = [
     Role::Root,
     Role::Publishers,
     Role::Registry,
     Role::Release,
     Role::Licence,
+    Role::Timestamp,
 ];
 
 /// The kind of a trust root in the list of trust roots.
@@ -105,7 +106,7 @@ impl TrustRoots {
     ///
     /// # Errors
     ///
-    /// [`TrustError::PrimaryRoleMissing`] when `primary` does not delegate one of the five roles,
+    /// [`TrustError::PrimaryRoleMissing`] when `primary` does not delegate one of the six roles,
     /// then [`TrustError::PrimaryRegistryUrl`] when `primary` carries a registry location.
     pub fn new(primary: VerifiedRoot) -> Result<TrustRoots, TrustError> {
         require_every_role(&primary)?;

@@ -2,9 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Release and licence envelopes carry their payload type" (G14): envelopes verified
-//! for the `release` and `licence` roles of the primary root through `TrustRoot::verify_for`, with
-//! the reserved payload types of design.md "Distinct payload types"; the payloads stay opaque.
+//! Requirement "Release and licence envelopes carry their payload type" (G14, R33): envelopes
+//! verified for the `release`, `licence` and `timestamp` roles of the primary root through
+//! `TrustRoot::verify_for`, with the reserved payload types of design.md "Distinct payload types";
+//! the payloads stay opaque.
 
 use nolishido_trust::{Role, TrustError, TrustRoots, VerifiedEnvelope};
 
@@ -99,5 +100,28 @@ fn release_or_licence_envelope_with_another_payload_type_is_refused() {
     assert!(
         matches!(licence, Err(TrustError::WrongPayloadType)),
         "expected WrongPayloadType for the licence role, got {licence:?}"
+    );
+}
+
+#[test]
+fn timestamp_envelope_with_another_payload_type_is_refused() {
+    let roles = PrimaryRoles::primary();
+    let trust_roots =
+        trust_roots_of(&roles).expect("the primary root metadata delegating every role is trusted");
+    let timestamp_signed_release_type = signed_text_by(
+        &[&roles.timestamp],
+        RELEASE_MANIFEST_PAYLOAD_TYPE,
+        RELEASE_MANIFEST,
+    );
+
+    let timestamp = verify_for(
+        &trust_roots,
+        Role::Timestamp,
+        &timestamp_signed_release_type,
+    );
+
+    assert!(
+        matches!(timestamp, Err(TrustError::WrongPayloadType)),
+        "expected WrongPayloadType for the timestamp role, got {timestamp:?}"
     );
 }

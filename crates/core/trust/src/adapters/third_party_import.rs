@@ -20,7 +20,7 @@ impl TrustRoots {
     ///
     /// Every refusal of [`crate::verify_root`] for the root metadata, then
     /// [`TrustError::FingerprintMismatch`] when `confirmed` is not its trust root id, then
-    /// [`TrustError::RoleOutOfScope`] when it names `release` or `licence`, then
+    /// [`TrustError::RoleOutOfScope`] when it names `release`, `licence` or `timestamp`, then
     /// [`TrustError::RegistryUrlMissing`] when it carries no `registry_url`, then
     /// [`TrustError::TrustRootAlreadyListed`] when its trust root id is already listed, the
     /// primary root's included.

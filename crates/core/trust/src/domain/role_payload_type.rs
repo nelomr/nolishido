@@ -6,7 +6,7 @@ use super::{Role, TrustError, VerifiedEnvelope};
 
 /// The payload type reserved for the artefacts that `role` signs: root metadata for `root`, the
 /// publishers list for `publishers`, the registry index for `registry`, the release manifest for
-/// `release` and the licence token for `licence`.
+/// `release`, the licence token for `licence` and the timestamp for `timestamp`.
 pub(crate) fn reserved_payload_type(role: Role) -> &'static str {
     match role {
         Role::Root => "application/vnd.nolishido.root+json",
@@ -14,6 +14,7 @@ pub(crate) fn reserved_payload_type(role: Role) -> &'static str {
         Role::Registry => "application/vnd.nolishido.registry-index+json",
         Role::Release => "application/vnd.nolishido.release-manifest+json",
         Role::Licence => "application/vnd.nolishido.licence+json",
+        Role::Timestamp => "application/vnd.nolishido.timestamp+json",
     }
 }
 

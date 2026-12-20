@@ -13,3 +13,6 @@ mod lowercase_hex;
 mod pae_vectors;
 #[cfg(not(target_arch = "wasm32"))]
 mod root_id_vectors;
+// The signed envelope runner verifies with `AwsLcEd25519` and `AwsLcMlDsa65`.
+#[cfg(not(target_arch = "wasm32"))]
+mod signed_envelope_vectors;

@@ -4,7 +4,7 @@
 
 //! Requirement "Root metadata lists roles".
 
-use nolishido_trust::TrustError;
+use nolishido_trust::{Role, TrustError};
 
 use crate::root_payload::{
     PUBLISHERS_LIST_PAYLOAD_TYPE, PrimaryRoles, ROOT_PAYLOAD_TYPE, RootRole, THRESHOLD_TWO, verify,
@@ -23,6 +23,20 @@ fn root_metadata_signed_by_its_root_keys_is_trusted() {
             "expected the listed keys and threshold of the {name} role"
         );
     }
+}
+
+#[test]
+fn root_metadata_listing_the_timestamp_role_is_read() {
+    // The primary roles delegate `timestamp` one key with threshold 1.
+    let roles = PrimaryRoles::primary();
+
+    let result = verify(&roles.signed_by_root(ROOT_PAYLOAD_TYPE, roles.payload()));
+
+    let verified = result.expect("root metadata signed by a threshold of its root keys is trusted");
+    assert!(
+        verified.role_keys(Role::Timestamp) == Some(&roles.timestamp.role_keys()),
+        "expected the listed key and threshold of the timestamp role"
+    );
 }
 
 #[test]

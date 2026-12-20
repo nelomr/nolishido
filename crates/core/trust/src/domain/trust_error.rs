@@ -50,7 +50,7 @@ pub enum TrustError {
     /// A publishers list or registry index bound to another trust root id than the root it is used with.
     #[error("metadata refused: it is bound to another trust root")]
     RootMismatch,
-    /// The primary root metadata does not delegate one of the five roles.
+    /// The primary root metadata does not delegate one of the six roles.
     #[error("trust roots refused: the primary root does not list the {0:?} role")]
     PrimaryRoleMissing(Role),
     /// A `registry_url` of root metadata that is not an HTTPS URL with a host and no user information.
@@ -97,6 +97,7 @@ impl TrustError {
             Self::RoleNotListed(Role::Registry) => "RoleNotListed.Registry",
             Self::RoleNotListed(Role::Release) => "RoleNotListed.Release",
             Self::RoleNotListed(Role::Licence) => "RoleNotListed.Licence",
+            Self::RoleNotListed(Role::Timestamp) => "RoleNotListed.Timestamp",
             Self::PinMismatch => "PinMismatch",
             Self::DigestUnavailable => "DigestUnavailable",
             Self::PublisherNotListed => "PublisherNotListed",
@@ -114,6 +115,7 @@ impl TrustError {
             Self::PrimaryRoleMissing(Role::Registry) => "PrimaryRoleMissing.Registry",
             Self::PrimaryRoleMissing(Role::Release) => "PrimaryRoleMissing.Release",
             Self::PrimaryRoleMissing(Role::Licence) => "PrimaryRoleMissing.Licence",
+            Self::PrimaryRoleMissing(Role::Timestamp) => "PrimaryRoleMissing.Timestamp",
             Self::RegistryUrlNotHttps => "RegistryUrlNotHttps",
             Self::PrimaryRegistryUrl => "PrimaryRegistryUrl",
             Self::TrustRootNotListed => "TrustRootNotListed",
@@ -131,6 +133,8 @@ impl TrustError {
             Self::RoleOutOfScope(Role::Release) => "RoleOutOfScope.Release",
             #[cfg(feature = "third-party-roots")]
             Self::RoleOutOfScope(Role::Licence) => "RoleOutOfScope.Licence",
+            #[cfg(feature = "third-party-roots")]
+            Self::RoleOutOfScope(Role::Timestamp) => "RoleOutOfScope.Timestamp",
             #[cfg(feature = "third-party-roots")]
             Self::TrustRootAlreadyListed => "TrustRootAlreadyListed",
         }

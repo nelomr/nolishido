@@ -10,7 +10,7 @@ use serde_json::json;
 
 use crate::root_payload::{PrimaryRoles, ROOT_PAYLOAD_TYPE, verify};
 
-/// Verifies root metadata listing the five primary roles and carrying `registry_url`, correctly
+/// Verifies root metadata listing the six primary roles and carrying `registry_url`, correctly
 /// signed by a threshold of its `root` keys.
 fn verify_with_registry_url(registry_url: &str) -> Result<VerifiedRoot, TrustError> {
     let roles = PrimaryRoles::primary();
@@ -64,7 +64,7 @@ fn upper_case_https_scheme_is_accepted() {
 #[test]
 fn primary_root_with_a_registry_location_is_refused() {
     let primary = verify_with_registry_url("https://example.org/registry").expect(
-        "root metadata delegating all five roles with a registry location is correctly signed",
+        "root metadata delegating all six roles with a registry location is correctly signed",
     );
 
     let result = TrustRoots::new(primary);

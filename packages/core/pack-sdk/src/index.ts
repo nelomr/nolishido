@@ -28,12 +28,24 @@ const PACK_PAYLOAD_TYPE = "application/vnd.nolishido.pack+json";
 
 /**
  * The signed pack envelope of `payload` (the caller's manifest bytes, signed as given and not
- * validated): compact UTF-8 JSON with `payloadType` `application/vnd.nolishido.pack+json`, `payload`
- * and `signatures[{alg, keyid, sig}]` (standard padded base64), exactly as the Rust verifier reads it.
- * Per key, one Ed25519 then one ML-DSA-65 signature over the DSSE v1 pre-authentication encoding,
- * under the key id computed from the key's raw public keys (`computeKeyId`).
+ * validated): `signEnvelope` under the payload type `application/vnd.nolishido.pack+json`.
  */
 export function signPack(
+  payload: Uint8Array,
+  keys: readonly [SigningKey, ...SigningKey[]],
+): Uint8Array {
+  return signEnvelope(PACK_PAYLOAD_TYPE, payload, keys);
+}
+
+/**
+ * The signed envelope of `payload` under `payloadType` (both signed as given, not validated): compact
+ * UTF-8 JSON with `payloadType`, `payload` and `signatures[{alg, keyid, sig}]` (standard padded
+ * base64), exactly as the Rust verifier reads it. Per key, one Ed25519 then one ML-DSA-65 signature
+ * over the DSSE v1 pre-authentication encoding, under the key id computed from the key's raw public
+ * keys (`computeKeyId`), assembled by `assembleEnvelope`.
+ */
+export function signEnvelope(
+  payloadType: string,
   payload: Uint8Array,
   keys: readonly [SigningKey, ...SigningKey[]],
 ): Uint8Array {
@@ -41,7 +53,7 @@ export function signPack(
     keyid: computeKeyId(rawPublicKey(key.ed25519), rawPublicKey(key.mlDsa65)),
     signers: [ed25519Signer(key.ed25519), mlDsa65Signer(key.mlDsa65)],
   }));
-  return signedEnvelope(PACK_PAYLOAD_TYPE, payload, envelopeKeys);
+  return signedEnvelope(payloadType, payload, envelopeKeys);
 }
 
 /**

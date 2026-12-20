@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Full flow at trace level logs no key" (store, G60): with a capturing logger at trace
+//! Scenario "Full flow at trace level logs no key" (store): with a capturing logger at trace
 //! level, a fresh keychain and an empty app data directory, the module `settings` is created,
 //! migrated, closed, reopened and then opened with a wrong key; the captured records come from the
 //! vault and the store and hold neither master key nor either file key, in hex or base64.

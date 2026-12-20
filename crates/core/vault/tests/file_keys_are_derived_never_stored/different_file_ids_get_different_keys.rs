@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Different file ids get different keys" (vault, Q7): with a known master key seeded in
-//! the keychain item of the trust domain `app` (G42 item 3), the vault's file keys of the file ids
+//! Scenario "Different file ids get different keys" (vault): with a known master key seeded in
+//! the keychain item of the trust domain `app`, the vault's file keys of the file ids
 //! `settings` and `monitors` differ. The keys are compared through the public
-//! `FileKey::expose_hex` (G38), never with `assert_ne!`, so a failure prints no key.
+//! `FileKey::expose_hex`, never with `assert_ne!`, so a failure prints no key.
 
 use std::sync::Arc;
 

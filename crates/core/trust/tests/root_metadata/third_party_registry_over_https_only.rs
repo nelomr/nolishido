@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party registry over HTTPS only" (G7, G16): the verification scenarios of a
+//! Requirement "Third-party registry over HTTPS only": the verification scenarios of a
 //! `registry_url`, and the primary root carrying one refused when the list of trust roots is built.
 
 use nolishido_trust::{HttpsUrl, TrustError, TrustRoots, VerifiedRoot};

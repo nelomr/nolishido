@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Ids namespaced per trust root" (G12): publisher `acme` is listed with different
+//! Requirement "Ids namespaced per trust root": publisher `acme` is listed with different
 //! keys in the publishers lists of the Nolishido root and of an imported third-party root, each
 //! list acquired against its own trust root; each acquired list gives its own keys for `acme`, and
 //! the two full ids differ, each naming its trust root.

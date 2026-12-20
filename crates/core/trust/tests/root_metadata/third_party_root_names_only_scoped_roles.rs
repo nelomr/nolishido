@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party root names only scoped roles" (G8): third-party root metadata that
+//! Requirement "Third-party root names only scoped roles": third-party root metadata that
 //! names the `release`, `licence` or `timestamp` role, correctly signed, with its trust root id as fingerprint
 //! and a registry location, is refused at import by the role scope policy, and the refused import
 //! adds nothing.

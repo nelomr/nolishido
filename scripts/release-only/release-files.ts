@@ -19,5 +19,6 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "nolishido-pack",
     "nolishido-vault",
     "nolishido-store",
+    "nolishido-updater",
   ],
 };

@@ -3,17 +3,17 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Scenarios "Wycheproof vectors reach the same outcome on both adapters", "Wycheproof vectors with
-//! a context are refused" and "Mixed-order outcomes match the recorded file" (pack-authoring, G95),
+//! a context are refused" and "Mixed-order outcomes match the recorded file" (pack-authoring),
 //! native half: each vector through the generic native runner.
 
 use crate::native_runner::mismatches;
 use crate::recorded_outcomes::recorded_outcomes;
 use crate::test_vector::{MappingRule, TestVector, wycheproof_vectors};
 
-/// Ed25519 `acceptable` vectors with a small-order public key, tcId 152-159 (design.md Mapping).
+/// Ed25519 `acceptable` vectors with a small-order public key, tcId 152-159.
 const SMALL_ORDER_VECTORS: usize = 8;
 
-/// ML-DSA-65 vectors with a non-empty context, the count design.md asserts (G95).
+/// ML-DSA-65 vectors with a non-empty context, the count the test asserts.
 const CONTEXT_VECTORS: usize = 7;
 
 fn vectors_of(vectors: &[TestVector], rule: MappingRule) -> Vec<&TestVector> {

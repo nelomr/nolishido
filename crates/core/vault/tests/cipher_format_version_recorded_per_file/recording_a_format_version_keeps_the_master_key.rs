@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Recording a format version keeps the master key" (vault, Q4): in the trust domain `app`,
+//! Scenario "Recording a format version keeps the master key" (vault): in the trust domain `app`,
 //! whose master key is created by a first file key request for the file id `settings`, recording the
 //! cipher format version 4 for `settings` leaves the master key as it was, observed through the file
-//! keys (G43 item 4): the file key of `settings` derived afterwards equals the one derived before the
-//! record. The keys are compared through the public `FileKey::expose_hex` (G38), never with
+//! keys: the file key of `settings` derived afterwards equals the one derived before the
+//! record. The keys are compared through the public `FileKey::expose_hex`, never with
 //! `assert_eq!`, so a failure prints no key.
 
 use std::sync::Arc;

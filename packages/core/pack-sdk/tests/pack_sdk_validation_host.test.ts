@@ -4,7 +4,7 @@
 
 // Requirements "Signature checks through the host" and "Digest through the host" (pack-authoring): the
 // wasm verifier asks the injected host for every signature check and SHA-256, and fails closed on a
-// host answer that is not a synchronous boolean `true` or a `Uint8Array` of exactly 32 bytes (G99).
+// host answer that is not a synchronous boolean `true` or a `Uint8Array` of exactly 32 bytes.
 
 import { createHash, createPublicKey, verify, type AsymmetricKeyType } from "node:crypto";
 import { readFileSync } from "node:fs";

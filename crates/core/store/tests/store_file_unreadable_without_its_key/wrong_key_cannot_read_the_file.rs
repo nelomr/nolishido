@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Wrong key cannot read the file" (store, Q5): with `app/settings.db` written through the
+//! Scenario "Wrong key cannot read the file" (store): with `app/settings.db` written through the
 //! store with its file key, holding one row, and closed, opening the module `settings` in `app`
 //! through a second vault, same bundle id, whose keychain item for `app` holds another master key
 //! (so another 32-byte file key) fails with the wrong-key-or-not-a-database error. A refused open

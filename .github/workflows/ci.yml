@@ -96,6 +96,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
       - id: check
         name: Check for a release-only change set
         env:
@@ -131,9 +132,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The pack verifier wasm is built, never committed (G92): the toolchain comes from rust-toolchain.toml
+      # The pack verifier wasm is built, never committed: the toolchain comes from rust-toolchain.toml
       # and the wasm-bindgen CLI is the version Cargo.lock holds.
       - run: rustup toolchain install
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
@@ -144,6 +146,7 @@ jobs:
       - run: node scripts/build-pack-verifier-wasm.ts
       - run: pnpm exec vp check
       - run: node scripts/lint-suppressions.ts
+      - run: node scripts/process-references.ts
       - run: pnpm exec vp test
       # The frontend builds here: the rust job's paths miss frontend-only changes.
       - run: pnpm --filter @nolishido/shell-desktop build
@@ -170,6 +173,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # generate_context! needs frontendDist (../dist, gitignored), so build the frontend first.
@@ -185,14 +189,14 @@ jobs:
         with:
           tool: cargo-nextest@0.9.152,cargo-deny@0.22.3,wasm-bindgen@0.2.130
           fallback: none
-      # Versions in use (10.7, G93): the aws-lc-rs that Cargo.lock locks and the Node of .nvmrc.
+      # Versions in use (10.7): the aws-lc-rs that Cargo.lock locks and the Node of .nvmrc.
       - run: cargo tree --locked -i aws-lc-rs
       - run: node --version
       - run: cargo fmt --check
       # --locked: the aws-lc-rs-backed build and test steps use the version Cargo.lock holds.
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo clippy --locked -p nolishido-trust --all-targets --features third-party-roots -- -D warnings
-      # The pack verifier also ships as wasm (G118): lint the wasm32 build (rust-toolchain.toml installs the target).
+      # The pack verifier also ships as wasm: lint the wasm32 build (rust-toolchain.toml installs the target).
       - run: cargo clippy --locked -p nolishido-pack --target wasm32-unknown-unknown -- -D warnings
       - run: cargo nextest run --locked --workspace
       - run: cargo nextest run --locked -p nolishido-trust --features third-party-roots
@@ -212,6 +216,7 @@ jobs:
       - run: node scripts/rs-file-lines.ts
       - run: node scripts/rs-domain-purity.ts
       - run: node scripts/lint-suppressions.ts
+      - run: node scripts/process-references.ts
       - run: node scripts/rs-crate-graph.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -270,6 +275,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
       - run: rustup toolchain install --profile minimal
       - run: node scripts/core-boundary.ts
 
@@ -402,6 +408,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
       - id: auth
         uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
       # Publishes every workspace crate whose version is not on crates.io yet; nothing to do on a re-run.
@@ -433,9 +440,10 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
+          check-latest: true
           registry-url: https://registry.npmjs.org
       - run: pnpm install --frozen-lockfile
-      # pack-sdk's build script builds the verifier wasm (G92): it needs the toolchain and the CLI.
+      # pack-sdk's build script builds the verifier wasm: it needs the toolchain and the CLI.
       - run: rustup toolchain install
       - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:

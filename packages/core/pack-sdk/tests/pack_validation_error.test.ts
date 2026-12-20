@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Decisions G91 and G109 (G116 item 3): `PackValidationError` is public API; a caller sees its `name`
+// Decisions and: `PackValidationError` is public API; a caller sees its `name`
 // `PackValidationError` and a `message` that contains the refusal `code`.
 
 import { describe, expect, it } from "vite-plus/test";

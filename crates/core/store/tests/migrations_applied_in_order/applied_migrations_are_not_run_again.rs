@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Applied migrations are not run again" (store, Q11, G55 item 1): a `settings.db` at
+//! Scenario "Applied migrations are not run again" (store): a `settings.db` at
 //! `user_version` 2 whose `ran` table holds 1 and 2, set up by direct SQL over a file first opened
 //! with no migrations, reopened with three migrations: only the third runs and `user_version` is 3.
 

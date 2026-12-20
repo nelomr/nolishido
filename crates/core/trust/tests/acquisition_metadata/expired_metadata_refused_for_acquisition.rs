@@ -4,7 +4,7 @@
 
 //! Requirement "Expired metadata refused for acquisition": in each expired scenario only one
 //! artefact is expired, at `now == expires_at`, and every other one expires one second after `now`
-//! (design.md, G8); expiry is judged at the update start time, whatever the clock reads later (R8).
+//!; expiry is judged at the update start time, whatever the clock reads later.
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError,

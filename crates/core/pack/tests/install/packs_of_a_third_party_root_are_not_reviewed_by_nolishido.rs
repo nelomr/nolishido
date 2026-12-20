@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Packs of a third-party root are not reviewed by Nolishido" (trust-roots), its
-//! install scenario "Pack installed through a third-party root needs acceptance" (G49): the review
+//! install scenario "Pack installed through a third-party root needs acceptance": the review
 //! of trust's review policy is carried by the installed pack. The pure policy scenarios are in the
 //! trust tests (7.10).
 

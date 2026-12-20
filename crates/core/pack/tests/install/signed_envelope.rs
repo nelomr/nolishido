@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Signed envelopes (design.md "Formats"): the payload types of the trust metadata and of packs,
+//! Signed envelopes: the payload types of the trust metadata and of packs,
 //! envelopes carrying a payload text signed with both fake algorithms by a threshold of the keys
 //! of a key set, and the fake algorithms that verify them.
 

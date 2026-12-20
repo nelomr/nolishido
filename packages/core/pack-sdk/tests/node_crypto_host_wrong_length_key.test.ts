@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Decision G101 (G116 item 2): the `node:crypto` host answers `false`, not a throw, when
+// Decision: the `node:crypto` host answers `false`, not a throw, when
 // `createPublicKey` refuses a raw public key of the wrong length.
 
 import { generateKeyPairSync, sign } from "node:crypto";

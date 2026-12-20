@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Failing host digest is refused" (pack-authoring, G99, G105): a `sha256` that throws,
+//! Scenario "Failing host digest is refused" (pack-authoring): a `sha256` that throws,
 //! answers asynchronously (a promise reads as `Other`) or answers anything but a `Uint8Array` of
 //! exactly 32 bytes is `DigestUnavailable`; a `Uint8Array` of 32 bytes is the digest, byte for byte.
 

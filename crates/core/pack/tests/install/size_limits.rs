@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Size limits" (G37, G50): the pack total of 25 MiB measured on the envelope bytes
+//! Requirement "Size limits": the pack total of 25 MiB measured on the envelope bytes
 //! and the 5 MiB per asset measured on its decoded bytes, MiB = 2^20; exactly the limit is
 //! accepted, one byte more is refused. Each pack is signed by the sample publisher and listed in
-//! the valid chain with its size and hash, except the one whose scenario leaves it unlisted (G60 b):
+//! the valid chain with its size and hash, except the one whose scenario leaves it unlisted:
 //! the total is checked before the registry entry is looked up.
 
 use nolishido_pack::{Oversize, PackError};

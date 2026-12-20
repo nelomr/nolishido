@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A fake `SeenVersions` (CLAUDE.md section 6, "in-memory fakes for ports"; copied from the trust
-//! tests, G5) whose record cannot be read: scenario "Unavailable seen versions refuse the pack".
+//! tests) whose record cannot be read: scenario "Unavailable seen versions refuse the pack".
 
 use nolishido_trust::{SeenVersions, SeenVersionsUnavailable, Version, VersionedItem};
 

@@ -17,9 +17,10 @@
     "test": "vp test",
     "leaks": "node scripts/leaks.ts",
     "suppressions": "node scripts/lint-suppressions.ts",
+    "process-refs": "node scripts/process-references.ts",
     "core-boundary": "node scripts/core-boundary.ts",
     "mutate": "node scripts/mutate.ts",
-    "ready": "vp check && vp run leaks && vp run suppressions && vp run core-boundary && vp test"
+    "ready": "vp check && vp run leaks && vp run suppressions && vp run process-refs && vp run core-boundary && vp test"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",
@@ -38,7 +39,7 @@
     }
   },
   "engines": {
-    "node": ">=26"
+    "node": ">=26.15.1"
   },
   "packageManager": "pnpm@12.29.0"
 }

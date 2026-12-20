@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Required modules must be built in" (G48): every module the pack's Required modules
+//! Requirement "Required modules must be built in": every module the pack's Required modules
 //! section names must be, by exact id, one of the built-in modules the caller passes to install.
 
 use nolishido_pack::PackError;

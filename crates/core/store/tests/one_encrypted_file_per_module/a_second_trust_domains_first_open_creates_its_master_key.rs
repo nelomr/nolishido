@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "A second trust domain's first open creates its master key" (store, G45): with
+//! Scenario "A second trust domain's first open creates its master key" (store): with
 //! `app/settings.db` created through a vault whose keychain has no item for the trust domain
 //! `other`, opening the module `settings` in `other` with that vault succeeds, leaves a keychain item
-//! for `other` (account `master-key.other`, vault spec Q4) and the file `other/settings.db` beside
+//! for `other` (account `master-key.other`, vault spec) and the file `other/settings.db` beside
 //! `app/settings.db`: the `app` domain's file does not count as a file of `other`.
 
 use std::sync::Arc;

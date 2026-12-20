@@ -4,12 +4,11 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Writes the recorded Wycheproof mixed-order outcomes
-// `crates/core/trust/tests/golden/wycheproof_acceptable.json` once (design.md "Formats" Wycheproof
-// mixed-order outcomes, decision G95): the Ed25519 vectors of `third_party/wycheproof/ed25519_test.json`
+// `crates/core/trust/tests/golden/wycheproof_acceptable.json` once (mixed-order outcomes): the Ed25519 vectors of `third_party/wycheproof/ed25519_test.json`
 // with result `acceptable` and the flag `MixedOrderPublicKey` (exactly 21), each measured through the
 // wasm `verifySignature` export of `@nolishido/pack-sdk` with the Node host. The outcomes are recorded
 // as measured, not interpreted. Fails when the vectors are not the expected 21, or when an `acceptable`
-// vector carries neither `SmallOrderPublicKey` nor `MixedOrderPublicKey` (fail closed, G103.13).
+// vector carries neither `SmallOrderPublicKey` nor `MixedOrderPublicKey` (fail closed.13).
 // Refuses to overwrite an existing file. Not run by CI or tests.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -24,7 +23,7 @@ const OUTPUT = new URL(
   import.meta.url,
 );
 
-/** The number of Ed25519 `acceptable` vectors with a mixed-order public key (design.md, G95). */
+/** The number of Ed25519 `acceptable` vectors with a mixed-order public key. */
 const EXPECTED_MIXED_ORDER_VECTORS = 21;
 
 /** One Wycheproof Ed25519 vector with the public key of its group. */
@@ -37,7 +36,7 @@ interface Vector {
   readonly publicKey: string;
 }
 
-/** One recorded outcome (design.md "Formats" Wycheproof mixed-order outcomes). */
+/** One recorded outcome. */
 interface RecordedOutcome {
   readonly id: string;
   readonly tc_id: number;

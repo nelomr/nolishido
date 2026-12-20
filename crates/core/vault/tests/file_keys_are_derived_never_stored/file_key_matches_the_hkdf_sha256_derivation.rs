@@ -2,12 +2,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "File key matches the HKDF-SHA256 derivation" (vault, Q7): with a known master key
-//! seeded in the keychain item of the trust domain `app` (G30 H1), the vault's file key of the file
+//! Scenario "File key matches the HKDF-SHA256 derivation" (vault): with a known master key
+//! seeded in the keychain item of the trust domain `app`, the vault's file key of the file
 //! id `settings` equals HKDF-SHA256 (RFC 5869) of that master key with an empty salt and the info
 //! `nolishido-store-file-key/v1/app/settings`, 32 bytes. The expected key is computed here from
 //! HMAC-SHA256 written out, independently of the vault's HKDF adapter and of `aws-lc-rs` `hkdf`.
-//! The key is compared through the public `FileKey::expose_hex` (G38).
+//! The key is compared through the public `FileKey::expose_hex`.
 
 use std::fmt::Write as _;
 use std::sync::Arc;

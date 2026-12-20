@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party root switch compiled out" (G9): the runtime half of the feature-off
+//! Requirement "Third-party root switch compiled out": the runtime half of the feature-off
 //! proof; the `compile_fail` doctest on `TrustRoots` shows the build offers no way to add a root.
 
 // The scenario is a build without the third-party root switch.

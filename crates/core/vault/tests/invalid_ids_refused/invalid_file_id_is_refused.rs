@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Invalid file id is refused" (vault, G17): `1settings`, `settings.db` and a 33-character
+//! Scenario "Invalid file id is refused" (vault): `1settings`, `settings.db` and a 33-character
 //! name of lowercase letters are refused with the invalid-id error. A 32-character name of lowercase
 //! letters, the longest the pattern `^[a-z][a-z0-9-]{0,31}$` allows, is accepted, so the refusals come
 //! from the pattern and the 33-character refusal from its length bound.

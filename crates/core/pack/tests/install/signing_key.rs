@@ -3,8 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Signing keys of root metadata roles and of publishers: each has fake Ed25519 and ML-DSA-65
-//! public keys filled with its seed and declares the key id computed from them (design.md "Key
-//! id"), is listed in a role of the root metadata or in a publisher of the publishers list, and
+//! public keys filled with its seed and declares the key id computed from them, is listed in a role of the root metadata or in a publisher of the publishers list, and
 //! signs envelopes with the fake algorithms.
 
 use base64::Engine as _;

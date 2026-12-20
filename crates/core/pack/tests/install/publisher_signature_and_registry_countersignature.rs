@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Publisher signature and registry countersignature" (G40, G41, G49, G50, G59): the
+//! Requirement "Publisher signature and registry countersignature": the
 //! install accepts a pack only when the registry index pinned the publishers list given with it,
 //! the index entry of the requested pack id matches the envelope's size and SHA-256 and the
 //! manifest's id and version, and the envelope is signed by a threshold of the keys of the

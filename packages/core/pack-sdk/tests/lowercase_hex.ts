@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/** Byte strings of the golden vector files: lowercase hex of whole bytes (design.md "Golden vector files"). */
+/** Byte strings of the golden vector files: lowercase hex of whole bytes. */
 
 const LOWERCASE_HEX_DIGITS = /^[0-9a-f]*$/;
 

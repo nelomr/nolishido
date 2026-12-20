@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Fake signature algorithm (design.md, G8): a signature is valid for algorithm A only when it
+//! Fake signature algorithm: a signature is valid for algorithm A only when it
 //! equals `wire_id(A) || public_key || message`, so it is bound to its algorithm, key and message.
 
 use nolishido_trust::{AlgorithmId, SignatureAlgorithm};

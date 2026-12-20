@@ -13,6 +13,12 @@ impl Version {
         Self(version)
     }
 
+    /// The version number.
+    #[must_use]
+    pub fn get(self) -> u64 {
+        self.0
+    }
+
     /// Whether this version is exactly `previous` plus one; nothing follows the largest version.
     pub(crate) fn follows(self, previous: Version) -> bool {
         previous.0.checked_add(1) == Some(self.0)

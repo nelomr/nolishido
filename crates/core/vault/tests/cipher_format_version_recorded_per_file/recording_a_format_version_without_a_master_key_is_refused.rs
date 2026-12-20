@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Recording a format version without a master key is refused" (vault, Q4, G32): with no
+//! Scenario "Recording a format version without a master key is refused" (vault): with no
 //! keychain item for the trust domain `app`, recording the cipher format version 4 for the file id
 //! `settings` is refused with the missing-master-key error, and the keychain is never written and
 //! still holds no item.

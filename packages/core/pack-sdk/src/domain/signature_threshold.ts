@@ -9,7 +9,7 @@ const MAX_THRESHOLD = 4_294_967_295;
  * Whether `threshold` is a signature threshold the wasm verifier can take unchanged: a safe integer
  * from 1 to 4294967295 (`u32`). Any other number would be coerced silently by wasm-bindgen (`>>> 0`:
  * -1 becomes 4294967295, 1.5 becomes 1, 4294967297 becomes 1), so the caller refuses it first
- * (design.md "Pack SDK and golden vectors" Validation API, G104, G111).
+ *.
  */
 export function isSignatureThreshold(threshold: number): boolean {
   return Number.isSafeInteger(threshold) && threshold >= 1 && threshold <= MAX_THRESHOLD;

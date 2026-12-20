@@ -63,7 +63,7 @@ impl Vault {
 
     /// The cipher format version recorded for the file `file` of `domain`, `None` when the trust
     /// domain's keychain item holds no record for it or the keychain holds no item for the trust
-    /// domain (G32). One keychain read, no item lock: a read racing a record sees the item before or
+    /// domain. One keychain read, no item lock: a read racing a record sees the item before or
     /// after it.
     pub(super) fn read_cipher_format(
         &self,
@@ -78,7 +78,7 @@ impl Vault {
 
     /// Records `version` as the cipher format version of the file `file` of `domain`, replacing any
     /// earlier record, by rewriting the trust domain's keychain item under the item lock. A trust
-    /// domain with no item is refused with `MissingMasterKey` and nothing is written (G32).
+    /// domain with no item is refused with `MissingMasterKey` and nothing is written.
     pub(super) fn write_cipher_format(
         &self,
         domain: &TrustDomainId,
@@ -95,7 +95,7 @@ impl Vault {
     }
 
     /// The master key of `domain`: read from its keychain item, or, when the keychain holds no item
-    /// for it, created and stored if no file of `domain` exists and refused if one does (Q5). The
+    /// for it, created and stored if no file of `domain` exists and refused if one does. The
     /// read-create-write runs under the item lock.
     fn master_key(
         &self,
@@ -149,7 +149,7 @@ impl Vault {
         Ok(())
     }
 
-    /// The item lock, which serialises each read-create-write of a keychain item (G31). A poisoned
+    /// The item lock, which serialises each read-create-write of a keychain item. A poisoned
     /// lock is recovered: it guards no data.
     fn lock_item(&self) -> MutexGuard<'_, ()> {
         self.item_lock

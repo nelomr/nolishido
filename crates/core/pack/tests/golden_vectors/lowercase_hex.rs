@@ -2,8 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Byte strings of the golden vector files: lowercase hex of whole bytes (design.md "Golden vector
-//! files").
+//! Byte strings of the golden vector files: lowercase hex of whole bytes.
 
 /// The bytes `hex` encodes, refused unless it is lowercase hex of whole bytes.
 pub fn bytes_from_hex(hex: &str) -> Result<Vec<u8>, String> {

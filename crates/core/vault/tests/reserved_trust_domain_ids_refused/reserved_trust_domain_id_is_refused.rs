@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Reserved trust domain id is refused" (vault, G45): a trust domain id names the store's
+//! Scenario "Reserved trust domain id is refused" (vault): a trust domain id names the store's
 //! subdirectory for that trust domain, so the Windows reserved device names `con`, `prn`, `aux`, `nul`,
 //! `com1` to `com9` and `lpt1` to `lpt9` are refused with the invalid-id error on every OS.
 

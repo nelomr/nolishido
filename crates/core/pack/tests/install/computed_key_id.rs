@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Key ids of the fixtures, built per design.md "Key id" independently of `KeyId::compute`: the
+//! Key ids of the fixtures, built independently of `KeyId::compute`: the
 //! label, then each raw public key prefixed with its byte length as a big-endian `u64`, Ed25519
 //! first, hashed with the real `AwsLcSha256`.
 

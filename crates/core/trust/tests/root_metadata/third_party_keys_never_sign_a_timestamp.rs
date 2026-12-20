@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party keys never sign a timestamp" (R33): a timestamp signed with both
+//! Requirement "Third-party keys never sign a timestamp": a timestamp signed with both
 //! algorithms by every key of an imported third-party root is refused for the `timestamp` role by
 //! the role scope policy of `TrustRoot::verify_for`.
 

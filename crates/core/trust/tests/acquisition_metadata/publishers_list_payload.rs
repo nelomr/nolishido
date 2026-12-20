@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Publishers list payloads (design.md "Formats", "Publishers list"): version 7 listing chosen
+//! Publishers list payloads: version 7 listing chosen
 //! publishers, each with seeded signing keys, a threshold and allowed API hosts; their
 //! verification against a trusted root with both fake algorithms; and their acquisition through
-//! the gate one second before the trusted root and the list expire (G8).
+//! the gate one second before the trusted root and the list expire.
 
 use std::num::NonZeroU32;
 
@@ -116,7 +116,7 @@ pub fn verify_list(
 
 /// Verifies `envelope` as a publishers list against `root` and acquires it through the gate one
 /// second before the trusted root and the list expire (both at `LIST_EXPIRES_AT`), with no version
-/// seen and no embedded minimum (G8).
+/// seen and no embedded minimum.
 pub fn acquired_list(
     envelope: &str,
     root: &VerifiedRoot,

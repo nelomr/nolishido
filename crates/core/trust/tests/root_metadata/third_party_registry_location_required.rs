@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party registry over HTTPS only" (G7, G16): a third-party root must carry its
+//! Requirement "Third-party registry over HTTPS only": a third-party root must carry its
 //! registry location; imported without one it is refused, and the refused import adds nothing.
 
 // The scenario is a build with the third-party root switch.

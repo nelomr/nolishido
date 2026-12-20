@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Trust domain without a master key has no format version" (vault, Q4, G32): with no
+//! Scenario "Trust domain without a master key has no format version" (vault): with no
 //! keychain item for the trust domain `app`, reading the cipher format version of the file id
 //! `settings` of that trust domain returns none.
 

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Packs of a third-party root are not reviewed by Nolishido" (G11), the scenarios of a
+//! Requirement "Packs of a third-party root are not reviewed by Nolishido", the scenarios of a
 //! pack trusted through a third-party root. Version 1 calls `api.example.org` and requires `charts`;
 //! the user's accepted record holds exactly those.
 

@@ -3,8 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Root import with out-of-band fingerprint", the "scoped to `publishers` and
-//! `registry`" half of "Matching fingerprint adds the root" (G8; the listing half is asserted by
-//! tasks.md 7.7): the imported third-party root verifies envelopes for its `publishers` and
+//! `registry`" half of "Matching fingerprint adds the root" (the listing half is asserted by
+//! another scenario): the imported third-party root verifies envelopes for its `publishers` and
 //! `registry` roles with their reserved payload types, and is out of scope for `release` and
 //! `licence` through `TrustRoot::verify_for`.
 

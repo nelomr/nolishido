@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Registry index payloads (design.md "Formats", "Registry index"): version 12 pinning a chosen
+//! Registry index payloads: version 12 pinning a chosen
 //! publishers list version and hash and listing chosen packs; the publishers list version 7 they
-//! pin, as a fixed payload text with a known-answer SHA-256, acquired through the gate (R12); and
+//! pin, as a fixed payload text with a known-answer SHA-256, acquired through the gate; and
 //! their verification against a trusted root and that acquired list, with both fake algorithms and
 //! the real `AwsLcSha256` or a chosen `Digest`.
 
@@ -98,7 +98,7 @@ pub fn registry_index_payload(
 }
 
 /// The pinned publishers list, signed by a threshold of the `publishers` keys of `roles`,
-/// verified against `root` and acquired through the gate (G8).
+/// verified against `root` and acquired through the gate.
 pub fn pinned_publishers_list(
     roles: &RootRoles,
     root: &VerifiedRoot,

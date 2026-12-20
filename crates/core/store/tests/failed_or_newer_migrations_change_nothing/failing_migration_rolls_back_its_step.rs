@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Failing migration rolls back its step" (store, Q11, G55 item 1): a `settings.db` at
+//! Scenario "Failing migration rolls back its step" (store): a `settings.db` at
 //! `user_version` 1, set up by direct SQL over a file first opened with no migrations, and a module
 //! whose second migration writes a `leftover` table and then fails. Opening fails with the
 //! migration error naming position 2; reopening with one trivial migration (no step pending) reads

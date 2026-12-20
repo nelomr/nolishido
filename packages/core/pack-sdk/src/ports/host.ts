@@ -3,8 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 /**
- * The host contract of the wasm verifier (design.md "Spike result and fallback (option B)" Host
- * contract, G89): one object the caller passes into each call, answering each check synchronously.
+ * The host contract of the wasm verifier: one object the caller passes into each call, answering each check synchronously.
  * Only a primitive boolean `true` is a valid signature and only a `Uint8Array` of exactly 32 bytes is a
  * digest; a host that throws or answers anything else fails closed.
  */

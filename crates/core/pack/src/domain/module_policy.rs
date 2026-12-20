@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Required modules (G48): every module a pack requires is built in, by exact id.
+//! Required modules: every module a pack requires is built in, by exact id.
 
 use std::collections::BTreeSet;
 

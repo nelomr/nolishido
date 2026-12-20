@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The valid chain (G51): the list of trust roots holding only the Nolishido root, the publishers
+//! The valid chain: the list of trust roots holding only the Nolishido root, the publishers
 //! list listing the sample publisher and the registry index listing a given envelope under the
 //! sample pack id and version with its size and hash, all acquired; and the install of that
 //! envelope against them, so a scenario changes only what it breaks and later pipeline stages never

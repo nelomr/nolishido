@@ -4,7 +4,7 @@
 
 // Minimal reader of the `[package] versioned_files` array of knope.toml (Node has no TOML parser).
 // It accepts only plain string paths and `{ path = "Cargo.lock", dependency = "<name>" }` entries,
-// exactly one `versioned_files` line and only under the `[package]` table (G86), and throws on
+// exactly one `versioned_files` line and only under the `[package]` table, and throws on
 // anything else, so a test built on it fails loudly instead of passing silently.
 
 export type KnopeVersionedFiles = {

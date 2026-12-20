@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Fake signature algorithm (design.md, G8): a signature is valid for algorithm A only when it
+//! Fake signature algorithm: a signature is valid for algorithm A only when it
 //! equals `SHA-256(wire_id(A) || public_key || message)`, so it is bound to its algorithm, key and
 //! message. Its fixed length, like a real Ed25519 or ML-DSA-65 signature, keeps an envelope's size
-//! close to its payload's, which the size limit scenarios need (task 8.3). This departs from the
-//! byte copy of trust's fake (G5, G52), whose signature repeats the whole message.
+//! close to its payload's, which the size limit scenarios need. This departs from the
+//! byte copy of trust's fake, whose signature repeats the whole message.
 
 use nolishido_trust::{AlgorithmId, AwsLcSha256, Digest as _, SignatureAlgorithm};
 

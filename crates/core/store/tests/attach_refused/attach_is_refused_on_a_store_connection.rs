@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "ATTACH is refused on a store connection" (store, G47, G52): with the module `settings`
+//! Scenario "ATTACH is refused on a store connection" (store): with the module `settings`
 //! opened in the trust domain `app`, the returned connection running `ATTACH` of a new file in the
 //! app data directory with `KEY ''` (which would write an unencrypted file) fails, and no file is
 //! created. Both forms are run: the file name as a bound parameter (`app/other.db`) and as a string

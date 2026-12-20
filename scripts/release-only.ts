@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Thin adapter of the release-only check (task 5.6): gathers git and GitHub inputs, then lets
+// Thin adapter of the release-only check: gathers git and GitHub inputs, then lets
 // `./release-only/decision.ts` decide. Prints `release_only=true|false` on stdout and the reason as a
 // `::notice::` on stderr; any error means `false`, so verification runs in full.
 import { execFileSync } from "node:child_process";

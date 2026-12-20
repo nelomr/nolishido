@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "File from a newer schema is refused" (store, Q11, G55 item 1): a `settings.db` at
+//! Scenario "File from a newer schema is refused" (store): a `settings.db` at
 //! `user_version` 4, set up by direct SQL over a file first opened with no migrations, opened with
 //! three migrations is refused with the newer-schema error; reopening with four trivial migrations
 //! (no step pending) reads `user_version` 4.

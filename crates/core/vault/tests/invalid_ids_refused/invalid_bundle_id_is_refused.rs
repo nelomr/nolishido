@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Invalid bundle id is refused" (vault, G17): `nolishido`, `Com.nolishido.shell` and
+//! Scenario "Invalid bundle id is refused" (vault): `nolishido`, `Com.nolishido.shell` and
 //! `com..nolishido` are refused with the invalid-id error. `com.nolishido.shell` is accepted and keeps
 //! its text, the keychain service name, so the refusals come from the pattern and not from a
 //! constructor that refuses everything.

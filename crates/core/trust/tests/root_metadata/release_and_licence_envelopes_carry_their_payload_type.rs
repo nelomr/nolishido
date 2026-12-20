@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Release and licence envelopes carry their payload type" (G14, R33): envelopes
+//! Requirement "Release and licence envelopes carry their payload type": envelopes
 //! verified for the `release`, `licence` and `timestamp` roles of the primary root through
-//! `TrustRoot::verify_for`, with the reserved payload types of design.md "Distinct payload types";
+//! `TrustRoot::verify_for`, with the reserved payload types of the distinct payload types;
 //! the payloads stay opaque.
 
 use nolishido_trust::{Role, TrustError, TrustRoots, VerifiedEnvelope};

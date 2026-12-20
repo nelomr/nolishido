@@ -3,8 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Anti-rollback of metadata": a version "has been seen" when it is recorded through
-//! the `SeenVersions` port under the trusted root (G20); no embedded minimum; every artefact that
-//! must pass expiry expires one second after `now` (design.md, G8).
+//! the `SeenVersions` port under the trusted root; no embedded minimum; every artefact that
+//! must pass expiry expires one second after `now`.
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, SeenVersions,

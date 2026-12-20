@@ -3,11 +3,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Writes the golden signed packs `crates/core/pack/tests/golden/signed_packs.json` once (design.md
-// "Formats" Golden vector files, decisions G71 and G72): the bytes of `sample_pack.json` signed by
+// Writes the golden signed packs `crates/core/pack/tests/golden/signed_packs.json` once (golden vector files): the bytes of `sample_pack.json` signed by
 // `@nolishido/pack-sdk` with one Ed25519 and one ML-DSA-65 key pair generated in memory, and the same
 // envelope with its first payload byte changed. With `--refusals` it writes only the golden refusal
-// vectors `crates/core/pack/tests/golden/refusals.json` instead (decisions G97, G98 and G107): nine
+// vectors `crates/core/pack/tests/golden/refusals.json` instead (decisions and): nine
 // packs, each signed with its own key pairs generated in memory, each refused with the code its case
 // records. Only public keys, key ids, envelopes and expected outcomes are written; the private keys
 // are never printed or written and are discarded when the signing function returns. Refuses to
@@ -45,7 +44,7 @@ interface SignedCase {
   readonly envelope: Record<string, unknown>;
 }
 
-/** One case of the golden refusal vectors (design.md "Formats" Golden refusal vectors). */
+/** One case of the golden refusal vectors. */
 interface RefusalCase {
   readonly id: string;
   readonly keys: readonly { readonly ed25519_hex: string; readonly ml_dsa_65_hex: string }[];
@@ -102,7 +101,7 @@ function signWithFreshKey(payload: Uint8Array, signWith: SignWith = signedAsPack
   return { key, envelope };
 }
 
-/** `payload` with its first byte XOR 0x01, as standard padded base64 (decision G82 item 4). */
+/** `payload` with its first byte XOR 0x01, as standard padded base64. */
 function firstByteAltered(payload: Uint8Array): string {
   const altered = payload.slice();
   altered[0] = (altered[0] ?? 0) ^ 0x01;
@@ -216,7 +215,7 @@ function manifestRefusals(manifest: Record<string, unknown>): RefusalCase[] {
   ];
 }
 
-/** The golden refusal vectors: the nine cases of design.md "Formats" Golden refusal vectors. */
+/** The golden refusal vectors: the nine refusal cases. */
 function refusalsGolden(payload: Uint8Array): { cases: readonly RefusalCase[] } {
   const manifest: unknown = JSON.parse(new TextDecoder().decode(payload));
   if (!isPlainObject(manifest)) {

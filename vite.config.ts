@@ -54,6 +54,7 @@ const TEST_FILES = ["**/tests/**", "**/*.test.ts", "**/*.spec.ts"];
 export default defineConfig({
   staged: {
     "*": "vp check --fix",
+    "*.{rs,ts,mts,cts,tsx,js,mjs,cjs,vue,toml,yml,yaml,json}": "node scripts/process-references.ts",
   },
   fmt: {
     sortImports: {},

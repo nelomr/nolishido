@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Failing host is refused" (pack-authoring, G99, G105): a signature function that throws,
+//! Scenario "Failing host is refused" (pack-authoring): a signature function that throws,
 //! answers asynchronously (a promise reads as `Other`) or answers a value that is not a primitive
 //! boolean counts as an invalid signature; only `Boolean(true)` is valid.
 

@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The committed Wycheproof mixed-order outcomes `tests/golden/wycheproof_acceptable.json`
-//! (design.md "Formats" Wycheproof mixed-order outcomes, G95), read with the strictness of the
+//!, read with the strictness of the
 //! other golden runners: non-empty `cases`, unknown members refused, unique ids.
 
 use std::collections::BTreeMap;

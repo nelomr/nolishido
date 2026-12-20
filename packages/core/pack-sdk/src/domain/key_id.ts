@@ -15,7 +15,7 @@ const LENGTH_PREFIX_BYTES = 8;
  * crate's `KeyId::compute`: the lowercase hex of the full 32-byte SHA-256 (through `digest`) of
  * `label || u64be(len(ed25519)) || ed25519 || u64be(len(ml_dsa_65)) || ml_dsa_65`, where `label` is
  * the ASCII `nolishido-key-id-v1` and `u64be` is the byte length as an unsigned 64-bit big-endian
- * integer; Ed25519 first, then ML-DSA-65 (frozen format, design.md "Formats" Key id).
+ * integer; Ed25519 first, then ML-DSA-65 (frozen format).
  */
 export function keyId(
   ed25519PublicKey: Uint8Array,

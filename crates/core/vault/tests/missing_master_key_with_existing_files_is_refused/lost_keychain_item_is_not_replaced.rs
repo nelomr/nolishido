@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Lost keychain item is not replaced" (vault, Q5): with no keychain item for the trust
+//! Scenario "Lost keychain item is not replaced" (vault): with no keychain item for the trust
 //! domain `app` and a caller stating that a store file of that trust domain exists, a file key
 //! request is refused with the missing-master-key error and the keychain still holds no item.
 

@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The generic native runner: any test vector through the verifier's signature check
-//! (`verify_signature`, G94) with the `aws-lc-rs` adapters. Adding vectors never edits it.
+//! (`verify_signature`) with the `aws-lc-rs` adapters. Adding vectors never edits it.
 
 use nolishido_trust::{AwsLcEd25519, AwsLcMlDsa65, SignatureAlgorithm, verify_signature};
 

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Decision G106.3 (G119): the wasm verifier refuses a publisher key pair entry that is not an object,
+// The wasm verifier refuses a publisher key pair entry that is not an object,
 // lacks a member, or holds a member that is not a `Uint8Array`, with `Trust.Malformed.Shape`. The
 // `validatePack` facade's TS types stop such entries, so the test calls the wasm verifier adapter as
 // plain JS would.
@@ -102,7 +102,7 @@ function outcomeWithEntry(pack: SignedTestPack, malformedEntry: unknown): string
   return "accepted";
 }
 
-describe("Wasm verifier refuses a malformed publisher key pair (G106.3)", () => {
+describe("Wasm verifier refuses a malformed publisher key pair", () => {
   it("Malformed publisher key pair entry is refused with Trust.Malformed.Shape", () => {
     const pack = signedTestPack();
     const [golden] = pack.publisherKeys;

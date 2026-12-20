@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Pack anti-rollback (G44): the floor is the highest version seen of the full pack id, with no
+//! Pack anti-rollback: the floor is the highest version seen of the full pack id, with no
 //! embedded minimum.
 
 use nolishido_trust::{FullPackId, Version, VersionedItem};

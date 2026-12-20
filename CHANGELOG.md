@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 (2026-12-20)
+
+### Breaking Changes
+
+- remove the deprecated PACKAGE_NAME export
+
 ## 0.1.11 (2026-12-20)
 
 ### Features

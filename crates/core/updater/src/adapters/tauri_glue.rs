@@ -34,12 +34,19 @@ const CHAIN_FILE_NAME: &str = "root-chain.json";
 /// The time between two update checks.
 const CHECK_PERIOD: Duration = Duration::from_hours(24);
 
+/// Marks a build compiled with the end-to-end test cfg `nolishido_updater_e2e`; logged once at
+/// setup so the binary holds it, and a release check refuses any binary that does.
+#[cfg(nolishido_updater_e2e)]
+const E2E_TEST_BUILD_MARKER: &str = "nolishido-updater-e2e-test-build";
+
 /// The updater glue plugin, registered by the app with its `config` after the updater and dialog
 /// plugins; it exposes no command.
 #[must_use]
 pub fn init<R: Runtime>(config: UpdaterConfig) -> TauriPlugin<R> {
     Builder::new("nolishido-updater")
         .setup(move |app, _api| {
+            #[cfg(nolishido_updater_e2e)]
+            log::warn!("{E2E_TEST_BUILD_MARKER}");
             async_runtime::spawn(run_checks(app.clone(), config));
             Ok(())
         })

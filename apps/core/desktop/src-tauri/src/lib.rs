@@ -6,11 +6,25 @@
 
 pub mod tray_icons;
 
+#[cfg(nolishido_updater_e2e)]
+mod updater_e2e;
+
 /// Runs the neutral shell app with its own Tauri context.
 ///
 /// # Errors
 ///
 /// Returns the Tauri error when the application fails to start.
+#[cfg(not(nolishido_updater_e2e))]
 pub fn run() -> Result<(), tauri::Error> {
     nolishido_shell::run_with(tauri::generate_context!(), tray_icons::SHELL_TRAY_ICONS)
+}
+
+/// Runs the neutral shell app with its own Tauri context and the end-to-end updater harness.
+///
+/// # Errors
+///
+/// Returns the Tauri error when the harness refuses to start or the application fails to start.
+#[cfg(nolishido_updater_e2e)]
+pub fn run() -> Result<(), tauri::Error> {
+    updater_e2e::run(tauri::generate_context!(), tray_icons::SHELL_TRAY_ICONS)
 }

@@ -8,8 +8,9 @@ use url::Url;
 mod tests;
 
 /// The location the app publishes its releases under: `https` only; `http` only to the literal
-/// loopback hosts `127.0.0.1` and `[::1]` under `cfg(test)`; no userinfo, query or fragment, and a
-/// path ending with `/`, so that every release path joins under it.
+/// loopback hosts `127.0.0.1` and `[::1]` under `cfg(test)` or the end-to-end test cfg
+/// `nolishido_updater_e2e`; no userinfo, query or fragment, and a path ending with `/`, so that
+/// every release path joins under it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ReleaseLocation {
     base: Url,
@@ -21,7 +22,7 @@ impl ReleaseLocation {
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let base = Url::parse(text).ok()?;
-        let accepted = scheme_is_allowed(&base)
+        let accepted = is_release_url_scheme(&base)
             && base.username().is_empty()
             && base.password().is_none()
             && base.query().is_none()
@@ -43,11 +44,19 @@ impl ReleaseLocation {
     }
 }
 
-/// `https` with a host, or `http` to a literal loopback host under `cfg(test)`.
-fn scheme_is_allowed(base: &Url) -> bool {
-    match base.scheme() {
-        "https" => base.has_host(),
-        "http" => cfg!(test) && matches!(base.host_str(), Some("127.0.0.1" | "[::1]")),
+/// Whether `url` has a scheme and host releases are fetched over: `https` with a host, or `http` to
+/// a literal loopback host under `cfg(test)` or the end-to-end test cfg `nolishido_updater_e2e`.
+/// The release location and every manifest target url follow it.
+pub(crate) fn is_release_url_scheme(url: &Url) -> bool {
+    match url.scheme() {
+        "https" => url.has_host(),
+        "http" => cfg!(any(test, nolishido_updater_e2e)) && is_literal_loopback(url),
         _ => false,
     }
+}
+
+/// Whether the host of `url` is the literal loopback address `127.0.0.1` or `[::1]`; `localhost`
+/// and the other `127/8` addresses are not.
+fn is_literal_loopback(url: &Url) -> bool {
+    matches!(url.host_str(), Some("127.0.0.1" | "[::1]"))
 }

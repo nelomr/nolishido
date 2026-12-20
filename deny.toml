@@ -17,7 +17,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-# Human decision Q2, 2026-12-20: sqlcipher-src bundles the SQLite amalgamation (public-domain
+# Human decision Q2, 2026-12-19: sqlcipher-src bundles the SQLite amalgamation (public-domain
 # "blessing" text) and declares WTFPL. Only this crate is exempt; the global allow list is unchanged.
 [[licenses.exceptions]]
 crate = "sqlcipher-src"

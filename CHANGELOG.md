@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (2026-12-20)
+
+### Breaking Changes
+
+- add the timestamp role as a sixth primary role never delegable by third-party roots
+
+### Features
+
+- add signEnvelope and the host-agnostic envelope subpath
+
 ## 0.2.0 (2026-12-20)
 
 ### Breaking Changes

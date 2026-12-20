@@ -41,9 +41,13 @@ release date. Nolishido ships on 4.x and migrates later, under control:
 ## Keys
 
 - One random 256-bit **master key** per trust domain (app; each sensitive vertical) in the OS keychain.
-  Each file's key is derived with HKDF-SHA256(master, file id) and passed raw
+  Each file's key is derived with HKDF-SHA256(master key, trust domain and file id) and passed raw
   (`PRAGMA key = "x'…'"`); no passphrase KDF. One keychain item instead of one per file keeps macOS
   keychain prompts to a minimum when the app identity changes on update.
+- File key derivation: HKDF-SHA256 (RFC 5869) with an empty salt, the trust domain's master key as input key
+  material, info `nolishido-store-file-key/v1/<trust domain id>/<file id>` (`v1` is the derivation version)
+  and a 32-byte output, via `aws-lc-rs`. Implemented in `crates/core/vault` (`src/adapters/hkdf_file_key.rs`,
+  `src/domain/file_key_info.rs`). File keys are never stored or logged.
 - Keychain service name: the bundle id for every item (`<bundle id>` for each app, and
   `com.nolishido.shell` for the neutral shell, so apps with distinct bundle ids never share entries).
 - Keychain item (one per trust domain): account `master-key.<trust domain id>`, service the bundle id.

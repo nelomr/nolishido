@@ -4,30 +4,23 @@
 
 ### Features
 
-- add master keys in the OS keychain and HKDF file key derivation
 - read and write keychain items through the OS keychain with local persistence on Windows
 - master keys in the OS keychain and HKDF file key derivation (#23)
-- record the cipher format version per file in the keychain item
 - record the cipher format version per file in the keychain item (#26)
-- open one encrypted SQLCipher file per module through the vault
 - open one encrypted SQLCipher file per module through the vault (#27)
-- run each module's migrations in order, one transaction per step
 - run each module's migrations in order, one transaction per step (#28)
-- log through the log facade without key material
 - log through the log facade without key material (#30)
 
 ## 0.1.10 (2026-12-19)
 
 ### Features
 
-- redact file keys and keychain secrets in Debug and Display
 - redact file keys and keychain secrets in Debug and Display (#20)
 
 ## 0.1.9 (2026-12-19)
 
 ### Features
 
-- scaffold the vault and store crates with the vault ports and types
 - scaffold the vault and store crates with the vault ports and types (#18)
 
 ### Fixes
@@ -38,21 +31,18 @@
 
 ### Features
 
-- validate signed packs with the wasm verifier
 - validate signed packs with the wasm verifier (#16)
 
 ## 0.1.7 (2026-12-19)
 
 ### Features
 
-- sign packs in the DSSE envelope with Ed25519 and ML-DSA-65
 - sign packs in the DSSE envelope with Ed25519 and ML-DSA-65 (#14)
 
 ## 0.1.6 (2026-12-19)
 
 ### Features
 
-- verify and install signed packs against the trust chain
 - verify and install signed packs against the trust chain (#12)
 
 ## 0.1.5 (2026-12-18)

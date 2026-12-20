@@ -63,4 +63,5 @@ examine_globs = [
   "crates/core/vault/src/adapters/vault.rs",
   "crates/core/vault/src/adapters/keychain_item_json.rs",
   "crates/core/vault/src/adapters/hkdf_file_key.rs",
+  "crates/core/vault/src/adapters/vault_key_provider.rs",
 ]

@@ -5,9 +5,7 @@
 //! The vault as the store's `KeyProvider`.
 
 use crate::adapters::Vault;
-use crate::domain::{
-    CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, TrustDomainId, VaultError,
-};
+use crate::domain::{CipherFormatVersion, FileId, FileKey, FilesExist, TrustDomainId, VaultError};
 use crate::ports::KeyProvider;
 
 impl KeyProvider for Vault {
@@ -20,22 +18,20 @@ impl KeyProvider for Vault {
         self.derive_file_key(domain, file, files_exist)
     }
 
-    /// Fails closed until the cipher format record lands.
     fn cipher_format(
         &self,
-        _domain: &TrustDomainId,
-        _file: &FileId,
+        domain: &TrustDomainId,
+        file: &FileId,
     ) -> Result<Option<CipherFormatVersion>, VaultError> {
-        Err(VaultError::KeychainUnavailable(KeychainError::Unavailable))
+        self.read_cipher_format(domain, file)
     }
 
-    /// Fails closed until the cipher format record lands.
     fn record_cipher_format(
         &self,
-        _domain: &TrustDomainId,
-        _file: &FileId,
-        _version: CipherFormatVersion,
+        domain: &TrustDomainId,
+        file: &FileId,
+        version: CipherFormatVersion,
     ) -> Result<(), VaultError> {
-        Err(VaultError::KeychainUnavailable(KeychainError::Unavailable))
+        self.write_cipher_format(domain, file, version)
     }
 }

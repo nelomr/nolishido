@@ -65,7 +65,8 @@ pub trait KeyProvider: Send + Sync {
         files_exist: FilesExist,
     ) -> Result<FileKey, VaultError>;
 
-    /// The cipher format version recorded for `file` of `domain`, `None` when none was recorded.
+    /// The cipher format version recorded for `file` of `domain`, `None` when none was recorded. A
+    /// trust domain with no keychain item gives `Ok(None)`.
     ///
     /// # Errors
     ///
@@ -80,7 +81,9 @@ pub trait KeyProvider: Send + Sync {
     ///
     /// # Errors
     ///
-    /// [`VaultError`] when the keychain fails or its item is corrupt.
+    /// [`VaultError`] when the keychain fails or its item is corrupt, and
+    /// [`VaultError::MissingMasterKey`] when the keychain holds no item for `domain`; nothing is
+    /// written then.
     fn record_cipher_format(
         &self,
         domain: &TrustDomainId,

@@ -57,8 +57,9 @@ release date. Nolishido ships on 4.x and migrates later, under control:
   error and creates nothing (a lost item is never silently replaced); with no item and no files, it creates
   the master key. Recording a cipher format version for a trust domain with no item is refused with the
   same error and creates nothing; reading one returns none.
-- Known limits: (a) when the item buffer `Vec` grows past its reserved capacity while the item is written,
-  the reallocation leaves a copy that is not zeroized; (b) a `master_key` value with JSON escapes is
+- Known limits: (a) the item writer first measures the document's exact length, then writes it into a zeroized
+  buffer allocated once at that length that cannot grow, so it leaves no copy of a shorter text; a write that
+  does not fill the buffer exactly, or a buffer that cannot be reserved, is refused, never reallocated; (b) a `master_key` value with JSON escapes is
   refused, but serde_json first copies it into its own non-zeroized scratch buffer (the vault's writer
   never emits escapes); a corrupt item whose string value lands on a mistyped member (an escaped
   `master_key` included) is copied by serde into the `serde_json::Error` message or serde_json's scratch

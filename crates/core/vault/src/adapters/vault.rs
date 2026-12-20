@@ -7,13 +7,14 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use log::{debug, trace};
 use zeroize::Zeroizing;
 
 use crate::adapters::hkdf_file_key::hkdf_file_key;
 use crate::adapters::keychain_item_json::{KeychainItem, read_keychain_item, write_keychain_item};
 use crate::domain::{
-    BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, MasterKey, TrustDomainId,
-    VaultError, file_key_info,
+    BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, MasterKey,
+    TrustDomainId, VaultError, file_key_info,
 };
 use crate::ports::{KeychainStore, RandomBytes};
 
@@ -51,7 +52,13 @@ impl Vault {
         files_exist: FilesExist,
     ) -> Result<FileKey, VaultError> {
         let master_key = self.master_key(domain, files_exist)?;
-        hkdf_file_key(&master_key, &file_key_info(domain, file))
+        let file_key = hkdf_file_key(&master_key, &file_key_info(domain, file))?;
+        trace!(
+            "file key derived: trust domain {}, file {}",
+            domain.as_str(),
+            file.as_str()
+        );
+        Ok(file_key)
     }
 
     /// The cipher format version recorded for the file `file` of `domain`, `None` when the trust
@@ -100,14 +107,18 @@ impl Vault {
         match self.read_item(&account)? {
             Some(item) => Ok(item.master_key),
             None => match files_exist {
-                FilesExist::No => self.create_master_key(&account),
+                FilesExist::No => self.create_master_key(domain, &account),
                 FilesExist::Yes => Err(VaultError::MissingMasterKey),
             },
         }
     }
 
     /// A new random master key, stored with an empty file list in the keychain item of `account`.
-    fn create_master_key(&self, account: &str) -> Result<MasterKey, VaultError> {
+    fn create_master_key(
+        &self,
+        domain: &TrustDomainId,
+        account: &str,
+    ) -> Result<MasterKey, VaultError> {
         let mut generated = Zeroizing::new([0_u8; 32]);
         self.random.fill(&mut generated)?;
         let item = KeychainItem {
@@ -115,6 +126,7 @@ impl Vault {
             files: BTreeMap::new(),
         };
         self.write_item(account, &item)?;
+        debug!("master key created: trust domain {}", domain.as_str());
         Ok(item.master_key)
     }
 
@@ -122,7 +134,8 @@ impl Vault {
     /// that rewrite the item hold the item lock around it.
     fn read_item(&self, account: &str) -> Result<Option<KeychainItem>, VaultError> {
         self.keychain
-            .read(self.bundle_id.as_str(), account)?
+            .read(self.bundle_id.as_str(), account)
+            .map_err(log_refused)?
             .map(|document| read_keychain_item(&document))
             .transpose()
     }
@@ -131,7 +144,8 @@ impl Vault {
     fn write_item(&self, account: &str, item: &KeychainItem) -> Result<(), VaultError> {
         let document = write_keychain_item(item)?;
         self.keychain
-            .write(self.bundle_id.as_str(), account, &document)?;
+            .write(self.bundle_id.as_str(), account, &document)
+            .map_err(log_refused)?;
         Ok(())
     }
 
@@ -147,4 +161,10 @@ impl Vault {
 /// The keychain account of the master key of `domain`.
 fn master_key_account(domain: &TrustDomainId) -> String {
     format!("master-key.{}", domain.as_str())
+}
+
+/// Logs why the keychain refused a request, by its `Display` alone, and hands the error on.
+fn log_refused(error: KeychainError) -> KeychainError {
+    debug!("keychain refused: {error}");
+    error
 }

@@ -6,7 +6,8 @@
 
 use std::path::Path;
 
-use nolishido_vault::TrustDomainId;
+use log::debug;
+use nolishido_vault::{FileId, TrustDomainId};
 
 use crate::StoreError;
 use crate::adapters::StoreConnection;
@@ -45,16 +46,30 @@ impl Store {
         domain: &TrustDomainId,
     ) -> Result<StoreConnection, StoreError> {
         let file = module.into_file_id();
+        Self::open_stages(dir, &file, migrations, key_provider, domain).inspect_err(|error| {
+            debug!("open refused: module {}: {error}", file.as_str());
+        })
+    }
+
+    /// The open stages in order, for the module file `file`.
+    fn open_stages(
+        dir: &Path,
+        file: &FileId,
+        migrations: &'static [Migration],
+        key_provider: &dyn KeyProvider,
+        domain: &TrustDomainId,
+    ) -> Result<StoreConnection, StoreError> {
         let domain_dir = trust_domain_directory(dir, domain);
         let existing = files_exist(&domain_dir)?;
-        let file_key = key_provider.file_key(domain, &file, existing)?;
-        let format_record = check_cipher_format(key_provider, domain, &file)?;
+        let file_key = key_provider.file_key(domain, file, existing)?;
+        let format_record = check_cipher_format(key_provider, domain, file)?;
         create_trust_domain_directory(&domain_dir)?;
-        let mut connection = open_module_file(&domain_dir, &file)?;
+        let mut connection = open_module_file(&domain_dir, file)?;
+        debug!("module file opened: module {}", file.as_str());
         apply_key(&connection, &file_key)?;
         verify_key(&connection)?;
         use_wal_with_synchronous_full(&connection)?;
-        record_missing_cipher_format(key_provider, domain, &file, format_record)?;
+        record_missing_cipher_format(key_provider, domain, file, format_record)?;
         apply_migrations(&mut connection, migrations)?;
         refuse_attach(&mut connection)?;
         Ok(StoreConnection::new(connection))

@@ -112,9 +112,6 @@ verifier itself failed. The call fails closed but gives no typed refusal: treat 
 | `Host`                | `{ verifyEd25519(publicKey, message, signature): boolean; verifyMlDsa65(publicKey, message, signature): boolean; sha256(data): Uint8Array }` | The synchronous cryptography the verifier calls back into. Only `true` is a valid signature and only a 32-byte `Uint8Array` is a digest; a host that throws or answers anything else fails closed.                                           |
 | `PublisherKeyPair`    | `{ ed25519: Uint8Array; mlDsa65: Uint8Array }`                                                                                               | The raw public keys of one publisher key (32-byte Ed25519, 1952-byte ML-DSA-65).                                                                                                                                                             |
 
-`PACKAGE_NAME` is still exported but deprecated; it is not part of the authoring API and stays until
-0.2.
-
 ## Stability
 
 See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the

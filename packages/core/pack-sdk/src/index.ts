@@ -23,14 +23,6 @@ export { PackValidationError } from "./domain/pack_validation_error.ts";
 export type { PublisherKeyPair } from "./domain/publisher_key_pair.ts";
 export type { Host } from "./ports/host.ts";
 
-/**
- * The package name.
- *
- * @deprecated Not part of the authoring API; it stays only until the next minor (0.2), as
- * `docs/semver.md` allows no breaking change in a patch release.
- */
-export const PACKAGE_NAME = "@nolishido/pack-sdk";
-
 /** The payload type of a signed pack envelope (the Rust pack crate's `pack_payload_type.rs`). */
 const PACK_PAYLOAD_TYPE = "application/vnd.nolishido.pack+json";
 

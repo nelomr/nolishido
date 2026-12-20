@@ -3,8 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Verification against a list of trust roots" (trust-roots), the pack half of
-//! "Verifier given only the Nolishido root refuses packs of another root" (G45, R17; the
-//! publishers list half is in the trust tests, 7.4): a pack signed and listed under metadata
+//! "Verifier given only the Nolishido root refuses packs of another root" (the
+//! publishers list half is in the trust tests): a pack signed and listed under metadata
 //! acquired against another trust root is refused when the list of trust roots holds only the
 //! Nolishido root.
 

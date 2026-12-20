@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Two trust domains get two master keys" (vault, Q4): with no item for the trust domains
+//! Scenario "Two trust domains get two master keys" (vault): with no item for the trust domains
 //! `app` and `other`, a file key request in each leaves two keychain items, one per trust domain
 //! under the accounts `master-key.app` and `master-key.other`, whose master keys differ. The items
-//! are parsed here, independently of the vault's writer (G30 S6).
+//! are parsed here, independently of the vault's writer.
 
 use std::sync::Arc;
 

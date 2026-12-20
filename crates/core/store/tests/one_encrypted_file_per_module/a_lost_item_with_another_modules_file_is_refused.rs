@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "A lost item with another module's file is refused" (store, G45, G49 item 1): with
+//! Scenario "A lost item with another module's file is refused" (store): with
 //! `app/settings.db` created through the store and the keychain item of the trust domain `app` then
 //! lost (a second vault, same bundle id, over a keychain with no item), opening the new module
 //! `monitors` in `app` is refused with the vault's missing-master-key error and `app/` still holds

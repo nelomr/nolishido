@@ -6,6 +6,7 @@ members = [
   "crates/core/pack",
   "crates/core/vault",
   "crates/core/store",
+  "crates/core/updater",
   "crates/core/shell/tests/fixtures/extension-plugin",
   "crates/core/shell/tests/fixtures/extension-app",
   "apps/core/desktop/src-tauri",

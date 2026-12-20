@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Unrecorded file has no format version" (vault, Q4): in the trust domain `app`, whose
+//! Scenario "Unrecorded file has no format version" (vault): in the trust domain `app`, whose
 //! master key is created by a first file key request and which holds a record only for the file id
 //! `settings` (version 4), reading the cipher format version of the file id `monitors` returns none.
 

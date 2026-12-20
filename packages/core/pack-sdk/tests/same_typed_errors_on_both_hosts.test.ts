@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Requirement "Same typed errors on both hosts" (pack-authoring, condition 4, G90, G97, G107): the
+// Requirement "Same typed errors on both hosts" (pack-authoring, condition 4): the
 // TypeScript half of the refusals the native Rust verifier also gives. The golden refusal vectors of
 // `crates/core/pack/tests/golden/refusals.json` are read with the same strictness as the Rust runner
 // (`crates/core/pack/tests/golden_vectors/refusal_vectors.rs`). The oversized refusals are not vectors
@@ -25,7 +25,7 @@ const REFUSAL_CASE_MEMBERS = ["id", "keys", "threshold", "envelope", "expected_e
 
 const KEY_PAIR_MEMBERS = ["ed25519_hex", "ml_dsa_65_hex"] as const;
 
-/** The cases design.md "Formats" Golden refusal vectors names, `threshold-zero` included (G107). */
+/** The refusal cases of the golden vectors, `threshold-zero` included. */
 const REFUSAL_CASE_IDS = [
   "envelope-unknown-member",
   "envelope-payload-not-base64",

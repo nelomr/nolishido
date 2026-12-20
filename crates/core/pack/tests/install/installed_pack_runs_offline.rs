@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Installed pack runs offline" (G41, G51, G58 4, G59): expiry applies to acquisition
+//! Requirement "Installed pack runs offline": expiry applies to acquisition
 //! only, so a pack installed with metadata acquired while it was current keeps loading through
 //! `verify_pack`, which takes no clock and no network port, after that metadata has expired.
 

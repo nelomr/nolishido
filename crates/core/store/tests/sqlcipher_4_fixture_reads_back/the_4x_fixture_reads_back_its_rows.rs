@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "The 4.x fixture reads back its rows" (store, Q1, G46, G56): the committed `SQLCipher` 4.x
+//! Scenario "The 4.x fixture reads back its rows" (store): the committed `SQLCipher` 4.x
 //! fixture is copied to `<dir>/app/settings.db`, the in-memory keychain holds the item of its recorded
 //! test master key (base64 derived from the JSON's hex, one source of truth), and the store opens it
 //! with the real `Vault` and one migration (`CREATE TABLE entries`) that the runner skips at

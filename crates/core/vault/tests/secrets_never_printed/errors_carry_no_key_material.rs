@@ -2,12 +2,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Errors carry no key material" (vault, G26, G28, G30 S2): the keychain item of the
+//! Scenario "Errors carry no key material" (vault): the keychain item of the
 //! trust domain `app` is not a valid item document but holds a known test key, and the vault refuses
 //! it with the typed corrupt-item error. One row per kind of corrupt document. The error's `Display`
 //! and `Debug` must equal exactly those of `VaultError::CorruptKeychainItem`, which by itself
-//! excludes the test key in hex, base64 or raw form (G28). The area's own keychain fake lives here,
-//! so the area's `main.rs` gains one `mod` line (G30 S7).
+//! excludes the test key in hex, base64 or raw form. The area's own keychain fake lives here,
+//! so the area's `main.rs` gains one `mod` line.
 
 use std::sync::Arc;
 

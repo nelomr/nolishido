@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Decisions G108 and G110 (G116 item 1): the answer of the wasm `validatePack` export is an acceptance
+// Decisions and: the answer of the wasm `validatePack` export is an acceptance
 // only as `{ ok: true }`; `{ error: <non-empty string> }` refuses with that code, and any other answer
 // refuses with `Trust.Malformed.Shape` (fail closed). The real export cannot produce the other answers,
 // so they are tested on the answer mapping directly.

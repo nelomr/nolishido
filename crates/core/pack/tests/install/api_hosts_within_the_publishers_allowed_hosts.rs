@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "API hosts within the publisher's allowed hosts" (G47): every host the pack's API
+//! Requirement "API hosts within the publisher's allowed hosts": every host the pack's API
 //! section names must equal, as an exact string, one of its publisher's allowed API hosts.
 
 use nolishido_pack::PackError;

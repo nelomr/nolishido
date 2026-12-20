@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Review policy scenarios (G11), decided through the pure `review` function over plain values:
+//! Review policy scenarios, decided through the pure `review` function over plain values:
 //! the kind of the trust root, the user's accepted record and the pack version's API hosts and
 //! required modules. Covered: requirement "Packs of a third-party root are not reviewed by
 //! Nolishido": with the third-party root switch, a first install with no accepted record, a new

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Same typed errors on both hosts" (pack-authoring, condition 4, G90, G113): the
+//! Requirement "Same typed errors on both hosts" (pack-authoring, condition 4): the
 //! native half of the refusals `@nolishido/pack-sdk` also gives, for packs that cannot be golden
 //! vectors because they are built at test time (a committed one would be over 25 MiB). The golden
 //! refusal vectors run in the `golden_vectors` binary.

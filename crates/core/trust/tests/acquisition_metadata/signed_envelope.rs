@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Envelopes of trust metadata (design.md "Formats"): the payload types of root metadata, the
+//! Envelopes of trust metadata: the payload types of root metadata, the
 //! publishers list and the registry index; envelopes carrying a payload signed with both fake
 //! algorithms by a threshold of the keys of chosen key sets; and the fake algorithms that verify
 //! them.

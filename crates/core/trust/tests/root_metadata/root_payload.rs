@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Root metadata payloads (design.md "Root metadata") listing the six roles of a primary root,
+//! Root metadata payloads listing the six roles of a primary root,
 //! each a set of seeded signing keys with a threshold, at a chosen version; envelopes of them
 //! signed by a threshold of the `root` keys of one or more roots; and their verification, as
 //! initial root metadata or as a rotation of a trusted root, with both fake algorithms.

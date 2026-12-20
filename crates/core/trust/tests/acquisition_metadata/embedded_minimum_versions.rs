@@ -4,7 +4,7 @@
 
 //! Requirement "Embedded minimum versions": the build's minimums reach the gate through
 //! `MinimumVersions`; the trusted root, the publishers list and the registry index expire one
-//! second after `now` (design.md, G8).
+//! second after `now`.
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError, Version,

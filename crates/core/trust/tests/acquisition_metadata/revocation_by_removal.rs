@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Revocation by removal", its publishers-list lookup half in the verified and the
-//! acquired list (R7; the pack half is proven at install, tasks.md 8.4).
+//! acquired list (the pack half is proven at install).
 
 use nolishido_trust::TrustError;
 

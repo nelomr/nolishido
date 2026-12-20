@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Sample packs built to an exact size (requirement "Size limits", G37): one asset of a given
+//! Sample packs built to an exact size (requirement "Size limits"): one asset of a given
 //! decoded length, or an envelope filled by assets of at most 5 MiB and padded to a given byte
 //! length with JSON whitespace; and the decoded length of an asset read back from an envelope.
 

@@ -13,7 +13,7 @@ import type { Host } from "../ports/host.ts";
 
 /**
  * Validates `envelope` with the wasm verifier's `validatePack` export: returns on `{ ok: true }`,
- * throws `PackValidationError` on any other answer (G108, G110).
+ * throws `PackValidationError` on any other answer.
  */
 export function validatePackInWasm(
   envelope: Uint8Array,
@@ -27,7 +27,7 @@ export function validatePackInWasm(
   }
 }
 
-/** One signature check over the raw `message` through the wasm `verifySignature` export (G94). */
+/** One signature check over the raw `message` through the wasm `verifySignature` export. */
 export function verifySignature(
   alg: string,
   publicKey: Uint8Array,

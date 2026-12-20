@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Another trust root of the scenarios, of the shape a third-party root must have (G16): root
+//! Another trust root of the scenarios, of the shape a third-party root must have: root
 //! metadata version 1 delegating only the `root`, `publishers` and `registry` roles, each of one
 //! seeded key distinct from every Nolishido root and publisher key, threshold 1, with an HTTPS
 //! `registry_url`; signed by its `root` keys and verified on its own.

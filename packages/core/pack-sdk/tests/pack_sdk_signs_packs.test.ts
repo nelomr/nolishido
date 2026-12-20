@@ -25,7 +25,7 @@ const ENVELOPE_MEMBERS = ["payloadType", "payload", "signatures"] as const;
 const SIGNATURE_MEMBERS = ["alg", "keyid", "sig"] as const;
 
 /**
- * The standard base64 alphabet with optional padding (G86): `Uint8Array.fromBase64` with
+ * The standard base64 alphabet with optional padding: `Uint8Array.fromBase64` with
  * `lastChunkHandling: "strict"` still skips ASCII whitespace, which the Rust verifier refuses.
  */
 const STANDARD_BASE64 = /^[A-Za-z0-9+/]*={0,2}$/u;
@@ -61,7 +61,7 @@ function stringMember(value: unknown, where: string): string {
   return value;
 }
 
-/** The bytes of `value`, refused unless it is standard padded base64 (design.md "Formats" Base64). */
+/** The bytes of `value`, refused unless it is standard padded base64. */
 function bytesFromStandardBase64(value: unknown, where: string): Uint8Array {
   const text = stringMember(value, where);
   expect(text, `${where}: standard base64 alphabet`).toMatch(STANDARD_BASE64);

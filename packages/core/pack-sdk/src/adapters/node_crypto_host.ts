@@ -38,7 +38,7 @@ function rawKeySignatureIsValid(
   return key !== null && verify(null, message, key, signature);
 }
 
-/** The default `Host` on native Node 26 `node:crypto` (design.md "Pack SDK and golden vectors"). */
+/** The default `Host` on native Node 26 `node:crypto`. */
 export const nodeCryptoHost: Host = {
   verifyEd25519(publicKey: Uint8Array, message: Uint8Array, signature: Uint8Array): boolean {
     return rawKeySignatureIsValid("ed25519", publicKey, message, signature);

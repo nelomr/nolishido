@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Every module file uses WAL with synchronous FULL" (store, Q11, G48): with an empty app
+//! Scenario "Every module file uses WAL with synchronous FULL" (store): with an empty app
 //! data directory and a vault able to derive file keys, the connection the store returns for the
 //! module `settings` in the trust domain `app` reads `PRAGMA journal_mode` as `wal` and
 //! `PRAGMA synchronous` as 2 (`FULL`).

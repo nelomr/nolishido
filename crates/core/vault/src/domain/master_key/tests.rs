@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Master key prints REDACTED" (vault, G26, G30 S4): `Debug` and `Display` of a master
+//! Scenario "Master key prints REDACTED" (vault): `Debug` and `Display` of a master
 //! key are exactly `[REDACTED]`. The exact equality by itself excludes the test bytes in any form
-//! (raw, hex, base64), as none of them fits in `[REDACTED]` (G27 item 3, G28).
+//! (raw, hex, base64), as none of them fits in `[REDACTED]`.
 
 use zeroize::Zeroizing;
 

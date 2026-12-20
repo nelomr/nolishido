@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The registry index of the valid chain (design.md "Formats", "Registry index"): version 12
+//! The registry index of the valid chain: version 12
 //! pinning the publishers list by version and SHA-256 of its exact payload text and listing one
 //! pack envelope with its id, version, SHA-256 and byte length; signed by the `registry` keys,
 //! verified against the Nolishido root and the acquired publishers list and acquired through the
-//! gate one second before it expires (G8).
+//! gate one second before it expires.
 
 use nolishido_trust::{
     AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext, AwsLcSha256,

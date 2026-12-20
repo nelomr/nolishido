@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The sample pack (G52): the manifest payload of `tests/golden/sample_pack.json`, with every
+//! The sample pack: the manifest payload of `tests/golden/sample_pack.json`, with every
 //! section, one API host, one required module and one asset, signed at test time by the sample
 //! publisher; manifest texts derived from it; and the ids and names it uses.
 

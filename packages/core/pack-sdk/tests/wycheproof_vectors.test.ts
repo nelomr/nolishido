@@ -3,10 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Requirements "Same outcome on both signature adapters" and "Wycheproof outcome mapping"
-// (pack-authoring, G94, G95), Node 26 host half: every pinned Wycheproof Ed25519 and ML-DSA-65 vector
-// of `third_party/wycheproof/` is mapped into one test-vector type (design.md "Pack SDK and golden
-// vectors" Mapping) and run by one generic runner through the wasm `verifySignature` export with
-// `nodeCryptoHost` (G109). No vector is excluded: `valid` is accepted and `invalid` refused; Ed25519
+// (pack-authoring), Node 26 host half: every pinned Wycheproof Ed25519 and ML-DSA-65 vector
+// of `third_party/wycheproof/` is mapped into one test-vector type and run by one generic runner through the wasm `verifySignature` export with
+// `nodeCryptoHost`. No vector is excluded: `valid` is accepted and `invalid` refused; Ed25519
 // `acceptable` with `SmallOrderPublicKey` is refused; Ed25519 `acceptable` with `MixedOrderPublicKey`
 // takes its outcome in `crates/core/trust/tests/golden/wycheproof_acceptable.json`; ML-DSA-65 with a
 // non-empty `ctx` is refused whatever its result. Fail closed: a vector the mapping does not name, a
@@ -35,10 +34,10 @@ const RECORDED_OUTCOMES = new URL(
   import.meta.url,
 );
 
-/** Ed25519 `acceptable` vectors with a small-order public key, tcId 152-159 (design.md Mapping). */
+/** Ed25519 `acceptable` vectors with a small-order public key, tcId 152-159. */
 const SMALL_ORDER_VECTORS = 8;
 
-/** ML-DSA-65 vectors with a non-empty context, the count design.md asserts (G95). */
+/** ML-DSA-65 vectors with a non-empty context, the count the test asserts. */
 const CONTEXT_VECTORS = 7;
 
 /** The members a Wycheproof test may hold: any other member is refused. */

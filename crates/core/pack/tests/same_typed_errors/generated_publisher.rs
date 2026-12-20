@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! A publisher whose Ed25519 and ML-DSA-65 key pairs are generated at test time with `aws-lc-rs`
-//! (never committed, G72), the pack envelopes it signs and their validation by `validate_pack`
+//! (never committed), the pack envelopes it signs and their validation by `validate_pack`
 //! against its raw public keys, threshold 1, with the `aws-lc-rs` adapters.
 
 use aws_lc_rs::digest::{SHA256, digest};
@@ -20,7 +20,7 @@ use serde_json::json;
 /// The payload type of a signed pack envelope.
 const PACK_PAYLOAD_TYPE: &str = "application/vnd.nolishido.pack+json";
 
-/// The domain separation label that opens the key id input (design.md "Key id").
+/// The domain separation label that opens the key id input.
 const KEY_ID_LABEL: &[u8] = b"nolishido-key-id-v1";
 
 pub struct GeneratedPublisher {
@@ -44,7 +44,7 @@ impl GeneratedPublisher {
         }
     }
 
-    /// The key id of the publisher's public keys, built per design.md "Key id" independently of
+    /// The key id of the publisher's public keys, built independently of
     /// `KeyId::compute`: the label, then each raw public key prefixed with its byte length as a
     /// big-endian `u64`, Ed25519 first, hashed with SHA-256, as lowercase hex.
     fn key_id(&self) -> String {

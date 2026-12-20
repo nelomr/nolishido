@@ -2,8 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Edge tests of the `OsKeychain` adapter against the real OS keychain (tasks 5.3; G29, G30 H6,
-//! G33). Covered: an item written, read back and deleted under a per-run bundle id (macOS and
+//! Edge tests of the `OsKeychain` adapter against the real OS keychain. Covered: an item written, read back and deleted under a per-run bundle id (macOS and
 //! Windows) and the vault scenario "Master key item is written with Local persistence" (Windows).
 //!
 //! Two independent locks keep them off every local machine, the owner's included: the whole crate

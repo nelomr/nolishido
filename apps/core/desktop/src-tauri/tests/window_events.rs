@@ -6,7 +6,7 @@
 //! mock runtime (which discards `Builder::on_window_event` handlers).
 //!
 //! The mock cannot observe `hide`, `show`, focus or the tray, and its `request_exit` is
-//! `unimplemented!()`, so Quit and Show are checked by hand (tasks.md 4.2). It does not emit
+//! `unimplemented!()`, so Quit and Show are checked by hand. It does not emit
 //! `Destroyed` for a closed window either, so the tauri window list never shrinks; what it does
 //! show is whether the runtime dropped the window: it asks to exit once its last window is gone.
 

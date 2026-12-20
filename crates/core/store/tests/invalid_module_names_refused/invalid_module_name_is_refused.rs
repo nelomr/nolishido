@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Invalid module name is refused" (store, Q11): asking the store to open the module
+//! Scenario "Invalid module name is refused" (store): asking the store to open the module
 //! `../settings`, `Settings` or an empty name over an empty app data directory is refused with the
 //! invalid-module-name error, and the directory stays empty.
 

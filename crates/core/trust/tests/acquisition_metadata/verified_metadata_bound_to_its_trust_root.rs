@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Verified metadata bound to its trust root" (R12, G6): two trusted roots whose
+//! Requirement "Verified metadata bound to its trust root": two trusted roots whose
 //! `root` keys differ and that delegate the same `publishers` and `registry` keys, so only the trust
 //! root id tells their artefacts apart; every acquisition runs one second before the trusted roots
-//! and the artefacts expire, with no version seen and no embedded minimum (G8).
+//! and the artefacts expire, with no version seen and no embedded minimum.
 
 use nolishido_trust::{
     AcquisitionContext, AwsLcSha256, InMemorySeenVersions, MinimumVersions, TrustError,

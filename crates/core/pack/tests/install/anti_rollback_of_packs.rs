@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Anti-rollback of packs" (G44): the install keeps the highest version seen of every
+//! Requirement "Anti-rollback of packs": the install keeps the highest version seen of every
 //! full pack id, keyed `VersionedItem::Pack` by the registry index's trust root id and the pack id,
 //! refuses a lower version, accepts an equal one, records the version only after every other
 //! install check and refuses the pack when the seen versions cannot be read or written. A version
-//! seen is seeded through `SeenVersions::record` (G20). Each pack version is listed in the valid
+//! seen is seeded through `SeenVersions::record`. Each pack version is listed in the valid
 //! chain's registry index with that version, its size and its hash.
 
 use nolishido_pack::PackError;

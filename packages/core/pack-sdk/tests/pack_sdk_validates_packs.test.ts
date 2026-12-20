@@ -2,10 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Requirement "Pack SDK validates packs without registry metadata" (pack-authoring, Gap A, G90, G91,
-// G104): `validatePack` runs the wasm verifier's checks that need no registry or publishers metadata
+// Requirement "Pack SDK validates packs without registry metadata" (pack-authoring, Gap A): `validatePack` runs the wasm verifier's checks that need no registry or publishers metadata
 // (the publisher signature against the caller's raw public keys, `format_version`, unknown members,
-// required sections, size limits) and refuses with `PackValidationError` carrying the G90 code.
+// required sections, size limits) and refuses with `PackValidationError` carrying the code.
 
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -51,7 +50,7 @@ function rawPublicKey(publicKey: KeyObject): Uint8Array {
   return new Uint8Array(publicKey.export({ format: "raw-public" }));
 }
 
-/** A fresh publisher key pair (never committed, Q4/G72). */
+/** A fresh publisher key pair (never committed). */
 function testPublisher(): TestPublisher {
   const ed25519 = generateKeyPairSync("ed25519");
   const mlDsa65 = generateKeyPairSync("ml-dsa-65");

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Load path refuses on its own" (G62): loading an installed pack through
+//! Requirement "Load path refuses on its own": loading an installed pack through
 //! `verify_pack`, with only the sample publisher's keys and no registry or publishers metadata,
 //! applies the payload type, manifest format and total size checks that `install` masks behind
 //! earlier stages (the publisher peek, its `JsonObject` probe and install step 1).
@@ -89,7 +89,7 @@ fn installed_pack_whose_manifest_is_a_json_array_is_refused_at_load() {
     // GIVEN a publisher-signed pack envelope whose payload is a JSON array: the sample manifest's
     // values in the order the strict format declares its members. A serde-derived struct also
     // accepts a JSON sequence, mapping its elements to the fields by position, so this array
-    // carries a complete manifest and only the `JsonObject` wrapper refuses it (G62).
+    // carries a complete manifest and only the `JsonObject` wrapper refuses it.
     let manifest = sample_manifest().expect("the sample manifest is a JSON object");
     let values: Vec<Value> = MANIFEST_MEMBER_ORDER
         .iter()

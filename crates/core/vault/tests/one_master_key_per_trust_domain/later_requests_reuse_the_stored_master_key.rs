@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Later requests reuse the stored master key" (vault, Q4): once an earlier request has
+//! Scenario "Later requests reuse the stored master key" (vault): once an earlier request has
 //! created the keychain item of the trust domain `app`, a second request for the file key of the
 //! same file makes no keychain write (so no item is created or rewritten) and returns the same file
 //! key as the earlier request.

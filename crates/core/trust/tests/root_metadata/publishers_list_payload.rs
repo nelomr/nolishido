@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A publishers list (design.md "Formats", "Publishers list") listing the publisher of a pack, signed
+//! A publishers list listing the publisher of a pack, signed
 //! by a threshold of the `publishers` keys of a root, and its verification against a trusted root
 //! with both fake algorithms.
 

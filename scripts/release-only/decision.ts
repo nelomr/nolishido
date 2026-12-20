@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Pure release-only decision (task 5.6, specs/ci-release/spec.md): no I/O, no clock, no `node:` import.
+// Pure release-only decision: no I/O, no clock, no `node:` import.
 // The adapter `scripts/release-only.ts` gathers the inputs; this module only decides.
 
 /** Parent and HEAD text of one release file; `null` when the file does not exist on that side. */

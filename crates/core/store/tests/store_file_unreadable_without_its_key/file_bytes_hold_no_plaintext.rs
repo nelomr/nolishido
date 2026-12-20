@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "File bytes hold no plaintext" (store, Q5): with a row holding a known marker text
+//! Scenario "File bytes hold no plaintext" (store): with a row holding a known marker text
 //! written to the module `settings` of the trust domain `app` and the store closed, the raw bytes
 //! of `app/settings.db` neither start with the plaintext SQLite header nor contain the marker text.
 //! Before the connection is dropped, `PRAGMA wal_checkpoint(TRUNCATE)` moves every WAL frame into

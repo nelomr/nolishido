@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Install step 1a (G45): the pair of acquired metadata is bound to a trust root of the list.
+//! Install step 1a: the pair of acquired metadata is bound to a trust root of the list.
 
 use nolishido_trust::{TrustError, TrustRoot, TrustRootId, TrustRoots};
 

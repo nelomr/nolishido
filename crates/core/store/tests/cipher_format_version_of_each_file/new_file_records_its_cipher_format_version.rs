@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "New file records its cipher format version" (store, B7): after the store creates
+//! Scenario "New file records its cipher format version" (store): after the store creates
 //! `app/settings.db` over an empty app data directory, the vault holds cipher format version 4 (the
 //! pinned `SQLCipher` 4.x engine's) for the file id `settings` of the trust domain `app`.
 

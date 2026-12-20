@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Root import with out-of-band fingerprint" (G2, G8): a third-party root is added
+//! Requirement "Root import with out-of-band fingerprint": a third-party root is added
 //! only when the confirmed fingerprint is its trust root id; a refused import adds nothing. The
 //! "scoped to `publishers` and `registry`" half of "Matching fingerprint adds the root" is asserted
-//! with role scoping (tasks.md 7.8). Requirement "Trust root ids listed once" (H-a/H-b): an import
+//! with role scoping. Requirement "Trust root ids listed once" (H-a/H-b): an import
 //! whose trust root id is already listed, a third-party root's or the primary root's, is refused
 //! and adds nothing.
 

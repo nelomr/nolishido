@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Trust root ids of the fixtures with several distinct `root` keys, built per design.md "Root id"
+//! Trust root ids of the fixtures with several distinct `root` keys, built
 //! independently of `TrustRootId::compute`: the label, the number of distinct key ids and the
 //! `root` threshold, each as a big-endian `u64`, then the raw 32-byte digest of each distinct key
 //! id sorted ascending, hashed with the real `AwsLcSha256` through the `Digest` port.

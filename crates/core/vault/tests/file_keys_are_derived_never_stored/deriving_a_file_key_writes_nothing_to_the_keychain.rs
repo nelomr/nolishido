@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Deriving a file key writes nothing to the keychain" (vault, Q7): with the keychain item
-//! of the trust domain `app` already seeded with a known master key (G42 items 2 and 3), file key
+//! Scenario "Deriving a file key writes nothing to the keychain" (vault): with the keychain item
+//! of the trust domain `app` already seeded with a known master key, file key
 //! requests for `settings`, `monitors` and `audit` make no keychain write, leave the seeded item as
 //! the only item and leave its stored secret byte-equal to the seed.
 

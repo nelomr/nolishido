@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Acquired registry index keeps its pin" (R12): a registry index that pinned the
+//! Requirement "Acquired registry index keeps its pin": a registry index that pinned the
 //! acquired publishers list version 7 passes the gate one second before the trusted root and the
-//! index expire, with no version seen and no embedded minimum (G8), and is paired with that list
+//! index expire, with no version seen and no embedded minimum, and is paired with that list
 //! and with another acquired list of the same version, whose payload bytes differ.
 
 use nolishido_trust::{

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "File key and keychain secret print REDACTED" (vault, G27 item 3, G28): `Debug` and
+//! Scenario "File key and keychain secret print REDACTED" (vault): `Debug` and
 //! `Display` of a file key and of a keychain item secret are exactly `[REDACTED]`. The exact
 //! equality by itself excludes the test bytes in any form (raw, hex, base64), as none of them fits
 //! in `[REDACTED]`.

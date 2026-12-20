@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Decision G111 (G116 item 4): the largest threshold the verifier takes, 4294967295 (`u32::MAX`), passes
+// Decision: the largest threshold the verifier takes, 4294967295 (`u32::MAX`), passes
 // the facade guard and reaches the wasm verifier, which refuses a one-key pack with
 // `Trust.ThresholdNotMet`, not `Trust.Malformed.Shape`.
 

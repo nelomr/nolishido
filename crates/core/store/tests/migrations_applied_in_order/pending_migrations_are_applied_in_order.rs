@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Pending migrations are applied in order" (store, Q11): with a new `settings.db` in
+//! Scenario "Pending migrations are applied in order" (store): with a new `settings.db` in
 //! the trust domain `app` and a module with three migrations, opening the module leaves
 //! `user_version` at 3 and the rows of `ran` show the three ran in order.
 

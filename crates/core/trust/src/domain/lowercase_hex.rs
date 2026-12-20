@@ -6,7 +6,8 @@
 const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
 
 /// `bytes` as lowercase hex, two digits per byte.
-pub(crate) fn lowercase_hex(bytes: &[u8]) -> String {
+#[must_use]
+pub fn lowercase_hex(bytes: &[u8]) -> String {
     bytes
         .iter()
         .flat_map(|byte| [byte >> 4, byte & 0x0f])
@@ -16,7 +17,8 @@ pub(crate) fn lowercase_hex(bytes: &[u8]) -> String {
 
 /// The 32 bytes that `hex` is the lowercase hex of, `None` when `hex` is not exactly 64 lowercase
 /// hex digits.
-pub(crate) fn sha256_from_lowercase_hex(hex: &str) -> Option<[u8; 32]> {
+#[must_use]
+pub fn sha256_from_lowercase_hex(hex: &str) -> Option<[u8; 32]> {
     let mut bytes = [0_u8; 32];
     if hex.len() != 2 * bytes.len() {
         return None;

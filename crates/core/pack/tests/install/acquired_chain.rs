@@ -4,7 +4,7 @@
 
 //! The acquired trust metadata of one install, built from the parts an install pipeline scenario
 //! changes (the list of trust roots, the acquired publishers list and the acquired registry index),
-//! by default the valid chain (G51) whose registry index lists a given entry; the install of an
+//! by default the valid chain whose registry index lists a given entry; the install of an
 //! envelope against it with a given seen-versions store; and the Nolishido root id, computed on its
 //! own.
 

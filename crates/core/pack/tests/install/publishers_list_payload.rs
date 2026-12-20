@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The publishers list of the valid chain (design.md "Formats", "Publishers list"): version 7
+//! The publishers list of the valid chain: version 7
 //! listing the sample publisher with its seeded keys and the sample API host, signed by the
 //! `publishers` keys, verified against the Nolishido root and acquired through the gate one second
-//! before it expires (G8).
+//! before it expires.
 
 use nolishido_trust::{
     AcquiredPublishersList, AcquisitionContext, AwsLcSha256, InMemorySeenVersions, MinimumVersions,

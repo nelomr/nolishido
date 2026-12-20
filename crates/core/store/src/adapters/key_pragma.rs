@@ -18,7 +18,7 @@ const PRAGMA_SUFFIX: &str = "'\"";
 
 /// Runs `PRAGMA key = "x'<64 hex>'"` with `key` on `connection`. The pragma text is built in a
 /// zeroized buffer whose capacity is reserved up front, so no reallocation leaves a copy behind; the
-/// engine binding copies it into its own C string, which is not zeroized (design.md "Risks").
+/// engine binding copies it into its own C string, which is not zeroized.
 ///
 /// # Errors
 ///

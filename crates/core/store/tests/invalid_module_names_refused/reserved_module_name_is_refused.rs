@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Reserved module name is refused" (store, G45): asking the store to open each Windows
+//! Scenario "Reserved module name is refused" (store): asking the store to open each Windows
 //! reserved device name `con`, `prn`, `aux`, `nul`, `com1` to `com9` and `lpt1` to `lpt9` over an
 //! empty app data directory is refused with the invalid-module-name error on every OS, and the
 //! directory stays empty. Each of these names matches `^[a-z][a-z0-9-]{0,31}$`, so the refusal comes

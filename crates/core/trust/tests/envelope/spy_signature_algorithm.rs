@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Spy signature algorithm (design.md, G8): answers as the fake signature algorithm and records
+//! Spy signature algorithm: answers as the fake signature algorithm and records
 //! the public key of every call, so a test can show that a key never reached the port.
 
 use std::cell::RefCell;

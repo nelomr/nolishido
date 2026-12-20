@@ -3,8 +3,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk` (design.md "Spike result and
-// fallback (option B)", Wasm build; G92): `cargo build --locked --release -p nolishido-pack --target
+// Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk`: `cargo build --locked --release -p nolishido-pack --target
 // wasm32-unknown-unknown`, then `wasm-bindgen --target experimental-nodejs-module` into the
 // gitignored `packages/core/pack-sdk/wasm/`. Refuses to go on unless the `wasm-bindgen` CLI is the
 // version `Cargo.lock` holds. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into

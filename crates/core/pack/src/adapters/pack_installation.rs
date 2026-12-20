@@ -14,7 +14,7 @@ use crate::domain::{
 };
 
 /// Installs the requested pack: checks its envelope bytes against the acquired trust metadata and
-/// the publisher's keys, in the install order (design.md "Pack install API"), each stage fail
+/// the publisher's keys, in the install order, each stage fail
 /// closed, then records the version seen and returns the installed pack.
 ///
 /// # Errors

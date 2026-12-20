@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Third-party keys never rotate the Nolishido root" (G8): a trust root rotates only
+//! Requirement "Third-party keys never rotate the Nolishido root": a trust root rotates only
 //! itself, through `VerifiedRoot::rotate`, which accepts root N+1 only under root N's own `root`
 //! keys and keeps root N's trust root id. The trusted Nolishido root and the imported third-party
 //! root are both at version 1.

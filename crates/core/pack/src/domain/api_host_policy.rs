@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! API hosts (G47): every host a pack names is one its publisher allows, by exact string equality,
+//! API hosts: every host a pack names is one its publisher allows, by exact string equality,
 //! with no normalisation and no wildcards.
 
 use std::collections::BTreeSet;

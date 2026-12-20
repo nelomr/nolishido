@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Requirement "Pack SDK envelope subpath assembles an envelope on any host" (pack-authoring): the
-// built `@nolishido/pack-sdk/envelope` imports no `node:*` module (R28, R41). The package is built
+// built `@nolishido/pack-sdk/envelope` imports no `node:*` module. The package is built
 // with the `vp pack` step of its own `build` script into a temporary directory; the module
 // specifiers of the import and export statements of `envelope.mjs`, `envelope.d.mts` and every
 // chunk they import are checked, not their raw text (a doc comment may name `node:*`).

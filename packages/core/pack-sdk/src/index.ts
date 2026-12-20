@@ -58,7 +58,7 @@ export function signEnvelope(
 
 /**
  * The key id of a publisher key, from its raw Ed25519 and ML-DSA-65 public keys: the 64-character
- * lowercase hex string the Rust verifier expects under `keyid` (design.md "Formats" Key id).
+ * lowercase hex string the Rust verifier expects under `keyid`.
  */
 export function computeKeyId(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array): string {
   return keyId(ed25519PublicKey, mlDsa65PublicKey, nodeCryptoDigest);
@@ -67,7 +67,7 @@ export function computeKeyId(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uin
 /**
  * Validates a signed pack envelope with the Rust verifier compiled to wasm, against the publisher's raw
  * public key pairs: returns on acceptance, throws `PackValidationError` on refusal. `threshold` defaults
- * to 1 and `host` to the `node:crypto` host (design.md "Pack SDK and golden vectors" Validation API).
+ * to 1 and `host` to the `node:crypto` host.
  */
 export function validatePack(
   envelope: Uint8Array,

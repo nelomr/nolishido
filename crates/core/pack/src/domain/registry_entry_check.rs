@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Install steps 2, 3 and 7 (G40, G59): the envelope and its manifest against the registry entry
+//! Install steps 2, 3 and 7: the envelope and its manifest against the registry entry
 //! of the requested pack id.
 
 use nolishido_trust::{PackEntry, PackId, Version};

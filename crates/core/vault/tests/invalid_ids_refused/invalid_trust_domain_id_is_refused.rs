@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Invalid trust domain id is refused" (vault, G17): `App`, `../app` and an empty text are
-//! refused with the invalid-id error. The app's own trust domain id `app` (design.md "Vault") and
+//! Scenario "Invalid trust domain id is refused" (vault): `App`, `../app` and an empty text are
+//! refused with the invalid-id error. The app's own trust domain id `app` and
 //! `app2`, a digit after the leading letter as `^[a-z][a-z0-9-]{0,31}$` allows, are accepted, so the
 //! refusals come from the pattern and not from a constructor that refuses everything.
 

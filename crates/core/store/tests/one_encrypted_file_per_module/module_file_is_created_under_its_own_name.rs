@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Module file is created under its own name" (store, G45): opening the module `settings`
+//! Scenario "Module file is created under its own name" (store): opening the module `settings`
 //! in the trust domain `app` over an empty app data directory leaves, once the connection is
 //! dropped, only the subdirectory `app` holding exactly `settings.db` (`-wal`/`-shm` exist only
 //! while open).

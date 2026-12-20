@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Packs of a third-party root are not reviewed by Nolishido" (G11), the scenario of the
+//! Requirement "Packs of a third-party root are not reviewed by Nolishido", the scenario of the
 //! Nolishido root as primary root: run with default features.
 
 use nolishido_trust::{Review, RootKind, review};

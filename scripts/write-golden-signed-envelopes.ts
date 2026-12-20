@@ -3,11 +3,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Writes the golden signed envelopes `crates/core/trust/tests/golden/signed_envelopes.json` once
-// (phase-0d-updates decisions R32, R39, R40, R40a and R42): a root metadata envelope signed by
+// Writes the golden signed envelopes `crates/core/trust/tests/golden/signed_envelopes.json` once: a root metadata envelope signed by
 // `@nolishido/pack-sdk`'s `signEnvelope` under the root payload type, delegating the six primary roles
 // to three key pairs generated in memory (a root key for `root`, an operations key for `publishers`,
-// `registry`, `release` and `licence`, a timestamp key for `timestamp`, as design.md "Keys"); a
+// `registry`, `release` and `licence`, a timestamp key for `timestamp`); a
 // release-manifest-type envelope and a timestamp-type envelope signed by `signEnvelope`; and a
 // timestamp-type envelope assembled by `assembleEnvelope` from `@nolishido/pack-sdk/envelope` over
 // the awaited `globalThis.crypto.subtle.sign` signatures of the pre-authentication encoding. Only

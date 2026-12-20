@@ -3,9 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Registry index pins the publishers list": registry indexes verified against the
-//! pinned publishers list version 7, acquired through the gate first (R12); the acquired index
+//! pinned publishers list version 7, acquired through the gate first; the acquired index
 //! passes the gate one second before the trusted root and the index expire, with no version seen
-//! and no embedded minimum (design.md, G8).
+//! and no embedded minimum.
 
 use nolishido_trust::{
     AcquisitionContext, InMemorySeenVersions, MalformedReason, MinimumVersions, Role, TrustError,

@@ -50,6 +50,7 @@ pub use full_pack_id::FullPackId;
 pub use full_publisher_id::FullPublisherId;
 pub use https_url::HttpsUrl;
 pub use key_id::KeyId;
+pub use lowercase_hex::{lowercase_hex, sha256_from_lowercase_hex};
 pub use metadata_kind::MetadataKind;
 pub use minimum_versions::MinimumVersions;
 pub use module_id::ModuleId;

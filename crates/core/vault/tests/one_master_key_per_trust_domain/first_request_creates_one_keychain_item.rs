@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "First request creates one keychain item" (vault, Q4, Q5): a first file key request in
+//! Scenario "First request creates one keychain item" (vault): a first file key request in
 //! the trust domain `app`, with no item and no store file, leaves exactly one keychain item, under
 //! the bundle id and the account `master-key.app`, whose document `{"v":1,"master_key":...,
 //! "files":...}` holds a 32-byte master key. The item is parsed here, independently of the vault's
-//! writer (G30 S6).
+//! writer.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

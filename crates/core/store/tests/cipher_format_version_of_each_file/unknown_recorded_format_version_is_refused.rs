@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Unknown recorded format version is refused" (store, B5, B14): with `app/settings.db`
+//! Scenario "Unknown recorded format version is refused" (store): with `app/settings.db`
 //! created through the store and closed, and cipher format version 9 then recorded for the file id
 //! `settings` through the real vault's `record_cipher_format`, opening the module `settings` in the
 //! trust domain `app` is refused with the unsupported-cipher-format error and `app/settings.db` is

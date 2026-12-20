@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Recorded format version is read back" (vault, Q4): in the trust domain `app`, whose
+//! Scenario "Recorded format version is read back" (vault): in the trust domain `app`, whose
 //! master key is created by a first file key request and which holds no record for the file id
 //! `settings`, the cipher format version 4 recorded for `settings` is the version read back for it.
 

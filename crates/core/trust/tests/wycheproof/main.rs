@@ -3,9 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Pack-authoring requirements "Same outcome on both signature adapters" and "Wycheproof outcome
-//! mapping" (G94, G95), native half: every pinned Wycheproof Ed25519 and ML-DSA-65 vector of
-//! `third_party/wycheproof/` is mapped into one test-vector type (design.md "Pack SDK and golden
-//! vectors" Mapping) and run by one generic runner through `verify_signature` with the `aws-lc-rs`
+//! mapping", native half: every pinned Wycheproof Ed25519 and ML-DSA-65 vector of
+//! `third_party/wycheproof/` is mapped into one test-vector type and run by one generic runner through `verify_signature` with the `aws-lc-rs`
 //! adapters. The TypeScript half is `packages/core/pack-sdk/tests/wycheproof_vectors.test.ts`.
 
 // The runner uses the `aws-lc-rs` adapters and reads files, which wasm32 builds do not have.

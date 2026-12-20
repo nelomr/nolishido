@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Pack install scenarios (group 8), driven through `install` against the valid chain (G51): the
+//! Pack install scenarios, driven through `install` against the valid chain: the
 //! Nolishido root as the only trust root, a publishers list listing the sample publisher and a
 //! registry index listing the pack envelope with its id, version, size and hash, all acquired
 //! through the trust gate; fake signature algorithms, seeded fake keys, the real `AwsLcSha256` and

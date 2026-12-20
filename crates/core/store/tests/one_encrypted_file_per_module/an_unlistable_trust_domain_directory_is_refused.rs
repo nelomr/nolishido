@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "An unlistable trust domain directory is refused" (store, G53, Q5): with `<dir>/app`
+//! Scenario "An unlistable trust domain directory is refused" (store): with `<dir>/app`
 //! present but not a listable directory (a regular file, a portable stand-in for any listing error
 //! other than not-found), opening the module `settings` in the trust domain `app` is refused with
 //! the store's I/O error and the keychain holds no item for `app`: a listing error never reads as

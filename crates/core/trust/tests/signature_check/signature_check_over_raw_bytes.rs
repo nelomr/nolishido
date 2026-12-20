@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Signature check over raw bytes" (pack-authoring, G94). The whole small-order and
+//! Requirement "Signature check over raw bytes" (pack-authoring). The whole small-order and
 //! identity key table is covered through `verify_envelope` by the envelope tests; here one
 //! small-order key shows that `verify_signature` applies the same policy before the port.
 

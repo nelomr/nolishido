@@ -2,8 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The one test-vector type every Wycheproof vector is mapped into (anti-corruption layer,
-//! design.md "Pack SDK and golden vectors" Mapping, G95). No vector is excluded: `valid` is
+//! The one test-vector type every Wycheproof vector is mapped into (anti-corruption layer). No vector is excluded: `valid` is
 //! accepted and `invalid` refused; Ed25519 `acceptable` with `SmallOrderPublicKey` is refused;
 //! Ed25519 `acceptable` with `MixedOrderPublicKey` takes its recorded outcome; ML-DSA-65 with a
 //! non-empty `ctx` is refused whatever its result. Fail closed: any vector the mapping does not

@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Scenario "SDK refusal reproduces on the native verifier" (requirement "Same typed errors on
-//! both hosts", G90, G97, G107): each case of `refusals.json` is validated by `validate_pack`
+//! both hosts"): each case of `refusals.json` is validated by `validate_pack`
 //! against its publisher's raw public key pairs and threshold, with the real `AwsLcEd25519`,
 //! `AwsLcMlDsa65` and `AwsLcSha256`, and must be refused with the error code the case records,
 //! which `@nolishido/pack-sdk` also gives through the wasm verifier.
@@ -19,7 +19,7 @@ use crate::lowercase_hex::bytes_from_hex;
 
 const REFUSAL_VECTORS: &str = include_str!("../golden/refusals.json");
 
-/// The cases design.md "Formats" Golden refusal vectors names, `threshold-zero` included (G107).
+/// The refusal cases of the golden vectors, `threshold-zero` included.
 const REFUSAL_CASE_IDS: [&str; 9] = [
     "envelope-unknown-member",
     "envelope-payload-not-base64",
@@ -62,7 +62,7 @@ struct RawKeyPair {
 }
 
 /// The cases of `refusals.json`, once the whole file is checked: only known members at the file,
-/// case and key levels, unique case ids, and exactly the cases design.md names.
+/// case and key levels, unique case ids, and exactly the cases the golden vectors name.
 fn refusal_cases() -> Result<Vec<RefusalCase>, String> {
     let vectors: RefusalVectors =
         serde_json::from_str(REFUSAL_VECTORS).map_err(|error| format!("refusals.json: {error}"))?;

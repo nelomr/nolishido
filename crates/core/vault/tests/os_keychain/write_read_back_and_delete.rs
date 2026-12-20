@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Edge test of task 5.3: an item written through `OsKeychain` under a per-run bundle id reads back
+//! Edge test: an item written through `OsKeychain` under a per-run bundle id reads back
 //! with the same bytes, and after it is deleted the keychain reports no item. The adapter has no
 //! delete, so the item is deleted through the keyring-core entry, as the spike did.
 

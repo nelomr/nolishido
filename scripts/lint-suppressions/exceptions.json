@@ -2,7 +2,7 @@
   {
     "path": "vite.config.ts",
     "pattern": "\"third_party/**\"",
-    "reason": "Wycheproof vectors stay byte-identical to C2SP and auditable by SHA-256 (G96)",
+    "reason": "Wycheproof vectors stay byte-identical to C2SP and auditable by SHA-256",
     "date": "2026-12-19"
   }
 ]

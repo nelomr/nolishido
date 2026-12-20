@@ -32,7 +32,7 @@ pub trait KeychainStore: Send + Sync {
 }
 
 /// Private supertrait that seals [`RandomBytes`]: only types of this crate can implement it.
-mod sealed {
+pub(crate) mod sealed {
     pub trait Sealed {}
 }
 

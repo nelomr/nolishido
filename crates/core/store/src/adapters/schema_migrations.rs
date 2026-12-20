@@ -4,6 +4,7 @@
 
 //! Open stage 9: applies the pending schema migrations in order, one transaction each.
 
+use log::debug;
 use rusqlite::{Connection, ErrorCode};
 
 use crate::StoreError;
@@ -62,7 +63,9 @@ fn apply_step(
     migration: &Migration,
     position: u32,
 ) -> Result<(), StoreError> {
-    run_step(connection, migration, position).map_err(|_| StoreError::Migration { position })
+    run_step(connection, migration, position).map_err(|_| StoreError::Migration { position })?;
+    debug!("migration {position} applied");
+    Ok(())
 }
 
 /// The step's transaction: SQL, `user_version`, commit.

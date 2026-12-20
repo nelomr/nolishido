@@ -9,6 +9,7 @@ publish = false
 description = "Encrypted SQLite file per module, with its migrations runner."
 
 [dependencies]
+log = "0.4"
 nolishido-vault = { path = "../vault" }
 rusqlite = { version = "=0.44.0", default-features = false, features = ["backup", "hooks"] }
 thiserror = "2.0"
@@ -24,6 +25,7 @@ rusqlite = { version = "=0.44.0", default-features = false, features = [
 
 [dev-dependencies]
 base64 = "0.23"
+log = "0.4"
 serde_json = "1.0"
 tempfile = "3.27"
 

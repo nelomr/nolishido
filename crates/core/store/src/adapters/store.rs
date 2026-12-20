@@ -17,6 +17,7 @@ use crate::adapters::files_exist_check::files_exist;
 use crate::adapters::key_check::verify_key;
 use crate::adapters::key_pragma::apply_key;
 use crate::adapters::module_file_open::open_module_file;
+use crate::adapters::schema_migrations::apply_migrations;
 use crate::adapters::trust_domain_directory::{
     create_trust_domain_directory, trust_domain_directory,
 };
@@ -39,7 +40,7 @@ impl Store {
     pub fn open(
         dir: &Path,
         module: ModuleName,
-        _migrations: &'static [Migration],
+        migrations: &'static [Migration],
         key_provider: &dyn KeyProvider,
         domain: &TrustDomainId,
     ) -> Result<StoreConnection, StoreError> {
@@ -54,6 +55,7 @@ impl Store {
         verify_key(&connection)?;
         use_wal_with_synchronous_full(&connection)?;
         record_missing_cipher_format(key_provider, domain, &file, format_record)?;
+        apply_migrations(&mut connection, migrations)?;
         refuse_attach(&mut connection)?;
         Ok(StoreConnection::new(connection))
     }

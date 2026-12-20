@@ -24,6 +24,15 @@ pub enum StoreError {
     /// The database engine failed; only its error code is kept.
     #[error("the database engine failed with {0:?}")]
     Sqlite(ErrorCode),
+    /// A migration step failed and was rolled back; only its position (1-based) is kept.
+    #[error("migration {position} failed")]
+    Migration {
+        /// The failed migration's position in the module's list.
+        position: u32,
+    },
+    /// The file's schema version is above the number of migrations the module has.
+    #[error("the file's schema is newer than the module's migrations")]
+    NewerSchema,
     /// The trust domain's directory could not be listed or created; only the error kind is kept.
     #[error("the trust domain's directory could not be listed or created: {0}")]
     Io(std::io::ErrorKind),

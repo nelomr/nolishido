@@ -1,0 +1,39 @@
+name: OS keychain tests
+
+# Manual run of the `os-keychain` edge tests of `nolishido-vault` on the real OS keychain of ephemeral
+# GitHub-hosted runners (macOS Keychain, Windows Credential Manager). These runners are the only machines
+# that ever run those tests: never a local machine, the owner's included. The tests compile only under
+# `--cfg nolishido_os_keychain_tests`, which only this workflow sets, and each one first asserts it runs on
+# a GitHub-hosted runner. Manual dispatch only (macOS and Windows minutes bill more than Linux on GitHub Free).
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  os-keychain:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: --cfg nolishido_os_keychain_tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain comes from rust-toolchain.toml; rustup installs it on first use.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        with:
+          tool: cargo-nextest@0.9.152
+          fallback: none
+      - run: cargo nextest run --locked -p nolishido-vault --features os-keychain

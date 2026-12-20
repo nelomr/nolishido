@@ -29,8 +29,28 @@ release date. Nolishido ships on 4.x and migrates later, under control:
 
 ## One database per module
 
-- Each persisting module owns one file in the app data dir (`<module>.db`) with its own migrations.
-  Modules never open another module's file; they call its facade. Read-only exports may `ATTACH`.
+- Each persisting module owns one file with its own migrations, at
+  `<app data dir>/<trust domain id>/<module>.db`. The caller passes the app data dir; the store creates
+  the trust domain's subdirectory. Membership in a trust domain is the directory itself: no manifest.
+- `FilesExist` (decides whether a missing master key is an error or a first-run creation): true when any
+  `*.db` exists in the trust domain's own subdirectory (`-wal` and `-shm` are ignored). Files of another
+  trust domain never count, so a vertical's first open is not blocked by the app's files.
+- Windows reserved device names (`con`, `prn`, `aux`, `nul`, `com1`-`com9`, `lpt1`-`lpt9`, with or without
+  an extension) are refused as module names and as trust domain ids on every OS, so a name valid on macOS
+  never fails on Windows.
+- Open order: files exist → file key → cipher format check (a recorded format other than 4 is refused
+  before the file is touched) → create the subdirectory → open the file → `PRAGMA key` → verify the key
+  (a wrong key is refused) → WAL with `synchronous=FULL` → record format 4 when none is recorded (a new
+  file, or one whose record was lost) → migrations → install the `ATTACH` guard.
+- Modules never open another module's file; they call its facade. A store connection refuses `ATTACH`
+  (an authorizer installed as the last open stage denies it, `ATTACH .. KEY ''` included, which would
+  write a plaintext file); `VACUUM INTO` is denied by the same authorizer (observed). Read-only exports
+  get their own API later, replacing the former "may `ATTACH`".
+- Modules use the store's `rusqlite` re-export (`nolishido_store::rusqlite`) and declare no `rusqlite`
+  of their own, so there is one pinned version; a `rusqlite` bump is a store `0.y` bump.
+- Known limit: the holder of `connection_mut()` can replace the authorizer. The guard covers accidental
+  SQL (an `ATTACH` built from data), not a hostile module: modules are compiled-in code and packs
+  carry no SQL.
 - No atomic commit across files (in WAL mode, transactions across attached databases are not atomic).
   Flows that touch several modules use **reserve → settle**: the budget reserves the amount
   durably in its own file before paying, then settles or releases it; the audit log receives each step
@@ -65,6 +85,7 @@ release date. Nolishido ships on 4.x and migrates later, under control:
   `master_key` included) is copied by serde into the `serde_json::Error` message or serde_json's scratch
   buffer, never printed and not zeroized; (c) `Zeroizing<[u8; 32]>` values moved by value can leave stack
   copies (zeroize's documented caveat).
+  (d) `rusqlite` copies the key pragma into its own `CString`, which is not zeroized.
 - Wiring rule: the item lock serialises one `Vault` instance, so the app builds one `Vault` per process.
 - The vault stores only the master keys (one keychain item per trust domain, with an id) and records
   the cipher format version of each file; file keys are derived, never stored. Keys never appear in

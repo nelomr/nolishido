@@ -7,6 +7,9 @@
 use crate::adapters::Vault;
 use crate::domain::{CipherFormatVersion, FileId, FileKey, FilesExist, TrustDomainId, VaultError};
 use crate::ports::KeyProvider;
+use crate::ports::sealed::Sealed;
+
+impl Sealed for Vault {}
 
 impl KeyProvider for Vault {
     fn file_key(

@@ -64,4 +64,13 @@ examine_globs = [
   "crates/core/vault/src/adapters/keychain_item_json.rs",
   "crates/core/vault/src/adapters/hkdf_file_key.rs",
   "crates/core/vault/src/adapters/vault_key_provider.rs",
+  "crates/core/store/src/domain/module_name.rs",
+  "crates/core/store/src/adapters/files_exist_check.rs",
+  "crates/core/store/src/adapters/key_pragma.rs",
+  "crates/core/store/src/adapters/key_check.rs",
+  "crates/core/store/src/domain/engine_cipher_format.rs",
+  "crates/core/store/src/adapters/cipher_format_check.rs",
+  "crates/core/store/src/adapters/cipher_format_record.rs",
+  "crates/core/store/src/adapters/wal_journal.rs",
+  "crates/core/store/src/adapters/attach_authorizer.rs",
 ]

@@ -3,3 +3,13 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Encrypted SQLite file per module, with its migrations runner.
+
+mod adapters;
+mod domain;
+mod ports;
+mod store_error;
+
+pub use adapters::{Store, StoreConnection};
+pub use domain::{Migration, ModuleName};
+pub use rusqlite;
+pub use store_error::StoreError;

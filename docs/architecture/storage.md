@@ -10,7 +10,16 @@ SurrealDB; revised the same day after the architecture audit.
   to an exact version. macOS uses CommonCrypto; Windows and Linux use
   `bundled-sqlcipher-vendored-openssl` (target-specific dependency).
 - Migrations: a small runner of our own in `crates/core/store` over `PRAGMA user_version` (one `user_version`
-  per database file). `rusqlite_migration` 2.9 requires `rusqlite ^0.43` and cannot follow rusqlite releases.
+  per database file). Each module embeds its migrations in its code as an ordered list of SQL texts; a
+  migration's position is its index + 1. The runner applies every pending position in order, each in its
+  own transaction that also sets `user_version` to that position, so a step and its version commit together.
+  There are no down migrations. A file whose `user_version` is above the number of migrations the module
+  knows is refused with `NewerSchema` and nothing changes. A failing step rolls back and the error
+  (`Migration`) names its position. Migration SQL holds no `BEGIN`, `COMMIT` or `VACUUM` (the runner owns
+  the transaction).
+- WAL: every file is opened with `journal_mode=WAL` and `synchronous=FULL`, on every open, because
+  `synchronous` is not stored in the file. In WAL, `FULL` keeps committed transactions across a power loss;
+  `NORMAL` may roll back the latest ones.
 - Not used: `sqlx` (no official cipher, conflicts with rusqlite), `tauri-plugin-sql` (no encryption,
   SQL exposed to the WebView), Turso/libSQL (encryption experimental, pre-1.0; revisit at 1.0),
   key-value stores (no encryption, no SQL).

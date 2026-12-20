@@ -3,6 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import type { Signer } from "../ports/signer.ts";
+import { assembleEnvelope, type EnvelopeSignature } from "./envelope_assembly.ts";
 import { preAuthenticationEncoding } from "./pae.ts";
 
 /** One key of the envelope: its key id and its signers, in the order their signatures are listed. */
@@ -14,22 +15,29 @@ export interface EnvelopeKey {
 }
 
 /**
- * The signed envelope of `payload` under `payloadType`, as the Rust trust crate's `parse_envelope`
- * reads it (`crates/core/trust/src/adapters/envelope_json.rs`): compact UTF-8 JSON
- * `{"payloadType", "payload", "signatures": [{"alg", "keyid", "sig"}]}`, where `payload` and `sig` are
- * standard padded base64 (RFC 4648 section 4). Each signer of each key signs the DSSE v1
- * pre-authentication encoding of (`payloadType`, `payload`) once; its signature is listed under the
- * key's `keyid` with the signer's `id` as `alg`, keys in the given order, each key's signers in theirs.
+ * The signatures of the DSSE v1 pre-authentication encoding of (`payloadType`, `payload`): each
+ * signer of each key signs it once; its signature is listed under the key's `keyid` with the
+ * signer's `id` as `alg`, keys in the given order, each key's signers in theirs.
+ */
+function envelopeSignatures(
+  payloadType: string,
+  payload: Uint8Array,
+  keys: readonly EnvelopeKey[],
+): EnvelopeSignature[] {
+  const encoding = preAuthenticationEncoding(payloadType, payload);
+  return keys.flatMap(({ keyid, signers }) =>
+    signers.map((signer) => ({ alg: signer.id, keyid, sig: signer.sign(encoding) })),
+  );
+}
+
+/**
+ * The signed envelope of `payload` under `payloadType`: the signatures of every signer of `keys`
+ * (`envelopeSignatures`), assembled by `assembleEnvelope`, the one assembly of the format.
  */
 export function signedEnvelope(
   payloadType: string,
   payload: Uint8Array,
   keys: readonly EnvelopeKey[],
 ): Uint8Array {
-  const encoding = preAuthenticationEncoding(payloadType, payload);
-  const signatures = keys.flatMap(({ keyid, signers }) =>
-    signers.map((signer) => ({ alg: signer.id, keyid, sig: signer.sign(encoding).toBase64() })),
-  );
-  const envelope = { payloadType, payload: payload.toBase64(), signatures };
-  return new TextEncoder().encode(JSON.stringify(envelope));
+  return assembleEnvelope(payloadType, payload, envelopeSignatures(payloadType, payload, keys));
 }

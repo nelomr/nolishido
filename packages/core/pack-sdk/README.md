@@ -7,17 +7,17 @@
 
 ## What it is
 
-The publisher's authoring tool for packs. It signs a pack into the signed envelope the Nolishido
-verifier reads, with one Ed25519 and one ML-DSA-65 signature per key, computes the key id each
-signature is listed under, and validates a signed pack with the Rust verifier compiled to wasm. See
-the pack architecture notes linked below.
+The publisher's authoring tool for packs. It signs a pack, or any payload under a given payload type,
+into the signed envelope the Nolishido verifier reads, with one Ed25519 and one ML-DSA-65 signature per
+key, computes the key id each signature is listed under, and validates a signed pack with the Rust
+verifier compiled to wasm. See the pack architecture notes linked below.
 
 ## Status
 
 Versions are 0.x: the public API may break in a minor release. The package signs packs, computes key
 ids and validates signed packs with the Rust verifier compiled to wasm. `signPack` does not validate
 the pack manifest: the payload bytes are signed as given. Run `validatePack` on the result to check
-it.
+it. `signEnvelope` does not validate the payload type or the payload either: both are signed as given.
 
 ## Install
 
@@ -30,8 +30,8 @@ pnpm add @nolishido/pack-sdk@^0.1.0
 - Node.js 26 or later: signing, hashing and the default validation host use the native
   `node:crypto` (Ed25519, ML-DSA-65, SHA-256).
 - ESM only.
-- TypeScript types are included (`dist/index.d.mts`). They import `KeyObject` from `node:crypto`, so
-  TypeScript consumers need `@types/node`.
+- TypeScript types are included (`dist/index.d.mts`, `dist/envelope.d.mts`). The main entry's types
+  import `KeyObject` from `node:crypto`, so TypeScript consumers of it need `@types/node`.
 - No runtime dependencies.
 
 ## Usage
@@ -72,6 +72,33 @@ Keys are passed on each call and never stored by the SDK.
 `computeKeyId` takes the raw public keys (32-byte Ed25519, 1952-byte ML-DSA-65), not SPKI DER, and
 does not check their lengths.
 
+## Envelope subpath
+
+`@nolishido/pack-sdk/envelope` imports no `node:*` module, so it runs on any host with WebCrypto. It
+exports `preAuthenticationEncoding(payloadType, payload)`, the DSSE v1 pre-authentication encoding the
+signatures cover, and `assembleEnvelope(payloadType, payload, signatures)`, the same synchronous
+assembly `signEnvelope` uses: sign the encoding with your own (for example asynchronous) signers, then
+assemble the envelope. It has no key-id function: pass the key id computed once with `computeKeyId`.
+
+```ts
+import { assembleEnvelope, preAuthenticationEncoding } from "@nolishido/pack-sdk/envelope";
+
+// ed25519Key and mlDsa65Key: WebCrypto private keys; keyid: the key id of the same key.
+const encoding = preAuthenticationEncoding(payloadType, payload);
+const envelope = assembleEnvelope(payloadType, payload, [
+  {
+    alg: "ed25519",
+    keyid,
+    sig: new Uint8Array(await crypto.subtle.sign("Ed25519", ed25519Key, encoding)),
+  },
+  {
+    alg: "ml-dsa-65",
+    keyid,
+    sig: new Uint8Array(await crypto.subtle.sign("ML-DSA-65", mlDsa65Key, encoding)),
+  },
+]); // Uint8Array, compact UTF-8 JSON, as signEnvelope emits it
+```
+
 ## Validation
 
 `validatePack(envelope, publisherKeys, options?)` checks a signed pack envelope against the
@@ -90,7 +117,7 @@ codes. A code is the error name, then `.` and its reason where it has one.
   `PinMismatch`, `DigestUnavailable`, `PublisherNotListed`, `Expired.<MetadataKind>`,
   `Rollback.<MetadataKind>`, `SeenVersionsUnavailable`, `KeyIdMismatch`, `RootMismatch`,
   `PrimaryRoleMissing.<Role>`, `RegistryUrlNotHttps`, `PrimaryRegistryUrl`, `TrustRootNotListed`.
-  `<Role>` is `Root`, `Publishers`, `Registry`, `Release` or `Licence`; `<MetadataKind>` is `Root`,
+  `<Role>` is `Root`, `Publishers`, `Registry`, `Release`, `Licence` or `Timestamp`; `<MetadataKind>` is `Root`,
   `PublishersList` or `RegistryIndex`.
 - Pack codes: `Malformed.Shape`, `Malformed.Base64`, `UnknownFormatVersion`,
   `MissingSection.<Section>`, `Oversized.Pack`, `Oversized.Asset`, `Revoked`,
@@ -105,6 +132,7 @@ verifier itself failed. The call fails closed but gives no typed refusal: treat 
 | Export                | Type                                                                                                                                         | Description                                                                                                                                                                                                                                  |
 | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `signPack`            | `(payload: Uint8Array, keys: readonly [SigningKey, ...SigningKey[]]) => Uint8Array`                                                          | The signed envelope of `payload` as compact UTF-8 JSON: `payloadType` (`application/vnd.nolishido.pack+json`), `payload` and `signatures[{alg, keyid, sig}]` (standard padded base64). Per key, one `ed25519` and one `ml-dsa-65` signature. |
+| `signEnvelope`        | `(payloadType: string, payload: Uint8Array, keys: readonly [SigningKey, ...SigningKey[]]) => Uint8Array`                                     | The signed envelope of `payload` under `payloadType`, both signed as given, in the same format and with the same signatures per key as `signPack`. `signPack` is `signEnvelope` under the pack payload type.                                 |
 | `computeKeyId`        | `(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array) => string`                                                                     | The key id of a key from its raw public keys (Ed25519 32 bytes, ML-DSA-65 1952 bytes): 64 lowercase hex characters.                                                                                                                          |
 | `SigningKey`          | `{ ed25519: KeyObject; mlDsa65: KeyObject }`                                                                                                 | One publisher key: its `node:crypto` Ed25519 and ML-DSA-65 private keys.                                                                                                                                                                     |
 | `validatePack`        | `(envelope: Uint8Array, publisherKeys: readonly PublisherKeyPair[], options?: { threshold?: number; host?: Host }) => void`                  | Validates a signed pack envelope with the Rust verifier compiled to wasm. Returns on acceptance, throws `PackValidationError` on refusal. `threshold` defaults to 1; `host` defaults to `nodeCryptoHost`, the Node `node:crypto` host.       |

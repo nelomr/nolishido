@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.11 (2026-12-20)
+
+### Features
+
+- add master keys in the OS keychain and HKDF file key derivation
+- read and write keychain items through the OS keychain with local persistence on Windows
+- master keys in the OS keychain and HKDF file key derivation (#23)
+- record the cipher format version per file in the keychain item
+- record the cipher format version per file in the keychain item (#26)
+- open one encrypted SQLCipher file per module through the vault
+- open one encrypted SQLCipher file per module through the vault (#27)
+- run each module's migrations in order, one transaction per step
+- run each module's migrations in order, one transaction per step (#28)
+- log through the log facade without key material
+- log through the log facade without key material (#30)
+
 ## 0.1.10 (2026-12-19)
 
 ### Features

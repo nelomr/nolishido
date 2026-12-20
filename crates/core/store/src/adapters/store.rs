@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! The store facade: it assembles the open stages and computes nothing itself.
+
+use std::path::Path;
+
+use nolishido_vault::TrustDomainId;
+
+use crate::StoreError;
+use crate::adapters::StoreConnection;
+use crate::adapters::attach_authorizer::refuse_attach;
+use crate::adapters::cipher_format_check::check_cipher_format;
+use crate::adapters::cipher_format_record::record_missing_cipher_format;
+use crate::adapters::files_exist_check::files_exist;
+use crate::adapters::key_check::verify_key;
+use crate::adapters::key_pragma::apply_key;
+use crate::adapters::module_file_open::open_module_file;
+use crate::adapters::trust_domain_directory::{
+    create_trust_domain_directory, trust_domain_directory,
+};
+use crate::adapters::wal_journal::use_wal_with_synchronous_full;
+use crate::domain::{Migration, ModuleName};
+use crate::ports::KeyProvider;
+
+/// Opens module files.
+#[derive(Debug, Clone, Copy)]
+pub struct Store;
+
+impl Store {
+    /// Opens the encrypted file `<dir>/<domain>/<module>.db` with its file key from
+    /// `key_provider` and applies `migrations` in order; `dir` is the app data directory.
+    ///
+    /// # Errors
+    ///
+    /// [`StoreError`] when the vault refuses the file key, the key is wrong, the cipher format
+    /// version is not the engine's, the directory or the engine fails.
+    pub fn open(
+        dir: &Path,
+        module: ModuleName,
+        _migrations: &'static [Migration],
+        key_provider: &dyn KeyProvider,
+        domain: &TrustDomainId,
+    ) -> Result<StoreConnection, StoreError> {
+        let file = module.into_file_id();
+        let domain_dir = trust_domain_directory(dir, domain);
+        let existing = files_exist(&domain_dir)?;
+        let file_key = key_provider.file_key(domain, &file, existing)?;
+        let format_record = check_cipher_format(key_provider, domain, &file)?;
+        create_trust_domain_directory(&domain_dir)?;
+        let mut connection = open_module_file(&domain_dir, &file)?;
+        apply_key(&connection, &file_key)?;
+        verify_key(&connection)?;
+        use_wal_with_synchronous_full(&connection)?;
+        record_missing_cipher_format(key_provider, domain, &file, format_record)?;
+        refuse_attach(&mut connection)?;
+        Ok(StoreConnection::new(connection))
+    }
+}

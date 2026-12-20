@@ -31,7 +31,8 @@ pub trait KeychainStore: Send + Sync {
     ) -> Result<(), KeychainError>;
 }
 
-/// Private supertrait that seals [`RandomBytes`]: only types of this crate can implement it.
+/// Private supertrait that seals [`RandomBytes`] and [`KeyProvider`]: only types of this crate can
+/// implement them.
 pub(crate) mod sealed {
     pub trait Sealed {}
 }
@@ -50,7 +51,9 @@ pub trait RandomBytes: sealed::Sealed + Send + Sync {
 
 /// What the store asks of the vault: file keys and the recorded cipher format version of each file.
 /// It never hands out a master key.
-pub trait KeyProvider: Send + Sync {
+///
+/// Sealed: only the vault implements it (docs/semver.md, "API evolution").
+pub trait KeyProvider: sealed::Sealed + Send + Sync {
     /// The key of the file `file` of `domain`; `files_exist` tells whether the trust domain already
     /// has files, so a missing master key is told apart from a first run.
     ///

@@ -2227,11 +2227,16 @@ dependencies = [
 name = "nolishido-shell-desktop"
 version = "0.3.0"
 dependencies = [
+ "log",
  "nolishido-shell",
+ "nolishido-updater",
+ "nolishido-vault",
+ "rustls",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
+ "tauri-plugin-updater",
 ]
 
 [[package]]

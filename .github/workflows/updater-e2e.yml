@@ -1,0 +1,330 @@
+name: Updater end to end
+
+# Manual end-to-end run of the updater on an ephemeral GitHub-hosted Apple silicon macOS runner. The
+# neutral shell is built twice as a debug app bundle, versions 0.0.1 and 0.0.2, with
+# `--cfg nolishido_updater_e2e`, which only this workflow sets: it compiles in a test harness that
+# refuses to start anywhere but on a GitHub-hosted runner, reads the test root and the release url
+# from the environment, accepts every verified update without asking, and writes or reads one
+# keychain item. Every key is a throwaway made in the job under the runner's temp dir (the release
+# trust keys, the minisign keys and a self-signed code signing identity in a temporary default
+# keychain); no repository secret or variable is read and nothing is uploaded. A loopback server
+# serves the release. Version 0.0.1 runs twice against it: first offered an artifact whose minisign
+# signature another key made, which must install nothing; then offered the real one, which must
+# install, restart as 0.0.2 and read the keychain item 0.0.1 wrote, with no prompt. Manual dispatch
+# only.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  updater-e2e:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      RUSTFLAGS: --cfg nolishido_updater_e2e
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Require an Apple silicon runner
+        run: |
+          arch=$(uname -m)
+          echo "Runner architecture: $arch"
+          if [ "$arch" != arm64 ]; then
+            echo "::error::the updater end to end run needs an arm64 runner, got $arch"
+            exit 1
+          fi
+          echo "E2E_WORK=$RUNNER_TEMP/updater-e2e" >> "$GITHUB_ENV"
+          printf '## Updater end to end\n\n- Runner architecture: `%s`\n' "$arch" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # The toolchain comes from rust-toolchain.toml; rustup installs it on first use.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
+      - name: Make a throwaway code signing identity in a temporary default keychain
+        run: |
+          dir="$E2E_WORK/identity"
+          mkdir -p "$dir"
+          cat > "$dir/openssl.cnf" <<'EOF'
+          [req]
+          distinguished_name = subject
+          prompt = no
+          [subject]
+          CN = Nolishido Updater E2E Test Signing
+          [codesign]
+          basicConstraints = critical, CA:false
+          keyUsage = critical, digitalSignature
+          extendedKeyUsage = critical, codeSigning
+          EOF
+          p12_password=$(/usr/bin/openssl rand -hex 16)
+          keychain_password=$(/usr/bin/openssl rand -hex 16)
+          echo "::add-mask::$p12_password"
+          echo "::add-mask::$keychain_password"
+          /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 1 -config "$dir/openssl.cnf" \
+            -extensions codesign -keyout "$dir/identity.key" -out "$dir/identity.crt"
+          /usr/bin/openssl pkcs12 -export -inkey "$dir/identity.key" -in "$dir/identity.crt" \
+            -out "$dir/identity.p12" -passout "pass:$p12_password"
+          rm "$dir/identity.key"
+          keychain="$E2E_WORK/test.keychain-db"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          security import "$dir/identity.p12" -k "$keychain" -P "$p12_password" -T /usr/bin/codesign
+          rm "$dir/identity.p12"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" > /dev/null
+          read -ra searched <<< "$(security list-keychains -d user | xargs)"
+          security list-keychains -d user -s "$keychain" "${searched[@]}"
+          security default-keychain -d user -s "$keychain"
+          identity=$(security find-identity -p codesigning "$keychain" \
+            | awk '/"Nolishido Updater E2E Test Signing"/ { print $2; exit }')
+          if [ -z "$identity" ]; then
+            echo "::error::the code signing identity is not in the temporary keychain"
+            exit 1
+          fi
+          echo "Code signing identity: $identity"
+          echo "APPLE_SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      # The update key signs the 0.0.2 artifact; its public key goes in the release manifest and in the
+      # updater plugin's config key. The other key signs the same artifact bytes for the refused run.
+      - name: Make throwaway minisign keys
+        run: |
+          keys="$E2E_WORK/minisign"
+          mkdir -p "$keys"
+          password=$(/usr/bin/openssl rand -hex 16)
+          echo "::add-mask::$password"
+          for name in update other; do
+            pnpm --filter @nolishido/shell-desktop tauri signer generate --ci \
+              --password "$password" --write-keys "$keys/$name.key" > /dev/null
+          done
+          echo "TAURI_SIGNING_PRIVATE_KEY_PASSWORD=$password" >> "$GITHUB_ENV"
+
+      - name: Build version 0.0.1
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.temp }}/updater-e2e/minisign/update.key
+        run: |
+          node scripts/updater-e2e/write-build-config.ts --version 0.0.1 \
+            --pubkey-file "$E2E_WORK/minisign/update.key.pub" --out "$E2E_WORK/build-0.0.1.json"
+          pnpm --filter @nolishido/shell-desktop tauri build --debug --bundles app \
+            --config "$E2E_WORK/build-0.0.1.json"
+          bundles=(target/debug/bundle/macos/*.app)
+          if [ "${#bundles[@]}" -ne 1 ]; then
+            echo "::error::expected one app bundle, found ${#bundles[@]}"
+            exit 1
+          fi
+          mkdir -p "$E2E_WORK/builds/0.0.1"
+          ditto "${bundles[0]}" "$E2E_WORK/builds/0.0.1/$(basename "${bundles[0]}")"
+
+      - name: Build version 0.0.2 and its update artifact
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ runner.temp }}/updater-e2e/minisign/update.key
+        run: |
+          node scripts/updater-e2e/write-build-config.ts --version 0.0.2 \
+            --pubkey-file "$E2E_WORK/minisign/update.key.pub" --out "$E2E_WORK/build-0.0.2.json"
+          pnpm --filter @nolishido/shell-desktop tauri build --debug --bundles app \
+            --config "$E2E_WORK/build-0.0.2.json"
+          bundles=(target/debug/bundle/macos/*.app)
+          artifacts=(target/debug/bundle/macos/*.app.tar.gz)
+          if [ "${#bundles[@]}" -ne 1 ] || [ "${#artifacts[@]}" -ne 1 ]; then
+            echo "::error::expected one app bundle and one update artifact"
+            exit 1
+          fi
+          next="$E2E_WORK/builds/0.0.2"
+          mkdir -p "$next"
+          ditto "${bundles[0]}" "$next/$(basename "${bundles[0]}")"
+          cp "${artifacts[0]}" "$next/update.app.tar.gz"
+          cp "${artifacts[0]}.sig" "$next/update.app.tar.gz.sig"
+
+      - name: Compare the designated requirements of 0.0.1 and 0.0.2
+        run: |
+          requirement() {
+            codesign --display --requirements - "$1" 2>&1 | sed -n 's/^.*designated => //p'
+          }
+          bundle() {
+            local bundles=("$E2E_WORK/builds/$1"/*.app)
+            printf '%s' "${bundles[0]}"
+          }
+          first=$(requirement "$(bundle 0.0.1)")
+          second=$(requirement "$(bundle 0.0.2)")
+          echo "0.0.1: $first"
+          echo "0.0.2: $second"
+          if [ -z "$first" ] || [ "$first" != "$second" ] || [[ "$first" == *cdhash* ]]; then
+            echo "::error::0.0.1 and 0.0.2 must share one certificate-based designated requirement"
+            exit 1
+          fi
+          printf -- '- Designated requirement of 0.0.1 and 0.0.2: `%s`\n' "$first" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Sign the update artifact with the other minisign key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY_PATH: ${{ runner.temp }}/updater-e2e/minisign/other.key
+        run: |
+          mkdir -p "$E2E_WORK/other"
+          cp "$E2E_WORK/builds/0.0.2/update.app.tar.gz" "$E2E_WORK/other/update.app.tar.gz"
+          pnpm --filter @nolishido/shell-desktop tauri signer sign --app-version 0.0.2 \
+            "$E2E_WORK/other/update.app.tar.gz" > /dev/null
+          test -s "$E2E_WORK/other/update.app.tar.gz.sig"
+
+      # One step owns the loopback server and the app processes, and stops them all on exit. The app is
+      # started by its executable, so it gets the harness's environment; the restart after the update
+      # passes that environment on to 0.0.2.
+      - name: Run the refused update, then the update
+        run: |
+          work="$E2E_WORK"
+          release="$work/release"
+          install="$work/install"
+          documents="$work/documents"
+          app_log="$HOME/Library/Logs/com.nolishido.shell/nolishido.log"
+          server_log="$work/server.log"
+          artifact_path="app/0.0.2/nolishido-core.app.tar.gz"
+          server_pid=""
+          app_pid=""
+          stop_all() {
+            if [ -n "$app_pid" ]; then kill "$app_pid" 2> /dev/null || true; fi
+            pkill -f "$install/" 2> /dev/null || true
+            if [ -n "$server_pid" ]; then kill "$server_pid" 2> /dev/null || true; fi
+          }
+          trap stop_all EXIT
+          summary() { printf -- '- %s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; }
+          fail() {
+            echo "::error::$1"
+            summary "FAILED: $1"
+            exit 1
+          }
+          wait_for() {
+            local what=$1 seconds=$2 deadline
+            shift 2
+            deadline=$((SECONDS + seconds))
+            until "$@"; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                fail "no $what within ${seconds}s"
+              fi
+              sleep 2
+            done
+          }
+          log_size() { if [ -f "$app_log" ]; then wc -c < "$app_log" | tr -d ' '; else echo 0; fi; }
+          server_lines() { if [ -f "$server_log" ]; then wc -l < "$server_log" | tr -d ' '; else echo 0; fi; }
+          app_log_since() { if [ -f "$app_log" ]; then tail -c "+$(($1 + 1))" "$app_log"; fi; }
+          server_log_since() { if [ -f "$server_log" ]; then tail -n "+$(($1 + 1))" "$server_log"; fi; }
+          app_log_has() {
+            local since
+            since=$(app_log_since "$1")
+            grep -qF -- "$2" <<< "$since"
+          }
+          server_log_has() {
+            local since
+            since=$(server_log_since "$1")
+            grep -qxF -- "$2" <<< "$since"
+          }
+          first_line() {
+            local since
+            since=$(app_log_since "$1")
+            grep -F -m 1 -- "$2" <<< "$since" || true
+          }
+          installed_version() {
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$install/$app_name/Contents/Info.plist"
+          }
+          installed_version_is() { [ "$(installed_version 2> /dev/null)" = "$1" ]; }
+          # The app log after 0.0.1's last startup line: what 0.0.2 wrote after the restart.
+          after_last_start() {
+            app_log_since "$1" | awk -v mark="startup version=0.0.1 identifier=" \
+              'index($0, mark) { kept = ""; next } { kept = kept $0 "\n" } END { printf "%s", kept }'
+          }
+          next_started_and_read_item() {
+            local after
+            after=$(after_last_start "$1")
+            grep -qF "startup version=0.0.2 identifier=" <<< "$after" \
+              && grep -qF "keychain probe: item read" <<< "$after"
+          }
+          launch() {
+            NOLISHIDO_E2E_ROOT="$documents/root.json" NOLISHIDO_E2E_RELEASE_URL="$base" \
+              "$install/$app_name/Contents/MacOS/$executable" >> "$work/app-output.log" 2>&1 &
+            app_pid=$!
+          }
+          stop_app() {
+            kill "$app_pid" 2> /dev/null || true
+            wait "$app_pid" 2> /dev/null || true
+            app_pid=""
+          }
+          restore_app() {
+            rm -rf "${install:?}/$app_name"
+            ditto "$work/builds/0.0.1/$app_name" "$install/$app_name"
+          }
+
+          bundles=("$work/builds/0.0.1"/*.app)
+          app_name=$(basename "${bundles[0]}")
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${bundles[0]}/Contents/Info.plist")
+          mkdir -p "$release/app/0.0.2" "$release/root" "$install"
+
+          node scripts/updater-e2e/serve-release.ts --dir "$release" --port-file "$work/port" \
+            --log "$server_log" > "$work/server-output.log" 2>&1 &
+          server_pid=$!
+          wait_for "server port" 30 test -s "$work/port"
+          base="http://127.0.0.1:$(cat "$work/port")/"
+
+          cp "$work/builds/0.0.2/update.app.tar.gz" "$release/$artifact_path"
+          node scripts/updater-e2e/write-release.ts --version 0.0.2 --target-key darwin-aarch64 \
+            --artifact "$release/$artifact_path" --artifact-url "$base$artifact_path" \
+            --signature "$work/builds/0.0.2/update.app.tar.gz.sig" \
+            --bad-signature "$work/other/update.app.tar.gz.sig" \
+            --minisign-public-key "$work/minisign/update.key.pub" --out-dir "$documents"
+          cp "$documents/timestamp.json" "$release/app/timestamp.json"
+
+          echo "Refused run: an artifact signed by another minisign key"
+          cp "$documents/latest-bad.json" "$release/app/latest.json"
+          restore_app
+          executable_before=$(shasum -a 256 "$install/$app_name/Contents/MacOS/$executable" | cut -d ' ' -f 1)
+          log_offset=$(log_size)
+          server_offset=$(server_lines)
+          launch
+          wait_for "keychain item written by 0.0.1" 120 app_log_has "$log_offset" "keychain probe: item written"
+          wait_for "refused download" 180 app_log_has "$log_offset" "update 0.0.2 not downloaded:"
+          stop_app
+          server_log_has "$server_offset" "GET /$artifact_path 200" || fail "0.0.1 did not download the artifact"
+          ! app_log_has "$log_offset" "startup version=0.0.2 " || fail "0.0.2 started after the refused download"
+          installed_version_is 0.0.1 || fail "the installed version is $(installed_version) after the refused download"
+          executable_after=$(shasum -a 256 "$install/$app_name/Contents/MacOS/$executable" | cut -d ' ' -f 1)
+          [ "$executable_before" = "$executable_after" ] || fail "the executable changed after the refused download"
+          summary "Refused run, keychain: \`$(first_line "$log_offset" "keychain probe: item written")\`" \
+            "Refused run, download: \`$(first_line "$log_offset" "update 0.0.2 not downloaded:")\`" \
+            "Refused run: artifact requested (\`GET /$artifact_path 200\`), installed version still 0.0.1, executable unchanged"
+
+          echo "Update run: the artifact signed by the release manifest's minisign key"
+          cp "$documents/latest-good.json" "$release/app/latest.json"
+          restore_app
+          log_offset=$(log_size)
+          server_offset=$(server_lines)
+          launch
+          wait_for "installed version 0.0.2" 300 installed_version_is 0.0.2
+          wait_for "0.0.2 startup and keychain read" 120 next_started_and_read_item "$log_offset"
+          server_log_has "$server_offset" "GET /$artifact_path 200" || fail "0.0.1 did not download the artifact"
+          after=$(after_last_start "$log_offset")
+          summary "Update run: installed \`CFBundleShortVersionString\` is $(installed_version)" \
+            "Update run, 0.0.2 started: \`$(grep -F -m 1 "startup version=0.0.2 identifier=" <<< "$after")\`" \
+            "Update run, 0.0.2 keychain: \`$(grep -F -m 1 "keychain probe: item read" <<< "$after")\`"
+          while IFS= read -r line; do
+            summary "Update run, platform lookup: \`$line\`"
+          done < <(app_log_since "$log_offset" | grep -F "Searching for updater target" | sort -u)
+
+      - name: Show the logs of a failed run
+        if: failure()
+        run: |
+          for file in "$HOME/Library/Logs/com.nolishido.shell/nolishido.log" "$E2E_WORK/server.log" \
+            "$E2E_WORK/server-output.log" "$E2E_WORK/app-output.log"; do
+            echo "::group::$file"
+            if [ -f "$file" ]; then cat "$file"; fi
+            echo "::endgroup::"
+          done

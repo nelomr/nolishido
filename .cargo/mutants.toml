@@ -96,6 +96,7 @@ examine_globs = [
   "crates/core/updater/src/domain/version_floor.rs",
   "crates/core/updater/src/domain/running_target.rs",
   "crates/core/updater/src/domain/offer_match.rs",
+  "crates/core/updater/src/domain/release_location.rs",
   "crates/core/updater/src/adapters/primary_root_rotation.rs",
   "crates/core/updater/src/adapters/root_chain_json.rs",
 ]

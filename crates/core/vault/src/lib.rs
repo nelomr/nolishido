@@ -4,11 +4,15 @@
 
 //! Master keys in the OS keychain and file key derivation behind a `KeyProvider` port.
 
+mod adapters;
 mod domain;
 mod ports;
 
+#[cfg(all(feature = "os-keychain", any(target_os = "macos", windows)))]
+pub use adapters::OsKeychain;
+pub use adapters::{AwsLcRandomBytes, Vault};
 pub use domain::{
-    CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, SecretDocument, TrustDomainId,
-    VaultError,
+    BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, SecretDocument,
+    TrustDomainId, VaultError,
 };
 pub use ports::{KeyProvider, KeychainStore, RandomBytes};

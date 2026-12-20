@@ -20,6 +20,8 @@ repository = "https://github.com/nelomr/nolishido"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# Declares the cfg that only the dispatched os-keychain workflow sets (rustc check-cfg).
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(nolishido_os_keychain_tests)'] }
 
 [workspace.lints.clippy]
 pedantic = { level = "deny", priority = -1 }

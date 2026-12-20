@@ -2,6 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+/// The lowercase hex digit of each nibble value.
+const HEX_DIGITS: &[u8; 16] = b"0123456789abcdef";
+
 /// The 32-byte key of one store file, zeroized on drop.
 pub struct FileKey(zeroize::Zeroizing<[u8; 32]>);
 
@@ -12,10 +15,18 @@ impl FileKey {
         Self(key)
     }
 
-    /// The raw key bytes. Temporary: it is narrowed when the file key derivation lands.
+    /// The key as 64 lowercase hex digits, for the store's `PRAGMA key`; the text is zeroized on drop.
+    ///
+    /// The digits are written straight into the zeroized text, whose capacity is reserved up front so
+    /// no unzeroized copy is ever left behind by a reallocation.
     #[must_use]
-    pub fn bytes(&self) -> &[u8; 32] {
-        &self.0
+    pub fn expose_hex(&self) -> zeroize::Zeroizing<String> {
+        let mut hex = zeroize::Zeroizing::new(String::with_capacity(self.0.len() * 2));
+        for byte in self.0.iter() {
+            hex.push(char::from(HEX_DIGITS[usize::from(byte >> 4)]));
+            hex.push(char::from(HEX_DIGITS[usize::from(byte & 0x0f)]));
+        }
+        hex
     }
 }
 

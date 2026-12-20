@@ -20,6 +20,9 @@ pub enum VaultError {
     /// Random bytes could not be generated.
     #[error("random bytes could not be generated")]
     RandomUnavailable,
+    /// The file key could not be derived from the master key.
+    #[error("the file key could not be derived from the master key")]
+    KeyDerivationFailed,
     /// An id does not match its pattern.
     #[error("an id does not match its pattern")]
     InvalidId,

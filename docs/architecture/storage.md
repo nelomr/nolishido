@@ -45,8 +45,22 @@ release date. Nolishido ships on 4.x and migrates later, under control:
   (`PRAGMA key = "x'…'"`); no passphrase KDF. One keychain item instead of one per file keeps macOS
   keychain prompts to a minimum when the app identity changes on update.
 - Keychain service name: the bundle id for every item (`<bundle id>` for each app, and
-  `com.nolishido.shell` for the neutral shell, so apps with distinct bundle ids never share entries); the account name, one per
-  trust domain, is fixed by the vault later.
+  `com.nolishido.shell` for the neutral shell, so apps with distinct bundle ids never share entries).
+- Keychain item (one per trust domain): account `master-key.<trust domain id>`, service the bundle id.
+  Its value is the JSON document `{"v":1,"master_key":"<standard base64 of 32 bytes>","files":{"<file id>":<cipher format version>}}`.
+  An unknown member, another `v`, another key length or a missing `files` is refused as a corrupt item.
+- Missing-key rule: with no item and store files already existing, the vault returns the missing-master-key
+  error and creates nothing (a lost item is never silently replaced); with no item and no files, it creates
+  the master key. Recording a cipher format version for a trust domain with no item is refused with the
+  same error and creates nothing; reading one returns none.
+- Known limits: (a) when the item buffer `Vec` grows past its reserved capacity while the item is written,
+  the reallocation leaves a copy that is not zeroized; (b) a `master_key` value with JSON escapes is
+  refused, but serde_json first copies it into its own non-zeroized scratch buffer (the vault's writer
+  never emits escapes); a corrupt item whose string value lands on a mistyped member (an escaped
+  `master_key` included) is copied by serde into the `serde_json::Error` message or serde_json's scratch
+  buffer, never printed and not zeroized; (c) `Zeroizing<[u8; 32]>` values moved by value can leave stack
+  copies (zeroize's documented caveat).
+- Wiring rule: the item lock serialises one `Vault` instance, so the app builds one `Vault` per process.
 - The vault stores only the master keys (one keychain item per trust domain, with an id) and records
   the cipher format version of each file; file keys are derived, never stored. Keys never appear in
   logs, errors or `Debug`.

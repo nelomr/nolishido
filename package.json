@@ -1,6 +1,6 @@
 {
   "name": "nolishido",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Nolishido: local-first, deterministic desktop platform for vertical workstations.",
   "license": "MPL-2.0",

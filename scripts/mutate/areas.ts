@@ -12,4 +12,5 @@ export const AREAS: Record<string, MutationArea> = {
   "pack-sdk": { mutate: ["packages/core/pack-sdk/src/**/*.ts"] },
   "release-only": { mutate: ["scripts/release-only/decision.ts"] },
   "core-boundary": { mutate: ["scripts/core-boundary/scan.ts"] },
+  "release-guard": { mutate: ["scripts/release-guard/decision.ts"] },
 };

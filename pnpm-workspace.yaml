@@ -8,16 +8,22 @@ catalog:
   "@commitlint/cli": ^21.3.0
   "@commitlint/config-conventional": ^21.3.0
   "@pinia/colada": ^2.0.3
-  "@stryker-mutator/core": ^10.1.1
-  "@stryker-mutator/vitest-runner": ^10.1.1
+  "@stryker-mutator/core": ^10.2.0
+  "@stryker-mutator/vitest-runner": ^10.2.0
   "@tauri-apps/api": ^2.13.0
   "@tauri-apps/cli": ^2.13.1
   "@types/node": ^26.6.5
-  "@vitejs/plugin-vue": ^6.1.1
+  "@vitejs/plugin-vue": ^6.1.2
   eslint-plugin-security: ^4.2.1
-  pinia: ^4.1.0
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.2000
-  vite-plus: 1.10.0
-  vue: ^3.5.47
+  pinia: ^4.1.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
+  vite-plus: 1.11.1
+  vue: ^3.5.48
 overrides:
   vite@*: "catalog:"
+  # Dev-only advisory fixes for transitive dependencies whose parent still pins a vulnerable range.
+  # Remove each line once its parent ships a release that depends on the patched version.
+  # @stryker-mutator/core depends on minimatch ~10.2; patched from 11.0.8.
+  "@stryker-mutator/core>minimatch": 11.0.16
+  # typed-rest-client (through @stryker-mutator/core) pins qs 6.15.1; patched from 6.16.1.
+  typed-rest-client>qs: 6.17.2

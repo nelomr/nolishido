@@ -17,7 +17,7 @@
 ![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?style=flat-square)
 ![Last commit](https://img.shields.io/github/last-commit/nelomr/nolishido?style=flat-square)
 
-[What it solves](#what-it-solves) | [Contents](#contents) | [Quick start](#quick-start) | [Extending](#extending) | [Status](#status) | [Licence](#licence)
+[What it solves](#what-it-solves) | [Contents](#contents) | [Quick start](#quick-start) | [Extending](#extending) | [Signed formats](#signed-formats) | [Status](#status) | [Licence](#licence)
 
 </div>
 
@@ -116,6 +116,15 @@ nolishido_shell::run_with_extension(tauri::generate_context!(), icons, |extensio
     extension.manage(MyState::default())
 })
 ```
+
+## Signed formats
+
+`nolishido-trust`, `nolishido-updater` and `@nolishido/pack-sdk` share one signed envelope. Its trust
+model is TUF's (roles, thresholds, root rotation, expiry, anti-rollback, a timestamp role), but the
+documents are not TUF metadata: they sign exact bytes with the DSSE pre-authentication encoding instead
+of canonical JSON, and every signing key signs twice, with Ed25519 and with ML-DSA-65, both required.
+[docs/architecture/signatures.md](docs/architecture/signatures.md) explains each difference, why the
+signatures are hybrid, what this gives up, and when the formats would become TUF-compatible.
 
 ## Status
 

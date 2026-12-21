@@ -19,6 +19,14 @@ ids and validates signed packs with the Rust verifier compiled to wasm. `signPac
 the pack manifest: the payload bytes are signed as given. Run `validatePack` on the result to check
 it. `signEnvelope` does not validate the payload type or the payload either: both are signed as given.
 
+## Design
+
+The envelope signs the exact payload bytes through the DSSE v1 pre-authentication encoding, so nothing
+is canonicalised. Each key signs twice, with Ed25519 and ML-DSA-65; the verifier counts a key only when
+both signatures are valid. Base64 is standard and padded only, and every signature entry carries its
+`alg`. `computeKeyId` hashes the raw public keys of the pair, not a canonical JSON key object as TUF
+does, so TUF tools compute other key ids. The reasons and costs: [signatures.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/signatures.md).
+
 ## Install
 
 ```sh

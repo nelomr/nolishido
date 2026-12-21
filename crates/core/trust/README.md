@@ -34,6 +34,15 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-trust).
   aws-lc-rs adapters (`AwsLcEd25519`, `AwsLcMlDsa65`, `AwsLcSha256`); `InMemorySeenVersions` is an
   in-memory record.
 
+## Design
+
+The model is TUF's: roles with thresholds, root rotation signed by the old and the new root, expiry and
+anti-rollback. The formats are not TUF metadata. Envelopes sign exact payload bytes with the DSSE v1
+pre-authentication encoding, not canonical JSON; a key id hashes the raw Ed25519 and ML-DSA-65 public
+keys, so it names the hybrid pair as one key; unknown members are refused. A key counts only with both
+signatures valid, which a TUF threshold cannot express. The reasons, the costs and the conditions for
+TUF compatibility are in [signatures.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/signatures.md).
+
 ## Stability
 
 Versions are 0.x: the public API may break in a minor release. See the

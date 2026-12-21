@@ -2199,7 +2199,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-pack"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -2214,7 +2214,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-shell"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -2225,7 +2225,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-shell-desktop"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "log",
  "nolishido-shell",
@@ -2241,7 +2241,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-store"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.23.1",
  "log",
@@ -2255,7 +2255,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-trust"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -2270,7 +2270,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-updater"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.23.1",
  "log",
@@ -2291,7 +2291,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-vault"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "apple-native-keyring-store",
  "aws-lc-rs",

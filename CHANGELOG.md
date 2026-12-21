@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.3.1 (2026-12-21)
+
+### Features
+
+- check and install signed updates
+- release guard check for test build markers, the root key id and workflow secrets
+- publish nolishido-trust and nolishido-updater
+
+#### Check and install signed updates
+
+Add the nolishido-updater crate: it verifies a release manifest and its timestamp against the primary
+root, keeps the rotated root chain on top of the embedded root, and checks a downloaded artifact against
+the manifest before it installs. The trust crate exposes `Version::get`, `lowercase_hex` and
+`sha256_from_lowercase_hex` publicly.
+
+#### Publish nolishido-trust and nolishido-updater
+
+The trust and updater crates are published on crates.io next to the shell. The public enums of
+nolishido-trust that may grow, all but `HostAnswer`, are `#[non_exhaustive]`.
+
+### Fixes
+
+- give the end-to-end updater build serde_json for the generated context
+
 ## 0.3.0 (2026-12-20)
 
 ### Breaking Changes

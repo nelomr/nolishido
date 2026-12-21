@@ -6,10 +6,12 @@
 //! algorithms; the native-only modules use the `aws-lc-rs` adapters with keys generated at test
 //! time. Covered: envelope shape, unknown members and non-object forms, signatures over type and
 //! payload (DSSE PAE), hybrid signatures per key, small-order Ed25519 key policy (checked with a spy
-//! port), keys of the role, role threshold with one or several keys, and unknown algorithms.
+//! port), keys of the role, role threshold with one or several keys, unknown algorithms, and an
+//! envelope with any one byte replaced, removed or inserted.
 
 mod dsse_pae;
 mod envelope_shape;
+mod envelope_with_one_byte_changed;
 mod fake_signature_algorithm;
 #[cfg(not(target_arch = "wasm32"))]
 mod generated_hybrid_key;

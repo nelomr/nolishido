@@ -50,7 +50,7 @@ impl NolishidoRoles {
     }
 
     /// Root metadata version 1 delegating the six roles, with no `registry_url`.
-    fn payload(&self) -> Value {
+    pub fn payload(&self) -> Value {
         let roles: Map<String, Value> = [
             ("root", &self.root),
             ("publishers", &self.publishers),

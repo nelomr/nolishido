@@ -8,6 +8,7 @@ use super::{ApiHost, ModuleId, RootKind};
 
 /// Whether a pack version needs the user's acceptance before install.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Acceptance {
     /// The user must accept this pack version.
     Required,
@@ -17,6 +18,7 @@ pub enum Acceptance {
 
 /// The review status of a pack version, decided from its trust root.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Review {
     /// Trusted through the primary root: reviewed by Nolishido.
     Reviewed,

@@ -19,7 +19,7 @@ export const CORE_BOUNDARY_TERMS: BoundaryTerms = {
     "422747271a119ce7ece4fc95f2a55e9368be7e804e7c2e49f8925fa7eabf311b",
     "587c6e63b3431b15f259c70783e03697ace3dbe67e35a620484351996357bd06",
   ],
-  publishedCrates: ["nolishido-shell"],
+  publishedCrates: ["nolishido-shell", "nolishido-trust", "nolishido-updater"],
   publishedPackages: ["@nolishido/pack-sdk", "@nolishido/ui"],
   repository: "https://github.com/nelomr/nolishido",
   headerExtensions: [".rs", ".ts", ".mts", ".mjs", ".vue"],

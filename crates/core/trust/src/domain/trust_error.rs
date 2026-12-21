@@ -143,6 +143,7 @@ impl TrustError {
 
 /// What made an envelope or metadata malformed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum MalformedReason {
     /// Not JSON, or a missing, unknown or wrongly typed member.
     Shape,

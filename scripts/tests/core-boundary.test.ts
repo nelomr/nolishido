@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { type BoundaryTerms, type Finding, scan, type ScanInput } from "../core-boundary/scan.ts";
+import { CORE_BOUNDARY_TERMS } from "../core-boundary/terms.ts";
 
 type ScanFile = ScanInput["files"][number];
 type ScanCrate = ScanInput["crates"][number];
@@ -14,6 +15,8 @@ const REPOSITORY = "https://example.invalid/x/y";
 const PRIVATE_PATH = "zone-x/";
 const PRIVATE_APP_NAME = "app-x-desktop";
 const EXCLUDED_PATH = "tools/term-table.ts";
+const TRUST = "nolishido-trust";
+const UPDATER = "nolishido-updater";
 
 const FIXTURE_TERMS: BoundaryTerms = {
   privatePaths: [PRIVATE_PATH, "zone-y/"],
@@ -328,6 +331,31 @@ describe("Published package set", () => {
   ])("Published package with wrong metadata is refused ($label)", ({ input, name, term }) => {
     const expected: Finding[] = [{ path: name, rule: "published-set", term }];
     expect(scan(input)).toEqual(expected);
+  });
+
+  it("Trust and updater crates are in the published set", () => {
+    const repository = "https://github.com/nelomr/nolishido";
+    const crates: ScanCrate[] = [
+      { name: TRUST, publishable: true, license: "MPL-2.0", repository, dir: "crates/core/trust" },
+      {
+        name: UPDATER,
+        publishable: true,
+        license: "MPL-2.0",
+        repository,
+        dir: "crates/core/updater",
+      },
+    ];
+    const input: ScanInput = {
+      terms: CORE_BOUNDARY_TERMS,
+      files: [],
+      crates,
+      packages: [],
+      licenses: crates.map((crate) => ({ dir: crate.dir, sameAsRoot: true })),
+    };
+
+    const named = scan(input).filter((finding) => [TRUST, UPDATER].includes(finding.path));
+
+    expect(named).toEqual([]);
   });
 });
 

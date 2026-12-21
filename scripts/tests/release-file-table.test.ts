@@ -21,5 +21,8 @@ describe("Release-file table", () => {
     expect([...knope.cargoLockDependencies].sort()).toEqual(
       [...RELEASE_FILE_TABLE.cargoLockEntries].sort(),
     );
+    expect([...knope.cargoTomlDependencies].sort()).toEqual(
+      [...RELEASE_FILE_TABLE.workspaceDependencies].sort(),
+    );
   });
 });

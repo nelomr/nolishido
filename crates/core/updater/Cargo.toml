@@ -5,14 +5,16 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["tauri", "updater", "signature", "release", "post-quantum"]
+categories = ["gui", "cryptography"]
 description = "Release manifest verification, root chain walk and artifact check for Nolishido updates."
 
 [dependencies]
 base64 = "0.23"
 log = "0.4"
 mutants = "0.0.4"
-nolishido-trust = { path = "../trust" }
+nolishido-trust.workspace = true
 reqwest = { version = "0.13", default-features = false, features = [
   "blocking",
   "rustls-no-provider",

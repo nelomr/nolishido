@@ -49,12 +49,14 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 
 ## Contents
 
-| Item                  | Kind        | What it is                                                                      |
-| --------------------- | ----------- | ------------------------------------------------------------------------------- |
-| `nolishido-shell`     | Rust crate  | The shell library: tray, window state, single instance, logging, `run_with`.    |
-| Nolishido Core app    | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository. |
-| `@nolishido/ui`       | npm package | Declarative UI blocks rendered from data.                                       |
-| `@nolishido/pack-sdk` | npm package | Pack contract: schema, signed-pack validator and signature policy.              |
+| Item                  | Kind        | What it is                                                                                     |
+| --------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
+| `nolishido-shell`     | Rust crate  | The shell library: tray, window state, single instance, logging, `run_with`.                   |
+| `nolishido-trust`     | Rust crate  | Trust chain for signed metadata: root metadata, envelopes, publishers list and registry index. |
+| `nolishido-updater`   | Rust crate  | Signed updates for Tauri apps: release manifest, timestamp, root chain and artifact check.     |
+| Nolishido Core app    | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                |
+| `@nolishido/ui`       | npm package | Declarative UI blocks rendered from data.                                                      |
+| `@nolishido/pack-sdk` | npm package | Pack contract: schema, signed-pack validator and signature policy.                             |
 
 ```mermaid
 flowchart LR

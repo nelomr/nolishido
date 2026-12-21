@@ -6,6 +6,7 @@ use super::{MetadataKind, PackId, TrustRootId};
 
 /// The `SeenVersions` key: a metadata kind of a trust root, or a full pack id of a trust root.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum VersionedItem {
     Metadata {
         root: TrustRootId,

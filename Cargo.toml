@@ -19,6 +19,10 @@ rust-version = "1.100"
 license = "MPL-2.0"
 repository = "https://github.com/nelomr/nolishido"
 
+[workspace.dependencies.nolishido-trust]
+version = "0.3.0"
+path = "crates/core/trust"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 # Declares the cfgs that only the dispatched os-keychain and updater end-to-end workflows set

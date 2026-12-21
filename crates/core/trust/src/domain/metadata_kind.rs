@@ -4,6 +4,7 @@
 
 /// The metadata files that anti-rollback and the embedded minimums cover.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum MetadataKind {
     Root,
     PublishersList,

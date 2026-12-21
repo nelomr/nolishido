@@ -6,6 +6,7 @@ use super::{DigestUnavailable, MalformedReason, TrustError};
 
 /// Why a trust root id cannot be computed or read.
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum TrustRootIdError {
     /// A `root` key id is not 64 lowercase hex digits, so it names no SHA-256 digest.
     #[error("a root key id is not 64 lowercase hex digits")]

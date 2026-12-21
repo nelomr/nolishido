@@ -1,0 +1,59 @@
+# nolishido-trust
+
+[![crates.io](https://img.shields.io/crates/v/nolishido-trust?style=flat-square)](https://crates.io/crates/nolishido-trust)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-trust?style=flat-square)](https://docs.rs/nolishido-trust)
+[![Licence](https://img.shields.io/crates/l/nolishido-trust?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
+A Rust library that verifies a chain of signed metadata: a trust root, the envelopes signed by its
+roles, the publishers list and the registry index, with anti-rollback on every version it accepts. The
+domain is pure; the clock, the record of seen versions, the digests and the signature algorithms reach
+it through ports.
+
+## Install
+
+```toml
+[dependencies]
+nolishido-trust = "0.3"
+```
+
+## Overview
+
+The full reference is on [docs.rs](https://docs.rs/nolishido-trust).
+
+- **Root metadata and its rotation.** `verify_root` checks initial root metadata against a threshold
+  of its own `root` keys; `VerifiedRoot::rotate` accepts root N+1 only when the `root` keys of both
+  root N and root N+1 reach their thresholds.
+- **Signed envelopes.** `verify_envelope` accepts an envelope when the threshold of distinct keys of a
+  role each carry a valid Ed25519 and a valid ML-DSA-65 signature; both are required.
+- **Publishers list and registry index.** `verify_publishers_list` and `verify_registry_index` verify
+  the signed list of publishers and the signed index of packs against the roles of a trusted root.
+- **Anti-rollback.** A version below the highest one recorded through `SeenVersions`, per trust root,
+  metadata kind and pack, is refused.
+- **Ports.** `Clock`, `Digest`, `SeenVersions` and `SignatureAlgorithm`. Native builds ship the
+  aws-lc-rs adapters (`AwsLcEd25519`, `AwsLcMlDsa65`, `AwsLcSha256`); `InMemorySeenVersions` is an
+  in-memory record.
+
+## Stability
+
+Versions are 0.x: the public API may break in a minor release. See the
+[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
+[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+
+## Security notes
+
+- Every signed format carries a list of signatures with an algorithm id per entry; a key counts only
+  when its Ed25519 and ML-DSA-65 signatures are both valid.
+- To report a vulnerability, follow
+  [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
+
+## Contributing
+
+Pull requests are not accepted; see
+[CONTRIBUTING.md](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md).
+
+## Licence
+
+[MPL-2.0](https://github.com/nelomr/nolishido/blob/main/LICENSE); see also
+[NOTICE](https://github.com/nelomr/nolishido/blob/main/NOTICE) and
+[TRADEMARK.md](https://github.com/nelomr/nolishido/blob/main/TRADEMARK.md).

@@ -47,6 +47,8 @@ const CARGO_LOCK = "Cargo.lock";
 export interface ReleaseFileTable {
   readonly packageJsons: readonly string[];
   readonly cargoLockEntries: readonly string[];
+  /** Names of the `[workspace.dependencies.<name>]` tables of Cargo.toml whose `version` is versioned. */
+  readonly workspaceDependencies: readonly string[];
 }
 
 /** The files that carry the app version: the table's package.json paths, Cargo.toml and Cargo.lock. */
@@ -107,10 +109,19 @@ const anchoredReader =
 
 const lockEntry = (name: string): string => `[[package]]\nname = "${name}"\nversion = `;
 
+const workspaceDependency = (name: string): string =>
+  `[workspace.dependencies.${name}]\nversion = `;
+
 const readersOf = (table: ReleaseFileTable): ReadonlyMap<string, Reader> =>
   new Map<string, Reader>([
     ...table.packageJsons.map((path): [string, Reader] => [path, readPackage]),
-    [CARGO_TOML, anchoredReader(["[workspace.package]\nversion = "])],
+    [
+      CARGO_TOML,
+      anchoredReader([
+        "[workspace.package]\nversion = ",
+        ...table.workspaceDependencies.map(workspaceDependency),
+      ]),
+    ],
     [CARGO_LOCK, anchoredReader(table.cargoLockEntries.map(lockEntry))],
   ]);
 

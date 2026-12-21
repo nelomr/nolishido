@@ -49,6 +49,7 @@ impl SigningKey {
         match algorithm.id() {
             AlgorithmId::Ed25519 => &self.ed25519,
             AlgorithmId::MlDsa65 => &self.ml_dsa_65,
+            _ => &[],
         }
     }
 

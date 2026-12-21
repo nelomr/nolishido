@@ -43,13 +43,15 @@ pub enum PackError {
 impl PackError {
     /// The stable code of this refusal, as it crosses the wasm boundary: `Trust.` followed by the
     /// trust code for a trust refusal, else the variant name, then `.` and the reason variant name
-    /// for a variant that carries one.
+    /// for a variant that carries one. A malformed reason this build does not name is still the
+    /// `Malformed` refusal, coded by the variant name alone.
     #[must_use]
     pub fn code(&self) -> String {
         let code = match self {
             Self::Trust(error) => return format!("Trust.{}", error.code()),
             Self::Malformed(MalformedReason::Shape) => "Malformed.Shape",
             Self::Malformed(MalformedReason::Base64) => "Malformed.Base64",
+            Self::Malformed(_) => "Malformed",
             Self::UnknownFormatVersion => "UnknownFormatVersion",
             Self::MissingSection(Section::Identity) => "MissingSection.Identity",
             Self::MissingSection(Section::Catalog) => "MissingSection.Catalog",

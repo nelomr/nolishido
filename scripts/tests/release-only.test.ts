@@ -21,7 +21,11 @@ const CARGO_LOCK = "Cargo.lock";
 const FIXTURE_TABLE: ReleaseFileTable = {
   packageJsons: [ROOT, APP_A, APP_B],
   cargoLockEntries: ["app-a", "app-b"],
+  workspaceDependencies: [],
 };
+
+// The same files, plus the `[workspace.dependencies.app-a]` table of Cargo.toml as a versioned value.
+const DEPENDENCY_TABLE: ReleaseFileTable = { ...FIXTURE_TABLE, workspaceDependencies: ["app-a"] };
 
 const HEAD_SHA = "b".repeat(40);
 const PARENT_SHA = "a".repeat(40);
@@ -87,6 +91,13 @@ serde = { version = "${serde}", features = ["derive"] }
 [workspace.lints.rust]
 unsafe_code = "forbid"
 `;
+
+// Cargo.toml with the workspace dependency table `app-a`, whose version is `dependency`.
+const cargoTomlWithDependency = (version: string, dependency = version): string =>
+  cargoToml(version).replace(
+    "[workspace.lints.rust]",
+    `[workspace.dependencies.app-a]\nversion = "${dependency}"\npath = "apps/a"\n\n[workspace.lints.rust]`,
+  );
 
 type LockVersions = { appB: string; appA: string; serde?: string; checksum?: string };
 
@@ -175,6 +186,19 @@ const withHeadText = (input: ReleaseOnlyInput, path: string, head: string): Rele
 
 const withRuns = (runs: WorkflowRun[]): ReleaseOnlyInput => ({ ...versionOnlyInput(), runs });
 
+// The version-only diff with Cargo.toml going from `parent` to `head`.
+const withCargoToml = (parent: string, head: string): ReleaseOnlyInput => {
+  const input = versionOnlyInput();
+  return {
+    ...input,
+    files: { ...input.files, [CARGO_TOML]: { parent, head } },
+    headVersionedFiles: { ...input.headVersionedFiles, [CARGO_TOML]: head },
+  };
+};
+
+const dependencyBumpInput = (): ReleaseOnlyInput =>
+  withCargoToml(cargoTomlWithDependency("0.1.0"), cargoTomlWithDependency("0.2.0"));
+
 describe("decideReleaseOnly", () => {
   it("Version-only change set on a green main is release-only", () => {
     const result = decideReleaseOnly(versionOnlyInput(), FIXTURE_TABLE);
@@ -242,6 +266,12 @@ describe("decideReleaseOnly", () => {
     expect(result.reason).toContain(CARGO_TOML);
   });
 
+  it("Workspace dependency version bump is release-only", () => {
+    const result = decideReleaseOnly(dependencyBumpInput(), DEPENDENCY_TABLE);
+
+    expect(result.releaseOnly).toBe(true);
+  });
+
   it("Cargo.lock change beyond the desktop versions is not release-only", () => {
     const cases = [
       cargoLock({ appB: "0.2.0", appA: "0.2.0", serde: "1.0.231" }),
@@ -286,6 +316,14 @@ describe("decideReleaseOnly", () => {
 
     expect(ahead.releaseOnly).toBe(false);
     expect(ahead.reason).toContain("next 0.2.0");
+
+    const dependencyBehind = decideReleaseOnly(
+      withCargoToml(cargoTomlWithDependency("0.1.0"), cargoTomlWithDependency("0.2.0", "0.1.0")),
+      DEPENDENCY_TABLE,
+    );
+
+    expect(dependencyBehind.releaseOnly).toBe(false);
+    expect(dependencyBehind.reason).toContain("0.1.0");
   });
 
   it("Main not green before is not release-only", () => {
@@ -384,6 +422,12 @@ describe("decideReleaseOnly", () => {
       expect(result.releaseOnly).toBe(false);
       expect(result.reason).toContain(path);
     }
+
+    // Cargo.toml without the `version` of the workspace dependency table the table names.
+    const withoutDependencyVersion = decideReleaseOnly(versionOnlyInput(), DEPENDENCY_TABLE);
+
+    expect(withoutDependencyVersion.releaseOnly).toBe(false);
+    expect(withoutDependencyVersion.reason).toContain(CARGO_TOML);
   });
 
   it("The table decides which files are versioned", () => {

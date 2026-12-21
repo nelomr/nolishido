@@ -26,6 +26,7 @@ impl FakeSignatureAlgorithm {
         match self.0 {
             AlgorithmId::Ed25519 => "ed25519",
             AlgorithmId::MlDsa65 => "ml-dsa-65",
+            _ => "unknown",
         }
     }
 

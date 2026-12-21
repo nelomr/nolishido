@@ -4,6 +4,7 @@
 
 /// A signature algorithm id; the wire ids are `ed25519` and `ml-dsa-65`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum AlgorithmId {
     Ed25519,
     MlDsa65,

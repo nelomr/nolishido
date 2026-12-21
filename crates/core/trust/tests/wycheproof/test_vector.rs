@@ -173,6 +173,7 @@ fn test_vector(
     let wire_id = match alg {
         AlgorithmId::Ed25519 => "ed25519",
         AlgorithmId::MlDsa65 => "ml-dsa-65",
+        _ => return Err(format!("no wire id for {alg:?}")),
     };
     Ok(TestVector {
         id: format!("{wire_id}-tc-{}", test.tc_id),

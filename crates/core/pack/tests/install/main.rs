@@ -12,7 +12,7 @@
 //! - frozen pack manifest: an unknown format version, another payload type, asset data that is
 //!   not strict base64;
 //! - unknown members refused: a member at the top level and inside `api`, a manifest and a
-//!   `catalog` section given as JSON arrays;
+//!   `catalog` section given as JSON arrays, a section given as `null`;
 //! - names unique in the manifest: a repeated asset name and a repeated language key;
 //! - required sections: a pack without a disclaimer, and one with only the required sections;
 //! - size limits: an envelope and an asset each of exactly the limit and of the limit plus one byte,

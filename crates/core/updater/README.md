@@ -33,6 +33,14 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-updater).
 - **TLS provider.** Releases are fetched over rustls with the process default provider: the app
   installs the aws-lc-rs provider as the process default before the first check.
 
+## Design
+
+The release manifest and its timestamp are signed envelopes verified with `nolishido-trust`, under the
+`release` and `timestamp` roles of the app's trust root. As in TUF, the timestamp binds the manifest by
+the SHA-256 of its exact bytes and expires on its own, so an old manifest replayed with its old timestamp
+is refused once that timestamp expires. Each signing key signs with Ed25519 and ML-DSA-65, both required.
+Why these formats differ from TUF, and why the signatures are hybrid: [signatures.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/signatures.md).
+
 ## Stability
 
 Versions are 0.x: the public API may break in a minor release. See the

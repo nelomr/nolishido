@@ -3,13 +3,13 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Clippy has no file-length lint: fail when a .rs file under crates/ or apps/ exceeds 600 code lines
+// Clippy has no file-length lint: fail when a .rs file under crates/, apps/ or fuzz/ exceeds 600 code lines
 // (blank lines and `//` comment lines excluded), matching the TS max-lines gate.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 const LIMIT = 600;
-const ROOTS = ["crates", "apps"];
+const ROOTS = ["crates", "apps", "fuzz"];
 const SKIP = new Set(["target", "node_modules", "dist"]);
 
 const rustFiles = (dir: string): string[] =>

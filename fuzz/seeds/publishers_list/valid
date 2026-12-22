@@ -1,0 +1,1 @@
+{"version":7,"expires_at":4000000000,"publishers":[{"id":"sample-publisher","keys":[{"keyid":"1111111111111111111111111111111111111111111111111111111111111111","ed25519":"ISEhISEhISEhISEhISEhISEhISEhISEhISEhISEhISE=","ml_dsa_65":"ISEh"}],"threshold":1,"api_hosts":["api.example.org"]}]}

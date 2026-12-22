@@ -54,4 +54,4 @@ pub(crate) use question_type::{QuestionType, RequestPart, TypeInput, ValueSplit,
 pub(crate) use refusal_rule::RefusalRule;
 pub use request_building::build_request;
 pub(crate) use response_value::{ResponseNumber, ResponseValue};
-pub(crate) use text_check::{Joiners, is_hidden, is_safe_text};
+pub(crate) use text_check::{Joiners, is_hidden, is_safe_text, shows_a_letter_or_digit};

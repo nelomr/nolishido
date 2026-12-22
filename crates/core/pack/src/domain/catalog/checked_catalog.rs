@@ -17,7 +17,7 @@ use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
     AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
-    QuestionType, Template, ValueFormat,
+    QuestionType, Template, TypeInput, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -118,6 +118,8 @@ pub(crate) enum ReadableText<'a> {
     Plain(&'a LanguageText),
     Template(&'a LanguageText),
     List(&'a LanguageTexts),
+    /// The words of a reading aid, which a language may have none of.
+    AidWords(&'a LanguageTexts),
 }
 
 /// What a check does with a member of the catalog, given where the member is.
@@ -233,11 +235,7 @@ impl CatalogParts {
             )?;
             let inputs = at.member("inputs");
             for (index, input) in question_type.inputs.iter().enumerate() {
-                let at = inputs.entry(index);
-                visit(
-                    &at.member("description"),
-                    ReadableText::Plain(&input.description),
-                )?;
+                try_each_input_text(&inputs.entry(index), input, visit)?;
             }
         }
         Ok(())
@@ -261,6 +259,24 @@ impl CatalogParts {
         }
         Ok(())
     }
+}
+
+/// Gives `visit` the texts of the `input` at `at`.
+fn try_each_input_text<'a>(
+    at: &MemberPointer<'_>,
+    input: &'a TypeInput,
+    visit: Visit<'_, ReadableText<'a>>,
+) -> Result<(), CatalogError> {
+    visit(
+        &at.member("description"),
+        ReadableText::Plain(&input.description),
+    )?;
+    for (name, words) in [("marks", &input.marks), ("not_beside", &input.not_beside)] {
+        if let Some(words) = words {
+            visit(&at.member(name), ReadableText::AidWords(words))?;
+        }
+    }
+    Ok(())
 }
 
 fn try_each_block_of<'a>(

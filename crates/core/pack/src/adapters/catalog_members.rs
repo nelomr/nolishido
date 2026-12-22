@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The members of a catalog DTO, checked one by one and mapped to the domain: which members each kind
-//! and value format takes, their ranges, the lists that cannot be empty and the paths.
+//! The members of a catalog DTO, checked one by one and mapped to the domain: which members each schema,
+//! kind and value format takes, their ranges, the lists that cannot be empty and the paths.
 //!
 //! A member that no rule reads later is checked here and dropped.
 
@@ -22,6 +22,12 @@ use crate::domain::{
     RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput, ValueFormat,
     ValuePattern, ValueSplit, WireParameter,
 };
+
+/// The first `catalog_schema` whose inputs take reading aids.
+const FIRST_SCHEMA_WITH_READING_AIDS: u64 = 2;
+
+/// The members of an input that are reading aids.
+const READING_AIDS: [&str; 3] = ["marks", "only_marked", "not_beside"];
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
 const HIGHEST_INTEGER: u64 = 9_007_199_254_740_991;
@@ -45,6 +51,11 @@ type Checked<T> = Result<T, CatalogError>;
 /// out of its range.
 pub(super) fn catalog_parts(dto: CatalogDto) -> Checked<CatalogParts> {
     let root = MemberPointer::Catalog;
+    let reading_aids: &[&str] = if dto.catalog_schema >= FIRST_SCHEMA_WITH_READING_AIDS {
+        &READING_AIDS
+    } else {
+        &[]
+    };
     Ok(CatalogParts {
         languages: dto.languages,
         words: language_text_map(dto.words),
@@ -60,7 +71,9 @@ pub(super) fn catalog_parts(dto: CatalogDto) -> Checked<CatalogParts> {
             })
         })?,
         profiles: filled_list(&root.member("profiles"), dto.profiles, profile)?,
-        types: filled_list(&root.member("types"), dto.types, question_type)?,
+        types: filled_list(&root.member("types"), dto.types, |at, dto| {
+            question_type(at, dto, reading_aids)
+        })?,
     })
 }
 
@@ -134,7 +147,12 @@ fn given_bound(at: &MemberPointer<'_>, name: &str, bound: Option<u64>) -> Checke
     Ok(bound)
 }
 
-fn question_type(at: &MemberPointer<'_>, dto: TypeDto) -> Checked<QuestionType> {
+/// A question type whose inputs take the members `reading_aids` of those that only some schemas have.
+fn question_type(
+    at: &MemberPointer<'_>,
+    dto: TypeDto,
+    reading_aids: &[&str],
+) -> Checked<QuestionType> {
     require(!dto.profiles.is_empty(), &at.member("profiles"))?;
     Ok(QuestionType {
         id: dto.id,
@@ -144,7 +162,9 @@ fn question_type(at: &MemberPointer<'_>, dto: TypeDto) -> Checked<QuestionType> 
         title: language_text(dto.title),
         examples: language_texts(&at.member("examples"), dto.examples)?,
         keywords: language_texts(&at.member("keywords"), dto.keywords)?,
-        inputs: list_of(&at.member("inputs"), dto.inputs, type_input)?,
+        inputs: list_of(&at.member("inputs"), dto.inputs, |at, dto| {
+            type_input(at, dto, reading_aids)
+        })?,
         routes: dto.routes,
         listed_only: dto.listed_only.unwrap_or_default(),
         answer: dto
@@ -155,12 +175,18 @@ fn question_type(at: &MemberPointer<'_>, dto: TypeDto) -> Checked<QuestionType> 
     })
 }
 
-fn type_input(at: &MemberPointer<'_>, dto: InputDto) -> Checked<TypeInput> {
+fn type_input(at: &MemberPointer<'_>, dto: InputDto, reading_aids: &[&str]) -> Checked<TypeInput> {
     require(
         dto.max_items
             .is_none_or(|items| (1..=MOST_ITEMS).contains(&items)),
         &at.member("max_items"),
     )?;
+    let given = [
+        ("marks", dto.marks.is_some()),
+        ("only_marked", dto.only_marked.is_some()),
+        ("not_beside", dto.not_beside.is_some()),
+    ];
+    require_own_members(at, &given, reading_aids)?;
     let send_at = at.member("send");
     Ok(TypeInput {
         name: dto.name,
@@ -172,7 +198,25 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto) -> Checked<TypeInput> {
             .map(|JsonObject(send)| wire_parameter(&send_at, send))
             .transpose()?,
         max_items: dto.max_items,
+        marks: aid_words(&at.member("marks"), dto.marks)?,
+        not_beside: aid_words(&at.member("not_beside"), dto.not_beside)?,
     })
+}
+
+/// The words of a reading aid that can be left out. A language may have none, but not all of them; an aid
+/// with no language at all is left to the check of the languages.
+fn aid_words(
+    at: &MemberPointer<'_>,
+    dto: Option<LanguageTextsDto>,
+) -> Checked<Option<LanguageTexts>> {
+    let words = dto.map(UniqueNameMap::into_map);
+    require(
+        words
+            .as_ref()
+            .is_none_or(|words| words.is_empty() || words.values().any(|words| !words.is_empty())),
+        at,
+    )?;
+    Ok(words)
 }
 
 fn wire_parameter(at: &MemberPointer<'_>, dto: SendDto) -> Checked<WireParameter> {

@@ -39,6 +39,7 @@ mod names_from_a_table;
 mod names_resolve;
 mod number_text;
 mod placeholders_match_their_values;
+mod reading_aids_of_an_input;
 mod refusal_over_a_limit;
 mod rendered_answers;
 mod request_of_a_route;

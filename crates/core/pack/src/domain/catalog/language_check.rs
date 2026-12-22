@@ -29,7 +29,9 @@ pub(crate) fn require_every_language(catalog: &CatalogParts) -> Result<(), Catal
             ReadableText::Plain(text) | ReadableText::Template(text) => {
                 holds_exactly(text, &catalog.languages)
             }
-            ReadableText::List(texts) => holds_exactly(texts, &catalog.languages),
+            ReadableText::List(texts) | ReadableText::AidWords(texts) => {
+                holds_exactly(texts, &catalog.languages)
+            }
         };
         if holds_the_languages {
             Ok(())

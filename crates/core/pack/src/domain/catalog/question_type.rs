@@ -33,6 +33,10 @@ pub(crate) struct TypeInput {
     pub(crate) send: Option<WireParameter>,
     /// The most values of an input that is a list; nothing when it takes one value.
     pub(crate) max_items: Option<u64>,
+    /// The words that, right before a value of a question, point it at this input.
+    pub(crate) marks: Option<LanguageTexts>,
+    /// The words that, next to a number, say that it is no value of this input.
+    pub(crate) not_beside: Option<LanguageTexts>,
 }
 
 /// Where the value of an input goes in the request.

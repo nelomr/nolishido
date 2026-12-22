@@ -22,7 +22,7 @@ import {
   type PublisherKeyPair,
   type SigningKey,
 } from "../src/index.ts";
-import { bytes, objectValue, SAMPLE_CATALOG_TEXT } from "./sample_previews.ts";
+import { arrayValue, bytes, objectValue, SAMPLE_CATALOG_TEXT } from "./sample_previews.ts";
 
 const SAMPLE_PACK = new URL(
   "../../../../crates/core/pack/tests/golden/sample_pack.json",
@@ -77,6 +77,19 @@ function sampleManifest(): Manifest {
     throw new TypeError("sample_pack.json: not a JSON object");
   }
   return { ...parsed };
+}
+
+/** The sample catalog in schema 2, with the three reading aids in the first input of its first type. */
+function catalogOfSchema2(): Manifest {
+  const catalog = objectValue(JSON.parse(SAMPLE_CATALOG_TEXT));
+  const [type] = arrayValue(catalog.types);
+  const [input] = arrayValue(objectValue(type).inputs);
+  Object.assign(objectValue(input), {
+    marks: { en: ["at"] },
+    only_marked: true,
+    not_beside: { en: ["days"] },
+  });
+  return { ...catalog, catalog_schema: 2 };
 }
 
 /** The envelope of `manifest` signed by the SDK with `publisher`'s key. */
@@ -272,7 +285,7 @@ describe("Pack SDK validates packs without registry metadata", () => {
     // of the manifest nor where it is in the catalog alone.
     const manifest = JSON.stringify({ ...sampleManifest(), catalog: {} }, null, 2);
     const emptyCatalog = signPack(bytes(manifest), [publisher.signingKey]);
-    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 2 };
+    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 3 };
     const unknownSchema = signedEnvelope({ ...sampleManifest(), catalog }, publisher);
 
     expect({
@@ -282,6 +295,23 @@ describe("Pack SDK validates packs without registry metadata", () => {
       emptyCatalog: { code: "Catalog.Shape", at: placeOfTheEndOf('"catalog": {}', manifest) },
       unknownSchema: { code: "Catalog.UnknownSchema", at: "/catalog_schema" },
     });
+  });
+
+  it("Catalog of schema 2 is accepted by the SDK", () => {
+    const publisher = testPublisher();
+    const envelope = signedEnvelope(
+      { ...sampleManifest(), catalog: catalogOfSchema2() },
+      publisher,
+    );
+
+    expect(codeAndPlace(envelope, publisher)).toStrictEqual({ code: "accepted", at: undefined });
+  });
+
+  it("Required module is not judged by the SDK", () => {
+    const publisher = testPublisher();
+    const manifest = { ...sampleManifest(), required_modules: ["module-of-no-build"] };
+
+    expect(validationOutcome(signedEnvelope(manifest, publisher), publisher)).toBe("accepted");
   });
 
   // The last of the file: a verifier that believes the length writes past a block of its memory.

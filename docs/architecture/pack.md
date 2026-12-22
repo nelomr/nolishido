@@ -8,7 +8,7 @@ Read when: defining or changing the pack schema, adding a pack section, or rende
   per section present (below). `format_version` is the integer `1`; a build refuses any other value as
   an unknown format version. The signed envelope (payload type `application/vnd.nolishido.pack+json`)
   is frozen with it.
-- The catalog has its own version, `catalog_schema`; `1` is the only one. Its members, rules and codes
+- The catalog has its own version, `catalog_schema`; `1` and `2` are known. Its members, rules and codes
   are in the [catalog format](#catalog-format).
 - Unknown members are refused: optional means "may be absent", never "anything goes". Nor does `null`
   mean absent: a section given as `null`, required or not, is refused as malformed. The catalog follows

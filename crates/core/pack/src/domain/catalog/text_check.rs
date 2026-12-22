@@ -10,6 +10,17 @@ use super::{CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, Membe
 /// The most characters of a text.
 const LONGEST_TEXT: usize = 1_000;
 
+/// The four Hangul fillers and the full and half blanks of the Egyptian hieroglyphs: letters for Unicode
+/// that show nothing.
+const BLANK_LETTERS: [char; 6] = [
+    '\u{115F}',
+    '\u{1160}',
+    '\u{3164}',
+    '\u{FFA0}',
+    '\u{13441}',
+    '\u{13442}',
+];
+
 /// Whether a text may hold the two joiners (U+200C and U+200D) that some languages write inside words.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Joiners {
@@ -17,7 +28,8 @@ pub(crate) enum Joiners {
     Refused,
 }
 
-/// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show.
+/// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show, and whose
+/// words of a reading aid each show a letter or a digit.
 ///
 /// # Errors
 ///
@@ -52,7 +64,10 @@ fn require_safe_languages(
             require_text(is_safe_template(text), &at.member(language))
         }),
         ReadableText::List(texts) => texts.iter().try_for_each(|(language, texts)| {
-            require_safe_list(&at.member(language), texts, Joiners::Allowed)
+            require_safe_list(&at.member(language), texts, is_text_with_joiners)
+        }),
+        ReadableText::AidWords(words) => words.iter().try_for_each(|(language, words)| {
+            require_safe_list(&at.member(language), words, is_aid_word)
         }),
     }
 }
@@ -60,7 +75,9 @@ fn require_safe_languages(
 /// The choices, the example and the aliases of a kind.
 fn require_safe_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
     if let KindForm::Choice(values) = &kind.form {
-        require_safe_list(&at.member("values"), values, Joiners::Refused)?;
+        require_safe_list(&at.member("values"), values, |value| {
+            is_safe_text(value, Joiners::Refused)
+        })?;
     }
     if let Some(example) = &kind.example {
         require_text(
@@ -82,12 +99,12 @@ fn require_safe_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), Cat
 fn require_safe_list(
     at: &MemberPointer<'_>,
     texts: &[String],
-    joiners: Joiners,
+    is_safe: fn(&str) -> bool,
 ) -> Result<(), CatalogError> {
     texts
         .iter()
         .enumerate()
-        .try_for_each(|(index, text)| require_text(is_safe_text(text, joiners), &at.entry(index)))
+        .try_for_each(|(index, text)| require_text(is_safe(text), &at.entry(index)))
 }
 
 fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogError> {
@@ -96,6 +113,22 @@ fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogErro
     } else {
         Err(CatalogError::at_pointer(CatalogFault::Text, at))
     }
+}
+
+/// Whether `text` is safe to show in a language that writes joiners inside words.
+fn is_text_with_joiners(text: &str) -> bool {
+    is_safe_text(text, Joiners::Allowed)
+}
+
+/// Whether `word`, of a reading aid, is safe to show and shows a letter or a digit.
+fn is_aid_word(word: &str) -> bool {
+    is_text_with_joiners(word) && shows_a_letter_or_digit(word)
+}
+
+/// Whether some character of `text` is a letter or a digit that is not one of [`BLANK_LETTERS`].
+pub(crate) fn shows_a_letter_or_digit(text: &str) -> bool {
+    text.chars()
+        .any(|character| character.is_alphanumeric() && !BLANK_LETTERS.contains(&character))
 }
 
 /// Whether `text` has a length and characters that are safe to show, and no brace.

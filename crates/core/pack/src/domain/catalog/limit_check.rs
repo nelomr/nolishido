@@ -130,7 +130,7 @@ fn require_bounded_text(
         ReadableText::Plain(text) | ReadableText::Template(text) => {
             require_at_most(MOST_ENTRIES, text.len(), at)
         }
-        ReadableText::List(texts) => {
+        ReadableText::List(texts) | ReadableText::AidWords(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {
                 require_at_most(MOST_ENTRIES, texts.len(), &at.member(language))

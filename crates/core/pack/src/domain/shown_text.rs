@@ -4,24 +4,13 @@
 
 //! The texts of a manifest that people read: the name of the pack and its legal text.
 
-use super::catalog::{Joiners, is_hidden, is_safe_text};
+use super::catalog::{Joiners, is_hidden, is_safe_text, shows_a_letter_or_digit};
 
 /// The most characters of the name of a pack.
 const LONGEST_PACK_NAME: usize = 100;
 
 /// The most characters of a legal text.
 const LONGEST_LEGAL_TEXT: usize = 20_000;
-
-/// The four Hangul fillers and the full and half blanks of the Egyptian hieroglyphs: letters for Unicode
-/// that show nothing.
-const BLANK_LETTERS: [char; 6] = [
-    '\u{115F}',
-    '\u{1160}',
-    '\u{3164}',
-    '\u{FFA0}',
-    '\u{13441}',
-    '\u{13442}',
-];
 
 /// Whether `name` is a safe text of the catalog format, of [`LONGEST_PACK_NAME`] characters at most, that
 /// shows a letter or a digit.
@@ -46,10 +35,4 @@ fn is_legal_character(character: char) -> bool {
         '{' | '}' => false,
         _ => !is_hidden(character),
     }
-}
-
-/// Whether some character of `text` is a letter or a digit that is not one of [`BLANK_LETTERS`].
-fn shows_a_letter_or_digit(text: &str) -> bool {
-    text.chars()
-        .any(|character| character.is_alphanumeric() && !BLANK_LETTERS.contains(&character))
 }

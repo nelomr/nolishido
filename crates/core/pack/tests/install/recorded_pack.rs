@@ -1,0 +1,65 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! The load of an installed pack: what the app records of it, the record of the sample pack, the keys
+//! of the sample publisher, and `verify_pack` with both fake algorithms. Every load of these tests goes
+//! through here.
+
+use nolishido_pack::{LoadRequest, PackError, VerifiedPack, verify_pack};
+use nolishido_trust::{AwsLcSha256, Digest, PackId, PublisherId, RoleKeys, TrustError, Version};
+
+use crate::publishers_list_payload::{acquired_list, publishers_list_text};
+use crate::sample_pack::{SAMPLE_PACK_ID, SAMPLE_PACK_VERSION, SAMPLE_PUBLISHER_ID};
+use crate::signed_envelope::with_fake_algorithms;
+use crate::trusted_root::NolishidoRoles;
+
+/// What the app records of an installed pack and gives back to load it.
+pub struct PackRecord {
+    pub id: &'static str,
+    pub version: u64,
+    pub sha256: [u8; 32],
+}
+
+/// The record of the sample pack: its id, version 1 and the real SHA-256 of `envelope`.
+pub fn sample_record(envelope: &str) -> Result<PackRecord, TrustError> {
+    let sha256 = AwsLcSha256
+        .sha256(envelope.as_bytes())
+        .map_err(|_| TrustError::DigestUnavailable)?;
+    Ok(PackRecord {
+        id: SAMPLE_PACK_ID,
+        version: SAMPLE_PACK_VERSION,
+        sha256,
+    })
+}
+
+/// The sample publisher's keys as the valid chain's publishers list lists them.
+pub fn listed_publisher_keys() -> Result<RoleKeys, TrustError> {
+    let roles = NolishidoRoles::seeded();
+    let trust_roots = roles.trust_roots()?;
+    let list = acquired_list(
+        &roles.publishers,
+        trust_roots.primary().root(),
+        &publishers_list_text(),
+    )?;
+    let publisher = list.require_publisher(&PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned()))?;
+    Ok(publisher.keys().clone())
+}
+
+/// Loads `envelope` as the installed pack of `record`: `verify_pack` with the publisher's `keys`,
+/// `digest` and both fake algorithms, nothing else.
+pub fn load(
+    record: &PackRecord,
+    envelope: &str,
+    keys: &RoleKeys,
+    digest: &dyn Digest,
+) -> Result<VerifiedPack, PackError> {
+    let request = LoadRequest::new(
+        PackId::new(record.id.to_owned()),
+        Version::new(record.version),
+        record.sha256,
+        envelope.as_bytes(),
+        keys,
+    );
+    with_fake_algorithms(|algorithms| verify_pack(&request, digest, algorithms))
+}

@@ -17,6 +17,7 @@ pub enum PreviewError {
     /// The response holds too many values, or the answer prints too many values or bytes.
     Limit,
     /// A required input was not given.
+    #[non_exhaustive]
     InputMissing {
         /// The name of the input, as the question type declares it.
         input: String,
@@ -24,6 +25,7 @@ pub enum PreviewError {
     /// A name was given that is not one of the inputs of the question type.
     InputUnknown,
     /// The value given for an input does not fit it.
+    #[non_exhaustive]
     InputValue {
         /// The name of the input, as the question type declares it.
         input: String,

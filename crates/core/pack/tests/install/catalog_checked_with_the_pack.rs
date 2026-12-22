@@ -6,15 +6,11 @@
 //! check of the pack, and the values counted in the catalog alone; each pack signed by the sample
 //! publisher and listed in the valid chain.
 
-use nolishido_pack::verify_pack;
-use nolishido_trust::{PublisherId, RoleKeys, TrustError};
+use nolishido_trust::{AwsLcSha256, TrustError};
 use serde_json::{Value, json};
 
 use crate::edited_sample_pack::signed_sample_pack_with;
-use crate::publishers_list_payload::{acquired_list, publishers_list_text};
-use crate::sample_pack::SAMPLE_PUBLISHER_ID;
-use crate::signed_envelope::with_fake_algorithms;
-use crate::trusted_root::NolishidoRoles;
+use crate::recorded_pack::{listed_publisher_keys, load, sample_record};
 use crate::valid_chain::ValidChain;
 
 const SAMPLE_CATALOG: &str = include_str!("../golden/sample_catalog.json");
@@ -29,25 +25,11 @@ fn installed(envelope: &str) -> Result<Result<(), String>, TrustError> {
         .map_err(|error| error.code()))
 }
 
-/// The sample publisher's keys as the valid chain's publishers list lists them.
-fn listed_publisher_keys() -> Result<RoleKeys, TrustError> {
-    let roles = NolishidoRoles::seeded();
-    let trust_roots = roles.trust_roots()?;
-    let list = acquired_list(
-        &roles.publishers,
-        trust_roots.primary().root(),
-        &publishers_list_text(),
-    )?;
-    let publisher = list.require_publisher(&PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned()))?;
-    Ok(publisher.keys().clone())
-}
-
 /// The code of the refusal when `envelope` is loaded as an installed pack; `Ok` when it is accepted. The
 /// outer error is a fixture failure.
 fn loaded(envelope: &str) -> Result<Result<(), String>, TrustError> {
     let keys = listed_publisher_keys()?;
-    let result =
-        with_fake_algorithms(|algorithms| verify_pack(envelope.as_bytes(), &keys, algorithms));
+    let result = load(&sample_record(envelope)?, envelope, &keys, &AwsLcSha256);
     Ok(result.map(|_| ()).map_err(|error| error.code()))
 }
 

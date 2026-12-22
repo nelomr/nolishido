@@ -3,19 +3,19 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Load path refuses on its own": loading an installed pack through
-//! `verify_pack`, with only the sample publisher's keys and no registry or publishers metadata,
-//! applies the payload type, manifest format and total size checks that `install` masks behind
-//! earlier stages (the publisher peek, its `JsonObject` probe and install step 1).
+//! `verify_pack`, with only its record, the sample publisher's keys and no registry or publishers
+//! metadata, applies the payload type, manifest format and total size checks that `install` masks
+//! behind earlier stages (the publisher peek, its `JsonObject` probe and install step 1).
 
-use nolishido_pack::{Oversize, PackError, VerifiedPack, verify_pack};
-use nolishido_trust::{MalformedReason, PublisherId, RoleKeys, TrustError};
+use nolishido_pack::{Oversize, PackError};
+use nolishido_trust::{AwsLcSha256, MalformedReason, TrustError};
 use serde_json::Value;
 
-use crate::publishers_list_payload::{acquired_list, publishers_list_text, sample_publisher_keys};
-use crate::sample_pack::{SAMPLE_PUBLISHER_ID, sample_manifest, signed_pack};
-use crate::signed_envelope::{REGISTRY_INDEX_PAYLOAD_TYPE, signed_text_by, with_fake_algorithms};
+use crate::publishers_list_payload::sample_publisher_keys;
+use crate::recorded_pack::{listed_publisher_keys, load, sample_record};
+use crate::sample_pack::{sample_manifest, signed_pack};
+use crate::signed_envelope::{REGISTRY_INDEX_PAYLOAD_TYPE, signed_text_by};
 use crate::sized_pack::signed_pack_of_length;
-use crate::trusted_root::NolishidoRoles;
 
 /// 25 MiB: the pack total limit.
 const PACK_LIMIT: usize = 26_214_400;
@@ -40,27 +40,6 @@ const MANIFEST_MEMBER_ORDER: [&str; 15] = [
     "assets",
 ];
 
-/// The sample publisher's keys as the valid chain's publishers list lists them.
-fn listed_publisher_keys() -> Result<RoleKeys, TrustError> {
-    let roles = NolishidoRoles::seeded();
-    let trust_roots = roles.trust_roots()?;
-    let list = acquired_list(
-        &roles.publishers,
-        trust_roots.primary().root(),
-        &publishers_list_text(),
-    )?;
-    Ok(list
-        .require_publisher(&PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned()))?
-        .keys()
-        .clone())
-}
-
-/// Loads `envelope` as an installed pack: `verify_pack` with `publisher_keys` and both fake
-/// algorithms, nothing else.
-fn load(envelope: &str, publisher_keys: &RoleKeys) -> Result<VerifiedPack, PackError> {
-    with_fake_algorithms(|algorithms| verify_pack(envelope.as_bytes(), publisher_keys, algorithms))
-}
-
 #[test]
 fn installed_pack_of_another_payload_type_is_refused_at_load() {
     // GIVEN a publisher-signed envelope whose payload type is not the pack payload type (its
@@ -75,7 +54,8 @@ fn installed_pack_of_another_payload_type_is_refused_at_load() {
     // WHEN it is loaded.
     let publisher_keys =
         listed_publisher_keys().expect("the valid chain's publishers list lists the publisher");
-    let result = load(&envelope, &publisher_keys);
+    let record = sample_record(&envelope).expect("the SHA-256 of the envelope is available");
+    let result = load(&record, &envelope, &publisher_keys, &AwsLcSha256);
 
     // THEN it is refused as a wrong payload type.
     assert!(
@@ -100,7 +80,8 @@ fn installed_pack_whose_manifest_is_a_json_array_is_refused_at_load() {
     // WHEN it is loaded.
     let publisher_keys =
         listed_publisher_keys().expect("the valid chain's publishers list lists the publisher");
-    let result = load(&envelope, &publisher_keys);
+    let record = sample_record(&envelope).expect("the SHA-256 of the envelope is available");
+    let result = load(&record, &envelope, &publisher_keys, &AwsLcSha256);
 
     // THEN it is refused as malformed.
     assert!(
@@ -124,7 +105,8 @@ fn oversized_installed_pack_is_refused_at_load() {
     // WHEN it is loaded.
     let publisher_keys =
         listed_publisher_keys().expect("the valid chain's publishers list lists the publisher");
-    let result = load(&envelope, &publisher_keys);
+    let record = sample_record(&envelope).expect("the SHA-256 of the envelope is available");
+    let result = load(&record, &envelope, &publisher_keys, &AwsLcSha256);
 
     // THEN it is refused as oversized before any parse.
     assert!(

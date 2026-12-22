@@ -31,9 +31,17 @@ pub enum PackError {
     /// The registry index has no entry for the requested pack id.
     #[error("pack refused: revoked, no registry entry")]
     Revoked,
-    /// The pack differs from its registry entry in the named field.
-    #[error("pack refused: its {0:?} differs from its registry entry")]
+    /// The pack differs in the named field from what is expected of it: its registry entry at
+    /// install, or the record of the installed pack at load.
+    #[error("pack refused: its {0:?} differs from the expected one")]
     EntryMismatch(EntryField),
+    /// The publisher of the pack is not the one recorded for its full pack id.
+    #[error("pack refused: another publisher than the one recorded")]
+    PublisherChanged,
+    /// The highest version seen of the pack is lower than this one, and no publisher is recorded for
+    /// its full pack id.
+    #[error("pack refused: a version of it was seen and no publisher is recorded")]
+    PublisherNotRecorded,
     /// The pack version is lower than the highest version seen.
     #[error("pack refused: rollback below the highest version seen")]
     Rollback,
@@ -71,6 +79,8 @@ impl PackError {
             Self::EntryMismatch(EntryField::Version) => "EntryMismatch.Version",
             Self::EntryMismatch(EntryField::Size) => "EntryMismatch.Size",
             Self::EntryMismatch(EntryField::Sha256) => "EntryMismatch.Sha256",
+            Self::PublisherChanged => "PublisherChanged",
+            Self::PublisherNotRecorded => "PublisherNotRecorded",
             Self::Rollback => "Rollback",
             Self::ApiHostNotAllowed => "ApiHostNotAllowed",
             Self::ModuleNotBuiltIn => "ModuleNotBuiltIn",
@@ -81,6 +91,7 @@ impl PackError {
 
 /// A required section of the pack manifest.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Section {
     /// The `identity` member.
     Identity,
@@ -94,6 +105,7 @@ pub enum Section {
 
 /// The size limit a pack exceeded.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum Oversize {
     /// The envelope bytes exceed the pack limit.
     Pack,
@@ -101,15 +113,17 @@ pub enum Oversize {
     Asset,
 }
 
-/// The field of the registry entry a pack differs from.
+/// The field in which a pack differs from its registry entry at install, or from the record of the
+/// installed pack at load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum EntryField {
     /// The manifest id is not the requested pack id.
     Id,
-    /// The manifest version is not the entry version.
+    /// The manifest version is not the expected version.
     Version,
     /// The envelope length is not the entry size.
     Size,
-    /// The envelope SHA-256 is not the entry hash.
+    /// The envelope SHA-256 is not the expected hash.
     Sha256,
 }

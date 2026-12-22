@@ -5,12 +5,13 @@
 //! Requirement "Every text in every declared language": the declared languages are distinct tags, and
 //! every text holds exactly them.
 
-use nolishido_pack::{AnswerLine, RowsFrom, parse_catalog};
+use nolishido_pack::{RowsFrom, parse_catalog};
 use serde_json::{Value, json};
 
 use crate::minimal_catalog::{Edit, declare_languages, minimal_catalog_with};
 use crate::rendered_answers::text_lines;
 use crate::sample_previews::{sample_catalog_with, sample_previews};
+use crate::seen_line::{SeenLine, seen_lines};
 use crate::{refusal, refused};
 
 #[test]
@@ -110,8 +111,8 @@ fn marked(english: &Value, place: &str) -> Value {
 
 /// The lines `before`, then the entry that says ten of eleven rows were shown `from` one end, then the
 /// lines `after`.
-fn with_rows_left_out(before: &[&str], from: RowsFrom, after: &[&str]) -> Vec<AnswerLine> {
-    let entry = AnswerLine::RowsLeftOut {
+fn with_rows_left_out(before: &[&str], from: RowsFrom, after: &[&str]) -> Vec<SeenLine> {
+    let entry = SeenLine::RowsLeftOut {
         shown: 10,
         total: 11,
         from,
@@ -124,7 +125,7 @@ fn with_rows_left_out(before: &[&str], from: RowsFrom, after: &[&str]) -> Vec<An
 }
 
 /// The French lines of the answers that show all their rows, in the order of the cases.
-fn french_lines_of_a_few_rows() -> [Vec<AnswerLine>; 6] {
+fn french_lines_of_a_few_rows() -> [Vec<SeenLine>; 6] {
     [
         text_lines(&[
             "[/types/0/answer/0/text]Ada Reed has 2 books on loan",
@@ -152,7 +153,7 @@ fn french_lines_of_a_few_rows() -> [Vec<AnswerLine>; 6] {
 }
 
 /// The French lines of the answers that leave a row out, in the order of the cases.
-fn french_lines_of_eleven_rows() -> [Vec<AnswerLine>; 2] {
+fn french_lines_of_eleven_rows() -> [Vec<SeenLine>; 2] {
     [
         with_rows_left_out(
             &[
@@ -205,7 +206,7 @@ fn second_language_is_only_added_data() {
             .iter()
             .map(|case| {
                 case.rendered(&catalog, language)
-                    .map(|answer| (answer.language, answer.lines))
+                    .map(|answer| (answer.language, seen_lines(answer.lines)))
                     .map_err(|error| error.code())
             })
             .collect()

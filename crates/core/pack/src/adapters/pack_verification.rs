@@ -2,24 +2,48 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nolishido_trust::{RoleKeys, SignatureAlgorithm, verify_envelope};
+use nolishido_trust::{Digest, RoleKeys, SignatureAlgorithm, TrustError, verify_envelope};
 
 use super::manifest_json::parse_manifest;
-use crate::domain::{PackError, VerifiedPack, pack_payload, require_pack_size};
+use crate::domain::{
+    LoadRequest, PackError, VerifiedPack, pack_payload, require_manifest_matches,
+    require_pack_size, require_sha256,
+};
 
-/// Verifies a pack envelope against the publisher's keys, with no registry or publishers metadata,
-/// no clock and no network: the load path of an installed pack. The total size is checked first,
-/// then the checks follow the DSSE order: the signature before the payload is parsed, then the
-/// payload type, then the manifest, its catalog last.
+/// Loads an installed pack: verifies the envelope of `request` against what was recorded at install
+/// and the publisher's keys, with no registry or publishers metadata, no clock and no network. The
+/// total size is checked first, then the SHA-256 against the record, then the envelope and its
+/// manifest, and last the id and the version against the record.
 ///
 /// # Errors
 ///
 /// [`PackError::Oversized`] when the envelope or an asset exceeds its size limit;
-/// [`PackError::Trust`] when the envelope is malformed, the publisher's signature threshold is not
-/// met or the payload type is not the pack payload type; [`PackError::Malformed`],
-/// [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`] when the manifest breaks
-/// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format.
+/// [`PackError::EntryMismatch`] when the SHA-256, the id or the version differs from the record;
+/// [`PackError::Trust`] when the digest is unavailable, the envelope is malformed, the publisher's
+/// signature threshold is not met or the payload type is not the pack payload type;
+/// [`PackError::Malformed`], [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`]
+/// when the manifest breaks the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks
+/// the catalog format.
 pub fn verify_pack(
+    request: &LoadRequest<'_>,
+    digest: &dyn Digest,
+    algorithms: &[&dyn SignatureAlgorithm],
+) -> Result<VerifiedPack, PackError> {
+    require_pack_size(request.envelope().len())?;
+    require_sha256(request.sha256(), sha256_of(request.envelope(), digest)?)?;
+    let verified = verified_pack(request.envelope(), request.publisher_keys(), algorithms)?;
+    require_manifest_matches(request.pack(), request.version(), &verified)?;
+    Ok(verified)
+}
+
+/// Verifies a pack envelope against the publisher's keys. The total size is checked first, then the
+/// checks follow the DSSE order: the signature before the payload is parsed, then the payload type,
+/// then the manifest, its catalog last.
+///
+/// # Errors
+///
+/// Those of [`verify_pack`] that need no record.
+pub(super) fn verified_pack(
     envelope: &[u8],
     publisher: &RoleKeys,
     algorithms: &[&dyn SignatureAlgorithm],
@@ -28,4 +52,15 @@ pub fn verify_pack(
     let verified = verify_envelope(envelope, publisher, algorithms)?;
     let manifest = parse_manifest(pack_payload(&verified)?)?;
     Ok(VerifiedPack::new(manifest))
+}
+
+/// The SHA-256 of `envelope`, computed through the `digest` port.
+///
+/// # Errors
+///
+/// [`PackError::Trust`] with [`TrustError::DigestUnavailable`] when it cannot be computed.
+pub(super) fn sha256_of(envelope: &[u8], digest: &dyn Digest) -> Result<[u8; 32], PackError> {
+    digest
+        .sha256(envelope)
+        .map_err(|_| PackError::Trust(TrustError::DigestUnavailable))
 }

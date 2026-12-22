@@ -41,6 +41,7 @@ examine_globs = [
   "crates/core/pack/src/domain/pack_payload_type.rs",
   "crates/core/pack/src/domain/manifest.rs",
   "crates/core/pack/src/domain/registry_entry_check.rs",
+  "crates/core/pack/src/domain/recorded_publisher.rs",
   "crates/core/pack/src/domain/listed_trust_root.rs",
   "crates/core/pack/src/domain/pack_rollback.rs",
   "crates/core/pack/src/domain/api_host_policy.rs",

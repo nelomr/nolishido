@@ -4,10 +4,11 @@
 
 //! Requirement "Rows": a block prints one line per item of an array, ten at most, from either end.
 
-use nolishido_pack::{AnswerLine, RowsFrom};
+use nolishido_pack::RowsFrom;
 use serde_json::json;
 
 use crate::rendered_answers::{catalog_answering, lines_of, text_lines};
+use crate::seen_line::SeenLine;
 
 #[test]
 fn ten_rows_at_most() {
@@ -33,7 +34,7 @@ fn ten_rows_at_most() {
         ])
     };
     let mut first_ten_of_twelve = first_ten();
-    first_ten_of_twelve.push(AnswerLine::RowsLeftOut {
+    first_ten_of_twelve.push(SeenLine::RowsLeftOut {
         shown: 10,
         total: 12,
         from: RowsFrom::Start,
@@ -41,7 +42,7 @@ fn ten_rows_at_most() {
     let mut last_ten_of_twelve = text_lines(&[
         "- 3", "- 4", "- 5", "- 6", "- 7", "- 8", "- 9", "- 10", "- 11", "- 12",
     ]);
-    last_ten_of_twelve.push(AnswerLine::RowsLeftOut {
+    last_ten_of_twelve.push(SeenLine::RowsLeftOut {
         shown: 10,
         total: 12,
         from: RowsFrom::End,

@@ -11,12 +11,13 @@ use std::collections::BTreeMap;
 use std::error::Error;
 
 use nolishido_pack::{
-    Answer, AnswerLine, AnswerRequest, Catalog, PreviewError, RowsFrom, build_request,
-    parse_catalog, render_answer,
+    Answer, AnswerRequest, Catalog, PreviewError, RowsFrom, build_request, parse_catalog,
+    render_answer,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
 
+use crate::seen_line::SeenLine;
 use crate::{refusal, refused};
 
 /// The text of the sample catalog. The faults that give a line and a column count them here.
@@ -76,10 +77,10 @@ enum SampleEnd {
 }
 
 impl SampleLine {
-    fn expected(&self) -> AnswerLine {
+    fn expected(&self) -> SeenLine {
         match self {
-            Self::Text(line) => AnswerLine::Text(line.text.clone()),
-            Self::RowsLeftOut(entry) => AnswerLine::RowsLeftOut {
+            Self::Text(line) => SeenLine::Text(line.text.clone()),
+            Self::RowsLeftOut(entry) => SeenLine::RowsLeftOut {
                 shown: entry.shown,
                 total: entry.total,
                 from: match entry.from {
@@ -120,7 +121,7 @@ struct PatternCase {
 
 impl AnswerCase {
     /// The lines the case expects.
-    pub fn lines(&self) -> Vec<AnswerLine> {
+    pub fn lines(&self) -> Vec<SeenLine> {
         self.lines.iter().map(SampleLine::expected).collect()
     }
 

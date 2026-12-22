@@ -38,7 +38,13 @@
 //! - refused documents (through rotation, acquisition and install): root rotations, publishers lists,
 //!   registry indexes and packs presented in every order;
 //! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
-//!   type, a manifest given as a JSON array, and an oversized envelope.
+//!   type, a manifest given as a JSON array, and an oversized envelope;
+//! - loaded pack is the one recorded: a record of another hash, of another id and of another version,
+//!   an envelope cut short, and a digest that cannot be computed;
+//! - install reports what to record: the publisher and the SHA-256 of the installed envelope;
+//! - a pack keeps its publisher: a pack of another publisher, also below the highest version seen, an
+//!   update from the recorded publisher, and an update and a version already seen with no publisher
+//!   recorded.
 
 // The fixtures compute key ids and pack hashes with `AwsLcSha256`, which wasm32 builds do not have.
 #![cfg(not(target_arch = "wasm32"))]
@@ -52,13 +58,17 @@ mod edited_sample_pack;
 mod fake_clock;
 mod fake_signature_algorithm;
 mod frozen_pack_manifest;
+mod install_reports_what_to_record;
 mod installed_pack_runs_offline;
 mod load_path_refuses_on_its_own;
+mod loaded_pack_is_the_one_recorded;
 mod names_unique_in_the_manifest;
 mod other_root;
+mod pack_keeps_its_publisher;
 mod packs_of_a_third_party_root_are_not_reviewed_by_nolishido;
 mod publisher_signature_and_registry_countersignature;
 mod publishers_list_payload;
+mod recorded_pack;
 mod refused_documents_leave_no_trace;
 mod registry_index_payload;
 mod required_modules_must_be_built_in;

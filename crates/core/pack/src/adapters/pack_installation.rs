@@ -4,13 +4,13 @@
 
 use nolishido_trust::{FullPackId, PackEntry, Publisher, RootKind, TrustError, review};
 
-use super::pack_verification::verify_pack;
+use super::pack_verification::{sha256_of, verified_pack};
 use super::publisher_peek::peek_publisher;
 use crate::domain::{
     InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, VerifiedPack,
     listed_trust_root, pack_item, require_allowed_hosts, require_built_in_modules, require_entry,
-    require_entry_sha256, require_entry_size, require_manifest_matches, require_not_rolled_back,
-    require_pack_size,
+    require_entry_size, require_manifest_matches, require_not_rolled_back, require_pack_size,
+    require_recorded_publisher, require_sha256,
 };
 
 /// Installs the requested pack: checks its envelope bytes against the acquired trust metadata and
@@ -27,6 +27,9 @@ use crate::domain::{
 /// envelope or its manifest differs from the registry entry; [`PackError::Malformed`],
 /// [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`] when the manifest breaks
 /// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format;
+/// [`PackError::PublisherChanged`] when the publisher is not the recorded one;
+/// [`PackError::PublisherNotRecorded`] when none is recorded and the highest version seen is lower
+/// than this one;
 /// [`PackError::Rollback`] when the version is lower than the highest seen;
 /// [`PackError::ApiHostNotAllowed`] and [`PackError::ModuleNotBuiltIn`] when the manifest names a
 /// host its publisher does not allow or a module that is not built in.
@@ -41,17 +44,23 @@ pub fn install(
     let publisher = metadata
         .publishers_list()
         .require_publisher(&peek_publisher(request.envelope())?)?;
-    let verified = verify_pack(request.envelope(), publisher.keys(), ports.algorithms())?;
-    require_manifest_matches(request.pack(), entry, verified.id(), verified.version())?;
+    let verified = verified_pack(request.envelope(), publisher.keys(), ports.algorithms())?;
+    require_manifest_matches(request.pack(), entry.version(), &verified)?;
     let full_id = metadata.registry_index().full_id(request.pack());
     let item = pack_item(&full_id);
     let highest = ports
         .seen_versions()
         .highest(&item)
         .map_err(TrustError::from)?;
+    require_recorded_publisher(
+        request.recorded_publisher(),
+        verified.publisher(),
+        verified.version(),
+        highest,
+    )?;
     require_not_rolled_back(verified.version(), highest)?;
     require_manifest_policies(request, publisher, &verified)?;
-    let installed = installed_pack(request, full_id, kind, &verified);
+    let installed = installed_pack(request, full_id, entry.sha256(), kind, verified);
     ports
         .seen_versions()
         .record(&item, installed.version())
@@ -80,11 +89,10 @@ fn require_matching_entry<'a>(
 ) -> Result<&'a PackEntry, PackError> {
     let entry = require_entry(metadata.registry_index().pack(request.pack()))?;
     require_entry_size(entry, request.envelope().len())?;
-    let sha256 = ports
-        .digest()
-        .sha256(request.envelope())
-        .map_err(|_| TrustError::DigestUnavailable)?;
-    require_entry_sha256(entry, sha256)?;
+    require_sha256(
+        entry.sha256(),
+        sha256_of(request.envelope(), ports.digest())?,
+    )?;
     Ok(entry)
 }
 
@@ -100,26 +108,22 @@ fn require_manifest_policies(
     require_built_in_modules(manifest.modules(), request.built_in_modules())
 }
 
-/// Step 11: the installed pack `full_id`, carrying the review of the listed root's `kind`, the
-/// request's accepted record and the manifest's hosts and modules.
+/// Step 11: the installed pack `full_id`, carrying the `sha256` of its envelope, the review made of
+/// the listed root's `kind`, the request's accepted record and the manifest's hosts and modules, and
+/// the manifest.
 fn installed_pack(
     request: &InstallRequest<'_>,
     full_id: FullPackId,
+    sha256: [u8; 32],
     kind: RootKind,
-    verified: &VerifiedPack,
+    verified: VerifiedPack,
 ) -> InstalledPack {
-    let manifest = verified.manifest();
+    let manifest = verified.into_manifest();
     let review = review(
         kind,
         request.accepted(),
         manifest.api_hosts(),
         manifest.modules(),
     );
-    InstalledPack::new(
-        full_id,
-        manifest.version(),
-        review,
-        manifest.api_hosts().clone(),
-        manifest.modules().clone(),
-    )
+    InstalledPack::new(full_id, sha256, review, manifest)
 }

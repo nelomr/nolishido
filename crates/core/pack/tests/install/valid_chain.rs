@@ -55,13 +55,15 @@ impl ValidChain {
     }
 
     /// Installs `envelope` requested as the sample pack id, with the sample module built in, no
-    /// accepted record, both fake algorithms, the real SHA-256 and no pack version seen.
+    /// accepted record, no publisher recorded, both fake algorithms, the real SHA-256 and no pack
+    /// version seen.
     pub fn install(&self, envelope: &str) -> Result<InstalledPack, PackError> {
         let built_in_modules = BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())]);
         let request = InstallRequest::new(
             PackId::new(SAMPLE_PACK_ID.to_owned()),
             envelope.as_bytes(),
             &built_in_modules,
+            None,
             None,
         );
         let metadata = InstallMetadata::new(

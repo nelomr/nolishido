@@ -11,15 +11,15 @@
 
 use nolishido_pack::PackError;
 use nolishido_trust::{
-    InMemorySeenVersions, PackId, SeenVersions as _, SeenVersionsUnavailable, TrustError, Version,
-    VersionedItem,
+    InMemorySeenVersions, PackId, PublisherId, SeenVersions as _, SeenVersionsUnavailable,
+    TrustError, Version, VersionedItem,
 };
 use serde_json::json;
 
 use crate::acquired_chain::{AcquiredChain, nolishido_root_id};
 use crate::edited_sample_pack::signed_sample_pack_with;
 use crate::registry_index_payload::ListedPack;
-use crate::sample_pack::SAMPLE_PACK_ID;
+use crate::sample_pack::{SAMPLE_PACK_ID, SAMPLE_PUBLISHER_ID};
 use crate::unreadable_seen_versions::UnreadableSeenVersions;
 use crate::unwritable_seen_versions::UnwritableSeenVersions;
 
@@ -122,8 +122,9 @@ fn pack_version_is_recorded_only_after_every_install_check() {
     })
     .expect("the sample manifest is a JSON object");
     let chain = chain_listing(&envelope, 4).expect("the registry index lists version 4");
+    let publisher = PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned());
 
-    let result = chain.install(&envelope, &seen);
+    let result = chain.install_recorded(&envelope, &seen, Some(&publisher));
 
     assert!(
         matches!(result, Err(PackError::ModuleNotBuiltIn)),

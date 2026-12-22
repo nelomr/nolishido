@@ -34,8 +34,16 @@ pub trait RootChainFile {
     fn replace(&self, bytes: &[u8]) -> Result<(), RootChainFileError>;
 }
 
-/// Asks the user whether to install a verified update.
+/// Asks the user whether to install a verified update, and tells them what needs no answer.
 pub trait UpdatePrompt {
     /// `true` when the user accepts installing `version`, shown with its release `notes`.
     fn confirm(&self, version: &ReleaseVersion, notes: Option<&str>) -> bool;
+
+    /// Tells the user that no check was confirmed in the last `days` days. It may block until the
+    /// user closes it.
+    fn warn_unconfirmed(&self, days: u64);
+
+    /// Tells the user that `version`, which they accepted, was not installed. It may block until
+    /// the user closes it.
+    fn warn_not_installed(&self, version: &ReleaseVersion);
 }

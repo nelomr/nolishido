@@ -13,7 +13,7 @@ use nolishido_trust::SignatureAlgorithm;
 use serde_json::{Map, Value, json};
 
 use crate::fake_signature_algorithm::FakeSignatureAlgorithm;
-use crate::signing_key_set::SigningKeySet;
+use crate::signing_key_set::{SigningKeySet, THRESHOLD_ONE};
 
 pub const ROOT_PAYLOAD_TYPE: &str = "application/vnd.nolishido.root+json";
 pub const PUBLISHERS_LIST_PAYLOAD_TYPE: &str = "application/vnd.nolishido.publishers-list+json";
@@ -27,6 +27,16 @@ pub fn signed_by(
     payload: Map<String, Value>,
 ) -> String {
     signed_text_by(signers, payload_type, &Value::Object(payload).to_string())
+}
+
+/// An envelope of `payload_type` carrying the JSON object of `payload`, signed with both
+/// algorithms by the key of each of `seeds`.
+pub fn signed_by_keys(seeds: &[u8], payload_type: &str, payload: Map<String, Value>) -> String {
+    let signers: Vec<SigningKeySet> = seeds
+        .iter()
+        .map(|seed| SigningKeySet::new(&[*seed], THRESHOLD_ONE))
+        .collect();
+    signed_by(&signers.iter().collect::<Vec<_>>(), payload_type, payload)
 }
 
 /// An envelope of `payload_type` carrying the text `payload` as is, whatever its form, signed

@@ -41,12 +41,13 @@ pub enum PackError {
     /// The publisher of the pack is not the one recorded for its full pack id.
     #[error("pack refused: another publisher than the one recorded")]
     PublisherChanged,
-    /// The highest version seen of the pack is lower than this one, and no publisher is recorded for
-    /// its full pack id.
+    /// The pack was seen before and no publisher is recorded for its full pack id; only the highest
+    /// version seen passes, when a threshold of its publisher's current keys have reached it.
     #[error("pack refused: a version of it was seen and no publisher is recorded")]
     PublisherNotRecorded,
-    /// The pack version is lower than the highest version seen.
-    #[error("pack refused: rollback below the highest version seen")]
+    /// The pack version is lower than the highest one that a threshold of its publisher's current keys
+    /// have reached.
+    #[error("pack refused: rollback below the version floor")]
     Rollback,
     /// The pack names an API host its publisher does not allow.
     #[error("pack refused: an API host is not allowed for its publisher")]

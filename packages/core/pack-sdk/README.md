@@ -126,9 +126,9 @@ codes. A code is the error name, then `.` and its reason where it has one.
 - Trust codes (after `Trust.`): `Malformed.Shape`, `Malformed.Base64`, `ThresholdNotMet`,
   `RoleThresholdUnreachable`, `WrongPayloadType`, `RootVersionNotNext`, `RoleNotListed.<Role>`,
   `PinMismatch`, `DigestUnavailable`, `PublisherNotListed`, `Expired.<MetadataKind>`,
-  `Rollback.<MetadataKind>`, `SeenVersionsUnavailable`, `KeyIdMismatch`, `RootMismatch`,
-  `PrimaryRoleMissing.<Role>`, `RegistryUrlNotHttps`, `PrimaryRegistryUrl`, `TrustRootNotListed`.
-  `<Role>` is `Root`, `Publishers`, `Registry`, `Release`, `Licence` or `Timestamp`; `<MetadataKind>` is `Root`,
+  `Oversized.<MetadataKind>`, `Rollback.<MetadataKind>`, `SeenVersionsUnavailable`, `KeyIdMismatch`,
+  `RootMismatch`, `PrimaryRoleMissing.<Role>`, `RegistryUrlNotHttps`, `PrimaryRegistryUrl`,
+  `TrustRootNotListed`. `<Role>` is `Root`, `Publishers`, `Registry`, `Release`, `Licence` or `Timestamp`; `<MetadataKind>` is `Root`,
   `PublishersList` or `RegistryIndex`.
 - Pack codes: `Malformed.Shape`, `Malformed.Base64`, `UnknownFormatVersion`,
   `MissingSection.<Section>`, `Oversized.Pack`, `Oversized.Asset`, `Oversized.Values`, `Member.<Rule>`,

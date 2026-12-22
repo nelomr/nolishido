@@ -8,8 +8,8 @@ use serde::Deserialize;
 
 use super::json_object::JsonObject;
 use crate::domain::{
-    MalformedReason, PackEntry, PackId, PublishersListPin, Timestamp, TrustError,
-    UnverifiedRegistryIndex, Version,
+    MalformedReason, PackEntry, PackId, PublishersListPin, RegistryIndexContent, Timestamp,
+    TrustError, Version,
 };
 
 #[derive(Deserialize)]
@@ -44,7 +44,7 @@ struct PackDto {
 /// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the payload is not JSON, does
 /// not match the registry index format, holds a `sha256` that is not 64 lowercase hex digits or
 /// lists a pack id more than once.
-pub(crate) fn parse_registry_index(payload: &[u8]) -> Result<UnverifiedRegistryIndex, TrustError> {
+pub(crate) fn parse_registry_index(payload: &[u8]) -> Result<RegistryIndexContent, TrustError> {
     let JsonObject(dto) = serde_json::from_slice::<JsonObject<RegistryIndexDto>>(payload)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
     let JsonObject(pin) = dto.publishers_list;
@@ -53,7 +53,7 @@ pub(crate) fn parse_registry_index(payload: &[u8]) -> Result<UnverifiedRegistryI
         .into_iter()
         .map(pack_entry)
         .collect::<Result<_, _>>()?;
-    UnverifiedRegistryIndex::new(
+    RegistryIndexContent::new(
         Version::new(dto.version),
         Timestamp::new(dto.expires_at),
         PublishersListPin::new(Version::new(pin.version), decode_sha256(&pin.sha256)?),

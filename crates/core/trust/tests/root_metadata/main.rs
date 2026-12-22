@@ -31,7 +31,9 @@
 //! role or carrying a registry location refused, an unlisted id refused; with the third-party root
 //! switch, a third-party root rotation replacing it and keeping its id, naming the `release` role
 //! or without a registry location refused), and a registry location with a password-only user
-//! information refused.
+//! information refused. Size of trust metadata is limited: root metadata over the limit refused as
+//! the first root, as a rotation and, with the third-party root switch, as an import, and accepted
+//! at the limit.
 
 // The fixtures compute key ids with `AwsLcSha256`, which wasm32 builds do not have.
 #![cfg(not(target_arch = "wasm32"))]
@@ -54,6 +56,7 @@ mod root_rotation;
 mod rotation_of_a_listed_third_party_root;
 mod rotation_of_a_listed_trust_root;
 mod signing_key;
+mod size_of_root_metadata;
 mod third_party_keys_never_rotate_the_nolishido_root;
 mod third_party_keys_never_sign_a_licence_token;
 mod third_party_keys_never_sign_a_release_manifest;

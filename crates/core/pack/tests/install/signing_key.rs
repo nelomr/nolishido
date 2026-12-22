@@ -36,6 +36,11 @@ impl SigningKey {
         }
     }
 
+    /// The key id this key declares.
+    pub fn declared_id(&self) -> &str {
+        &self.id
+    }
+
     /// This key as a role of the root metadata or a publisher of the publishers list lists it.
     pub fn listed(&self) -> Value {
         json!({

@@ -11,8 +11,8 @@ use serde::Deserialize;
 use super::json_object::JsonObject;
 use super::root_metadata_json::{KeyDto, listed_role_keys};
 use crate::domain::{
-    ApiHost, MalformedReason, Publisher, PublisherId, Timestamp, TrustError,
-    UnverifiedPublishersList, Version,
+    ApiHost, MalformedReason, Publisher, PublisherId, PublishersListContent, Timestamp, TrustError,
+    Version,
 };
 use crate::ports::Digest;
 
@@ -47,7 +47,7 @@ struct PublisherDto {
 pub(crate) fn parse_publishers_list(
     payload: &[u8],
     digest: &dyn Digest,
-) -> Result<UnverifiedPublishersList, TrustError> {
+) -> Result<PublishersListContent, TrustError> {
     let JsonObject(dto) = serde_json::from_slice::<JsonObject<PublishersListDto>>(payload)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
     let publishers = dto
@@ -55,7 +55,7 @@ pub(crate) fn parse_publishers_list(
         .into_iter()
         .map(publisher)
         .collect::<Result<_, _>>()?;
-    UnverifiedPublishersList::new(
+    PublishersListContent::new(
         Version::new(dto.version),
         Timestamp::new(dto.expires_at),
         publishers,

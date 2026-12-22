@@ -53,7 +53,10 @@ pub(super) fn verified_pack(
     require_pack_size(envelope.len())?;
     let verified = verify_envelope(envelope, publisher, algorithms)?;
     let manifest = parse_manifest(pack_payload(&verified)?)?;
-    Ok(VerifiedPack::new(manifest))
+    Ok(VerifiedPack::new(
+        manifest,
+        verified.signing_keys().to_vec(),
+    ))
 }
 
 /// The SHA-256 of `envelope`, computed through the `digest` port.

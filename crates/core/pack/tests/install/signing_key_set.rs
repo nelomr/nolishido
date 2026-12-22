@@ -7,6 +7,7 @@
 
 use std::num::NonZeroU32;
 
+use nolishido_trust::KeyId;
 use serde_json::{Map, Value, json};
 
 use crate::signing_key::SigningKey;
@@ -27,6 +28,13 @@ impl SigningKeySet {
             keys: seeds.iter().map(|seed| SigningKey::new(*seed)).collect(),
             threshold,
         }
+    }
+
+    /// The key id of each key of this set, in order.
+    pub fn key_ids(&self) -> impl Iterator<Item = KeyId> {
+        self.keys
+            .iter()
+            .map(|key| KeyId::new(key.declared_id().to_owned()))
     }
 
     /// The first `threshold` keys of this set.

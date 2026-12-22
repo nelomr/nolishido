@@ -2,13 +2,13 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The release manifest envelope carried by the updater plugin's response.
+//! The release manifest envelope carried by the update response.
 
 use serde_json::Value;
 
 use crate::domain::UpdaterError;
 
-/// The member of the updater plugin's response that carries the release manifest envelope.
+/// The member of the update response that carries the release manifest envelope.
 const RELEASE_MANIFEST_MEMBER: &str = "release_manifest";
 
 /// The bytes of the release manifest envelope that `response` carries as its `release_manifest`

@@ -4,7 +4,9 @@
 
 use super::envelope_json::parse_signed;
 use super::root_metadata_json::parse_root_metadata;
-use crate::domain::{SignedEnvelope, TrustError, UnverifiedRoot, VerifiedRoot, root_payload};
+use crate::domain::{
+    MetadataKind, SignedEnvelope, TrustError, UnverifiedRoot, VerifiedRoot, root_payload,
+};
 use crate::ports::{Digest, SignatureAlgorithm};
 
 /// Verifies initial root metadata against a threshold of its own `root` keys, with the signature
@@ -12,8 +14,9 @@ use crate::ports::{Digest, SignatureAlgorithm};
 ///
 /// # Errors
 ///
-/// [`TrustError::Malformed`] when the envelope or the root metadata is not well formed,
-/// [`TrustError::WrongPayloadType`] when the envelope carries another payload type,
+/// [`TrustError::Oversized`] first when the envelope has more bytes than
+/// [`MetadataKind::byte_limit`], [`TrustError::Malformed`] when the envelope or the root metadata is
+/// not well formed, [`TrustError::WrongPayloadType`] when the envelope carries another payload type,
 /// [`TrustError::KeyIdMismatch`] when a key declares another key id than the one computed from its
 /// public keys, [`TrustError::RoleThresholdUnreachable`] when a role lists fewer keys than its
 /// threshold, [`TrustError::ThresholdNotMet`] when fewer distinct `root` keys signed than its
@@ -37,9 +40,9 @@ impl VerifiedRoot {
     ///
     /// # Errors
     ///
-    /// [`TrustError::Malformed`], [`TrustError::WrongPayloadType`], [`TrustError::KeyIdMismatch`],
-    /// [`TrustError::DigestUnavailable`] and [`TrustError::RoleThresholdUnreachable`] as
-    /// [`verify_root`] for the root metadata N+1,
+    /// [`TrustError::Oversized`], [`TrustError::Malformed`], [`TrustError::WrongPayloadType`],
+    /// [`TrustError::KeyIdMismatch`], [`TrustError::DigestUnavailable`] and
+    /// [`TrustError::RoleThresholdUnreachable`] as [`verify_root`] for the root metadata N+1,
     /// [`TrustError::ThresholdNotMet`] when fewer distinct root N or root N+1 `root` keys signed
     /// than their thresholds, [`TrustError::RootVersionNotNext`] when the version is not
     /// exactly N+1, and [`TrustError::RegistryUrlNotHttps`] as [`verify_root`] for the root
@@ -55,12 +58,13 @@ impl VerifiedRoot {
     }
 }
 
-/// Parses `envelope` and the root metadata it carries, its declared key ids checked through
-/// `digest` and its signatures not checked yet.
+/// Parses `envelope`, within the limit of root metadata, and the root metadata it carries, its
+/// declared key ids checked through `digest` and its signatures not checked yet.
 fn parse_root(
     envelope: &[u8],
     digest: &dyn Digest,
 ) -> Result<(SignedEnvelope, UnverifiedRoot), TrustError> {
+    MetadataKind::Root.require_within_limit(envelope.len())?;
     parse_signed(envelope, root_payload, |payload| {
         parse_root_metadata(payload, digest)
     })

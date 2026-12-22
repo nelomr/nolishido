@@ -7,13 +7,15 @@
 //! "scoped to `publishers` and `registry`" half of "Matching fingerprint adds the root" is asserted
 //! with role scoping. Requirement "Trust root ids listed once" (H-a/H-b): an import
 //! whose trust root id is already listed, a third-party root's or the primary root's, is refused
-//! and adds nothing.
+//! and adds nothing. Requirement "Size of trust metadata is limited": an import over the limit is
+//! refused and adds nothing.
 
 // The scenarios are a build with the third-party root switch.
 #![cfg(feature = "third-party-roots")]
 
 use nolishido_trust::{RootKind, TrustError, TrustRootId};
 
+use crate::root_payload::with_spaces_to;
 use crate::signing_key::SigningKey;
 use crate::third_party_root_payload::{
     ROOT_SEEDS, ThirdPartyRoles, import, imported_trust_roots, listed, primary_trust_roots,
@@ -140,6 +142,30 @@ fn import_with_the_primary_roots_id_is_refused() {
         matches!(result, Err(TrustError::TrustRootAlreadyListed)),
         "expected TrustRootAlreadyListed, got {result:?}"
     );
+    assert_eq!(
+        listed(&trust_roots),
+        before,
+        "a refused import adds nothing"
+    );
+}
+
+#[test]
+fn import_of_root_metadata_over_the_limit_is_refused() {
+    let roles = ThirdPartyRoles::third_party();
+    let envelope = roles.signed(roles.payload());
+    let third_party_id =
+        verified_id(&envelope).expect("the third-party root metadata is correctly signed");
+    let (mut trust_roots, _) =
+        primary_trust_roots().expect("the list of trust roots holds the primary root");
+    let before = listed(&trust_roots);
+
+    let result = import(
+        &mut trust_roots,
+        &with_spaces_to(1_048_577, envelope),
+        &third_party_id,
+    );
+
+    assert_eq!(result.map_err(|error| error.code()), Err("Oversized.Root"));
     assert_eq!(
         listed(&trust_roots),
         before,

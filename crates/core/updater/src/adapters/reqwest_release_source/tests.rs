@@ -8,10 +8,7 @@
 //! needs a process-default rustls provider. nextest runs each test in its own process, so the test
 //! without a provider never sees one another test installed.
 
-use std::io::{Read, Write};
-use std::net::{TcpListener, TcpStream};
-use std::thread;
-
+use super::super::loopback_server::{response, serve, unannounced_body};
 use super::ReqwestReleaseSource;
 use crate::domain::ReleaseLocation;
 use crate::ports::ReleaseSource;
@@ -34,61 +31,6 @@ fn install_provider() {
 fn source(location: ReleaseLocation) -> ReqwestReleaseSource {
     install_provider();
     ReqwestReleaseSource::new(location).expect("a release source")
-}
-
-/// A response with `status`, extra `headers` and `body`, announcing its length and closing the
-/// connection after it.
-fn response(status: &str, headers: &str, body: &[u8]) -> Vec<u8> {
-    let mut bytes = format!(
-        "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n{headers}\r\n",
-        body.len()
-    )
-    .into_bytes();
-    bytes.extend_from_slice(body);
-    bytes
-}
-
-/// A 200 response whose body runs until the connection closes, with no length announced.
-fn unannounced_body(body: &[u8]) -> Vec<u8> {
-    let mut bytes = b"HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n".to_vec();
-    bytes.extend_from_slice(body);
-    bytes
-}
-
-/// Serves `answer` on a loopback port: each connection gets the bytes `answer` gives for its
-/// request target, and is closed with no response when they are empty. The returned location is
-/// `/stable/` on that port.
-fn serve(answer: impl Fn(&str) -> Vec<u8> + Send + 'static) -> ReleaseLocation {
-    let listener = TcpListener::bind("127.0.0.1:0").expect("a loopback port");
-    let port = listener.local_addr().expect("the bound address").port();
-    thread::spawn(move || {
-        for stream in listener.incoming().flatten() {
-            answer_connection(stream, &answer);
-        }
-    });
-    ReleaseLocation::parse(&format!("http://127.0.0.1:{port}/stable/"))
-        .expect("a loopback release location")
-}
-
-/// Reads the request head from `stream` and writes the bytes `answer` gives for its target.
-fn answer_connection(mut stream: TcpStream, answer: &impl Fn(&str) -> Vec<u8>) {
-    let target = request_target(&mut stream);
-    // A client that refuses the body may close first; the failed write changes no outcome.
-    let _ = stream.write_all(&answer(&target));
-}
-
-/// The request target of the request head read from `stream`.
-fn request_target(stream: &mut TcpStream) -> String {
-    let mut head = Vec::new();
-    let mut byte = [0_u8; 1];
-    while !head.ends_with(b"\r\n\r\n") && stream.read(&mut byte).is_ok_and(|read| read == 1) {
-        head.push(byte[0]);
-    }
-    String::from_utf8_lossy(&head)
-        .split_whitespace()
-        .nth(1)
-        .unwrap_or_default()
-        .to_owned()
 }
 
 #[test]

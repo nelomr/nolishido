@@ -5,7 +5,8 @@
 //! The trusted root of the scenarios: root metadata version 1 delegating the `root`,
 //! `publishers` and `registry` roles (or all but one of the last two), verified through
 //! `verify_root` against its own `root` keys; root metadata of another version, and its rotation
-//! through `VerifiedRoot::rotate` to the roles of another `root` key.
+//! through `VerifiedRoot::rotate` to the roles of another `root` key, or to the same `root` key with
+//! the `publishers` and `registry` roles kept, replaced or dropped.
 
 use nolishido_trust::{AwsLcSha256, Role, TrustError, VerifiedRoot, verify_root};
 use serde_json::{Map, Value, json};
@@ -14,6 +15,7 @@ use crate::signed_envelope::{ROOT_PAYLOAD_TYPE, signed_by, with_fake_algorithms}
 use crate::signing_key_set::{SigningKeySet, THRESHOLD_ONE, THRESHOLD_TWO};
 
 const ROOT_VERSION: u64 = 1;
+const ROTATED_VERSION: u64 = 2;
 /// The `expires_at` of the trusted root unless a scenario chooses another.
 pub const ROOT_EXPIRES_AT: u64 = 1_893_456_000;
 
@@ -32,6 +34,14 @@ impl RootRoles {
             root: SigningKeySet::new(&[0x11], THRESHOLD_ONE),
             publishers: SigningKeySet::new(&[0x21, 0x22], THRESHOLD_TWO),
             registry: SigningKeySet::new(&[0x31], THRESHOLD_ONE),
+        }
+    }
+
+    /// The roles of `seeded`, but with `publishers` as the keys and threshold of that role.
+    pub fn seeded_with_publishers(publishers: SigningKeySet) -> Self {
+        Self {
+            publishers,
+            ..Self::seeded()
         }
     }
 
@@ -82,6 +92,65 @@ impl RootRoles {
         })
     }
 
+    /// The rotation of `trusted`, the root metadata version 1 of these roles, to version 2 with the
+    /// same roles.
+    pub fn rotated_keeping_every_role(
+        &self,
+        trusted: &VerifiedRoot,
+    ) -> Result<VerifiedRoot, TrustError> {
+        self.rotated_to(trusted, Some(&self.publishers), &self.registry)
+    }
+
+    /// The rotation of `trusted`, the root metadata version 1 of these roles, to version 2 with
+    /// `publishers` as the keys and threshold of the `publishers` role.
+    pub fn rotated_replacing_publishers(
+        &self,
+        trusted: &VerifiedRoot,
+        publishers: &SigningKeySet,
+    ) -> Result<VerifiedRoot, TrustError> {
+        self.rotated_to(trusted, Some(publishers), &self.registry)
+    }
+
+    /// The rotation of `trusted`, the root metadata version 1 of these roles, to version 2 with
+    /// `registry` as the keys and threshold of the `registry` role.
+    pub fn rotated_replacing_registry(
+        &self,
+        trusted: &VerifiedRoot,
+        registry: &SigningKeySet,
+    ) -> Result<VerifiedRoot, TrustError> {
+        self.rotated_to(trusted, Some(&self.publishers), registry)
+    }
+
+    /// The rotation of `trusted`, the root metadata version 1 of these roles, to version 2, which
+    /// no longer delegates the `publishers` role.
+    pub fn rotated_dropping_publishers(
+        &self,
+        trusted: &VerifiedRoot,
+    ) -> Result<VerifiedRoot, TrustError> {
+        self.rotated_to(trusted, None, &self.registry)
+    }
+
+    /// Root metadata version 2 delegating the `root` role of these roles, `registry` and, when
+    /// there is one, `publishers`, signed by the `root` keys and accepted by rotation from
+    /// `trusted`.
+    fn rotated_to(
+        &self,
+        trusted: &VerifiedRoot,
+        publishers: Option<&SigningKeySet>,
+        registry: &SigningKeySet,
+    ) -> Result<VerifiedRoot, TrustError> {
+        let mut roles = vec![("root", &self.root), ("registry", registry)];
+        roles.extend(publishers.map(|publishers| ("publishers", publishers)));
+        let envelope = signed_by(
+            &[&self.root],
+            ROOT_PAYLOAD_TYPE,
+            payload_delegating(ROTATED_VERSION, ROOT_EXPIRES_AT, roles),
+        );
+        with_fake_algorithms(|algorithms| {
+            trusted.rotate(envelope.as_bytes(), algorithms, &AwsLcSha256)
+        })
+    }
+
     /// Root metadata delegating the `root`, `publishers` and `registry` roles and expiring at
     /// `expires_at`, signed by its `root` keys and verified.
     pub fn trusted_root_expiring_at(&self, expires_at: u64) -> Result<VerifiedRoot, TrustError> {
@@ -117,14 +186,28 @@ impl RootRoles {
         expires_at: u64,
         delegates: impl Fn(Role) -> bool,
     ) -> Map<String, Value> {
-        let roles: Map<String, Value> = [
+        let roles = [
             ("root", Role::Root, &self.root),
             ("publishers", Role::Publishers, &self.publishers),
             ("registry", Role::Registry, &self.registry),
         ]
         .into_iter()
         .filter(|(_, role, _)| *role == Role::Root || delegates(*role))
-        .map(|(name, _, set)| {
+        .map(|(name, _, set)| (name, set));
+        payload_delegating(version, expires_at, roles)
+    }
+}
+
+/// The members of root metadata version `version` expiring at `expires_at` and delegating `roles`,
+/// each a role name with its keys and threshold.
+fn payload_delegating<'a>(
+    version: u64,
+    expires_at: u64,
+    roles: impl IntoIterator<Item = (&'a str, &'a SigningKeySet)>,
+) -> Map<String, Value> {
+    let roles: Map<String, Value> = roles
+        .into_iter()
+        .map(|(name, set)| {
             let (keys, threshold) = set.listed();
             (
                 name.to_owned(),
@@ -132,10 +215,9 @@ impl RootRoles {
             )
         })
         .collect();
-        let mut payload = Map::new();
-        payload.insert("version".to_owned(), json!(version));
-        payload.insert("expires_at".to_owned(), json!(expires_at));
-        payload.insert("roles".to_owned(), Value::Object(roles));
-        payload
-    }
+    let mut payload = Map::new();
+    payload.insert("version".to_owned(), json!(version));
+    payload.insert("expires_at".to_owned(), json!(expires_at));
+    payload.insert("roles".to_owned(), Value::Object(roles));
+    payload
 }

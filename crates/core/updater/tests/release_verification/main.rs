@@ -16,9 +16,14 @@
 //!   expired before it, a valid manifest with no timestamp found;
 //! - version floor: a manifest older than the running version (or a running version that does not
 //!   parse or carries a pre-release suffix), a manifest of the running version;
+//! - every check confirms the release: the release of the running version and one without the running
+//!   platform's target, both verified and no update; a release of the running version whose timestamp
+//!   has expired or names another manifest; a release older than the running version, with no kept
+//!   manifest and with an older one;
+//! - newest verified release is a floor: a release older than the kept manifest or equal to it, an
+//!   expired kept manifest, and one kept before a root rotation that replaces or keeps the `release`
+//!   keys;
 //! - target of the running platform: a manifest without the running platform's target;
-//! - update offer matches the verified manifest: an offer at another url, an offer of another
-//!   version;
 //! - release manifest read from the update response: a response whose `release_manifest` is
 //!   absent, `null` or the envelope's JSON text;
 //! - updates trust only the primary root: a pair signed through another root;
@@ -44,6 +49,7 @@
 
 mod computed_key_id;
 mod download_checked_against_the_manifest;
+mod every_check_confirms_the_release;
 mod expired_release_documents_refused;
 mod expired_trusted_root_offers_no_update;
 mod fake_clock;
@@ -51,6 +57,7 @@ mod fake_release_source;
 mod fake_root_chain_file;
 mod fake_signature_algorithm;
 mod minisign_signature_checked_on_top;
+mod newest_verified_release_is_a_floor;
 mod release_manifest_read_from_the_update_response;
 mod release_manifest_signed_only_by_the_primary_roots_release_role;
 mod release_pair;
@@ -67,7 +74,6 @@ mod timestamp_format;
 mod trusted_root;
 mod update_check;
 mod update_failures_change_nothing;
-mod update_offer_matches_the_verified_manifest;
 mod updates_trust_only_the_primary_root;
 mod version_floor;
 mod walked_update_check;

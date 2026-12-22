@@ -40,8 +40,17 @@ pub(crate) struct TypeInput {
 pub(crate) struct WireParameter {
     pub(crate) part: RequestPart,
     pub(crate) name: String,
-    /// The name of the second parameter of a value sent as two.
-    pub(crate) rest: Option<String>,
+    /// How the value is cut, when it is sent as two parameters.
+    pub(crate) split: Option<ValueSplit>,
+}
+
+/// How one value is sent as two parameters.
+#[derive(Debug)]
+pub(crate) struct ValueSplit {
+    /// The character the value is cut at, where it is first.
+    pub(crate) at: String,
+    /// The name of the parameter that sends the part after it.
+    pub(crate) rest: String,
 }
 
 /// The part of a request that holds a parameter.

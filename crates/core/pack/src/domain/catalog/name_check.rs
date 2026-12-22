@@ -124,9 +124,9 @@ fn require_wire_names<'a>(
         is_name(&send.name) && taken.insert(send.name.as_str()),
         &at.member("name"),
     )?;
-    send.rest.iter().try_for_each(|rest| {
+    send.split.iter().try_for_each(|split| {
         require_id(
-            is_name(rest) && taken.insert(rest.as_str()),
+            is_name(&split.rest) && taken.insert(split.rest.as_str()),
             &at.member("split").member("rest"),
         )
     })

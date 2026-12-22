@@ -8,10 +8,17 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use nolishido_pack::{Answer, AnswerLine, AnswerRequest, Catalog, parse_catalog, render_answer};
+use nolishido_pack::{
+    Answer, AnswerLine, AnswerRequest, Catalog, PreviewError, parse_catalog, render_answer,
+};
 use serde_json::Value;
 
+use crate::built_requests::{Refusal, refusal_parts};
 use crate::minimal_catalog::minimal_catalog_with;
+
+/// The input the question type of the minimal catalog requires, and a value it takes. It is given to every
+/// answer rendered for its lines.
+const REQUIRED_INPUT: (&str, &str) = ("branch", "central");
 
 /// The lines of an answer, or the code of its refusal.
 pub type Lines = Result<Vec<AnswerLine>, &'static str>;
@@ -34,7 +41,9 @@ pub fn lines_of(catalog: &Catalog, response: &str) -> Lines {
 
 /// As `lines_of`, for the question type `type_id`.
 pub fn lines_of_type(catalog: &Catalog, type_id: &str, response: &str) -> Lines {
-    rendered(catalog, type_id, "en", &[], response).map(|answer| answer.lines)
+    rendered(catalog, type_id, "en", &[REQUIRED_INPUT], response)
+        .map(|answer| answer.lines)
+        .map_err(|error| error.code())
 }
 
 /// The language and the lines of the answer asked in `language`.
@@ -43,18 +52,49 @@ pub fn answer_in(
     language: &str,
     response: &str,
 ) -> Result<(String, Vec<AnswerLine>), &'static str> {
-    rendered(catalog, "branch-hours", language, &[], response)
-        .map(|answer| (answer.language, answer.lines))
+    rendered(
+        catalog,
+        "branch-hours",
+        language,
+        &[REQUIRED_INPUT],
+        response,
+    )
+    .map(|answer| (answer.language, answer.lines))
+    .map_err(|error| error.code())
 }
 
-/// Whether the answer in English is a refusal, and its lines, when `inputs` were given.
+/// Whether the answer in English is a refusal, and its lines, when `inputs` were given with the required
+/// one.
 pub fn answer_to_inputs(
     catalog: &Catalog,
     inputs: &[(&str, &str)],
     response: &str,
 ) -> Result<(bool, Vec<AnswerLine>), &'static str> {
-    rendered(catalog, "branch-hours", "en", inputs, response)
+    let inputs = [inputs, &[REQUIRED_INPUT]].concat();
+    rendered(catalog, "branch-hours", "en", &inputs, response)
         .map(|answer| (answer.refused, answer.lines))
+        .map_err(|error| error.code())
+}
+
+/// The refusal of the answer in English of the question type `type_id` when only `inputs` were given;
+/// nothing when it is rendered.
+pub fn refusal_of_answer(
+    catalog: &Catalog,
+    type_id: &str,
+    inputs: &[(&str, &str)],
+    response: &str,
+) -> Option<Refusal> {
+    rendered(catalog, type_id, "en", inputs, response)
+        .err()
+        .map(|error| refusal_parts(&error))
+}
+
+/// The inputs of a question type as they are given: the value of each, by its name.
+pub fn given_inputs(inputs: &[(&str, &str)]) -> BTreeMap<String, String> {
+    inputs
+        .iter()
+        .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+        .collect()
 }
 
 fn rendered(
@@ -63,18 +103,14 @@ fn rendered(
     language: &str,
     inputs: &[(&str, &str)],
     response: &str,
-) -> Result<Answer, &'static str> {
-    let inputs: BTreeMap<String, String> = inputs
-        .iter()
-        .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
-        .collect();
+) -> Result<Answer, PreviewError> {
     let request = AnswerRequest {
         type_id,
         language,
-        inputs: &inputs,
+        inputs: &given_inputs(inputs),
         response: response.as_bytes(),
     };
-    render_answer(catalog, &request).map_err(|error| error.code())
+    render_answer(catalog, &request)
 }
 
 /// The lines a scenario expects, each a text.

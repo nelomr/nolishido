@@ -20,7 +20,7 @@ use crate::domain::{
     AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm,
     LanguageText, LanguageTexts, MemberPointer, NameTable, Profile, QuestionType, RefusalRule,
     RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput, ValueFormat,
-    ValuePattern, WireParameter,
+    ValuePattern, ValueSplit, WireParameter,
 };
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
@@ -178,20 +178,23 @@ fn wire_parameter(at: &MemberPointer<'_>, dto: SendDto) -> Checked<WireParameter
         "query" => RequestPart::Query,
         _ => return Err(shape(&at.member("in"))),
     };
-    let rest = match dto.split {
+    let split = match dto.split {
         Some(JsonObject(split)) => {
             require(
                 is_one_printable_character(&split.at),
                 &at.member("split").member("at"),
             )?;
-            Some(split.rest)
+            Some(ValueSplit {
+                at: split.at,
+                rest: split.rest,
+            })
         }
         None => None,
     };
     Ok(WireParameter {
         part,
         name: dto.name,
-        rest,
+        split,
     })
 }
 

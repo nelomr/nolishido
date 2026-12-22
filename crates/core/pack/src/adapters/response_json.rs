@@ -14,7 +14,7 @@ use super::unique_name_map::UniqueNameMap;
 use super::value_count::holds_more_values;
 use crate::domain::{
     Answer, AnswerRequest, Catalog, MOST_VALUES, PreviewError, ResponseNumber, ResponseValue,
-    answer_from, answered_type,
+    answer_from, answered_type, require_declared_names, require_given_inputs,
 };
 
 /// Renders the answer of a question type from one response: its values are copied as received, never
@@ -23,14 +23,18 @@ use crate::domain::{
 /// # Errors
 ///
 /// [`PreviewError`] with the first fault, in this order: `Preview.UnknownType` when the catalog has no
-/// such type; `Preview.ListedOnly` when the type answers nothing; `Preview.Limit` when the response
-/// holds too many values; `Preview.Response` when it cannot be read or repeats a name in an object; and
-/// `Preview.Limit` when the answer prints too many values or bytes.
+/// such type; `Preview.ListedOnly` when the type answers nothing; `Input.Unknown` when a name given is
+/// not one of its inputs; `Input.Missing` when a required one is not given; `Preview.Limit` when the
+/// response holds too many values; `Preview.Response` when it cannot be read or repeats a name in an
+/// object; and `Preview.Limit` when the answer prints too many values or bytes. The values of the inputs
+/// are not judged.
 pub fn render_answer(
     catalog: &Catalog,
     request: &AnswerRequest<'_>,
 ) -> Result<Answer, PreviewError> {
     let question_type = answered_type(catalog, request.type_id)?;
+    require_declared_names(question_type, request.inputs)?;
+    require_given_inputs(question_type, request.inputs)?;
     let response = read_response(request.response)?;
     answer_from(catalog, question_type, request, &response)
 }

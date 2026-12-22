@@ -55,7 +55,7 @@ fn is_sendable(
     send: &WireParameter,
     kinds: &BTreeMap<String, InputKind>,
 ) -> bool {
-    let is_split = send.rest.is_some();
+    let is_split = send.split.is_some();
     match send.part {
         RequestPart::Path => input.required && input.max_items.is_none() && !is_split,
         RequestPart::Query => {

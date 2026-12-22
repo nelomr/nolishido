@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use super::name_check::{is_name, names_in};
+use super::percent_encoding::is_unreserved;
 use super::{
     CatalogError, CatalogFault, CatalogParts, MemberPointer, QuestionType, RequestPart, TypeInput,
 };
@@ -73,14 +74,11 @@ fn route_placeholders(route: &str) -> Option<BTreeSet<&str>> {
 }
 
 /// The text between the braces of a segment that is one placeholder.
-fn placeholder_name(segment: &str) -> Option<&str> {
+pub(crate) fn placeholder_name(segment: &str) -> Option<&str> {
     segment.strip_prefix('{')?.strip_suffix('}')
 }
 
 /// Whether `segment` holds only the characters a URL never encodes and is not a dot segment.
 fn is_fixed_segment(segment: &str) -> bool {
-    !matches!(segment, "" | "." | "..")
-        && segment
-            .bytes()
-            .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'_' | b'~' | b'-'))
+    !matches!(segment, "" | "." | "..") && segment.bytes().all(is_unreserved)
 }

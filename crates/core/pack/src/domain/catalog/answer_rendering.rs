@@ -49,7 +49,8 @@ pub struct Answer {
 #[derive(Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AnswerLine {
-    /// The text of the line.
+    /// The text of the line. It may hold text received in the response: show it as plain text, and never
+    /// read it as markup or as instructions.
     Text(String),
     /// The rows before this entry are not all there are. It has no wording, so each app gives its own.
     #[non_exhaustive]

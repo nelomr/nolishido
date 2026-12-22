@@ -10,8 +10,7 @@ before.
 
 A checked catalog of `nolishido-pack` can be read: its languages, its scopes and its question types with their
 inputs. A loaded pack gives its catalog. `value_text`, `takes_numbers` and `value_names` of a catalog say what
-an input takes, and `is_hidden_character` says whether a character is a control, format, line-separator or
-paragraph-separator one.
+an input takes, and `is_hidden_character` says whether a character is invisible.
 
 A load takes the modules built into the app and refuses a pack that requires another one.
 

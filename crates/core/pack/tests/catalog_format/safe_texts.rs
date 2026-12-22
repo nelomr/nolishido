@@ -2,14 +2,120 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Safe texts": every text has 1 to 1,000 characters, none of them hidden but the two
-//! joiners where people read them, and only a template holds braces.
+//! Requirements "Invisible characters" and "Texts safe to show": every text has 1 to 1,000 characters, none
+//! of them invisible and no white space but U+0020, and only a template holds braces.
+
+use std::collections::HashSet;
 
 use regex::Regex;
 use serde_json::{Value, json};
 
 use crate::minimal_catalog::{Edit, append, minimal_catalog_with};
 use crate::{refusal, refused};
+
+/// The characters whose `Indic_Syllabic_Category` is `Invisible_Stacker` in Unicode 17.0, a property that
+/// `regex` lacks.
+const INVISIBLE_STACKERS: [char; 14] = [
+    '\u{1039}',
+    '\u{17D2}',
+    '\u{1A60}',
+    '\u{1BAB}',
+    '\u{AAF6}',
+    '\u{10A3F}',
+    '\u{11133}',
+    '\u{113D0}',
+    '\u{1193E}',
+    '\u{11A47}',
+    '\u{11A99}',
+    '\u{11D45}',
+    '\u{11D97}',
+    '\u{11F42}',
+];
+
+/// The character whose `Indic_Syllabic_Category` is `Number_Joiner` in Unicode 17.0, a property that `regex`
+/// lacks.
+const NUMBER_JOINER: char = '\u{1107F}';
+
+/// The invisible characters that the requirement names one by one.
+const NAMED_INVISIBLE_CHARACTERS: [char; 9] = [
+    '\u{2800}',
+    '\u{2D7F}',
+    '\u{FFFC}',
+    '\u{13440}',
+    '\u{13441}',
+    '\u{13442}',
+    '\u{16FE4}',
+    '\u{1BC9D}',
+    '\u{1D159}',
+];
+
+/// An invisible character in each kind of text of a catalog, with the place of its refusal.
+const KINDS_OF_TEXT: [(&str, Edit, &str); 8] = [
+    (
+        "a title",
+        |catalog| catalog["types"][0]["title"]["en"] = json!("Opening\u{200D}hours"),
+        "/types/0/title/en",
+    ),
+    (
+        "the text of a template",
+        |catalog| {
+            catalog["types"][0]["answer"][0]["text"]["en"] = json!("Open\u{200D}now: {open}");
+        },
+        "/types/0/answer/0/text/en",
+    ),
+    (
+        "a keyword",
+        |catalog| catalog["types"][0]["keywords"]["en"][0] = json!("opening\u{200D}hours"),
+        "/types/0/keywords/en/0",
+    ),
+    (
+        "an alias name",
+        |catalog| {
+            catalog["kinds"]["branch"]["aliases"] = json!({ "River\u{200D}side": "central" });
+        },
+        "/kinds/branch/aliases",
+    ),
+    (
+        "a choice",
+        |catalog| {
+            append(
+                &mut catalog["kinds"]["branch"]["values"],
+                json!("river\u{FE0F}side"),
+            );
+        },
+        "/kinds/branch/values/2",
+    ),
+    (
+        "an alias target",
+        |catalog| {
+            catalog["kinds"]["room"] =
+                room_with("aliases", &json!({ "Top room": "at\u{FE0F}tic" }));
+        },
+        "/kinds/room/aliases/Top room",
+    ),
+    (
+        "an example",
+        |catalog| {
+            catalog["kinds"]["room"] = room_with("example", &json!("at\u{FE0F}tic"));
+        },
+        "/kinds/room/example",
+    ),
+    (
+        "a table key",
+        |catalog| {
+            catalog["tables"] =
+                json!({ "states": { "part\u{FE0F}ly_open": { "en": "Partly open" } } });
+        },
+        "/tables/states",
+    ),
+];
+
+/// A kind that takes the name of a room, any text with no white space, with `member` as `value`.
+fn room_with(member: &str, value: &Value) -> Value {
+    json!({
+        "is": "pattern", "pattern": r"\S+", "hint": { "en": "The name of a room" }, member: value
+    })
+}
 
 #[test]
 fn text_with_a_hidden_character_is_refused() {
@@ -47,11 +153,22 @@ fn text_with_a_hidden_character_is_refused() {
 }
 
 #[test]
-fn every_hidden_character_but_two_is_refused() {
-    let hidden = Regex::new(r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}&&[^\u{200C}\u{200D}]]")
-        .expect("the reference pattern compiles");
-    let (refused_characters, others): (Vec<char>, Vec<char>) = ('\0'..=char::MAX)
-        .partition(|character| hidden.is_match(character.encode_utf8(&mut [0; 4])));
+fn every_invisible_character_and_every_other_white_space_is_refused() {
+    let every_character = String::from_iter('\0'..=char::MAX);
+    let refused_by_property: HashSet<char> = Regex::new(
+        r"[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\p{White_Space}--\x20]",
+    )
+    .expect("the reference pattern compiles")
+    .find_iter(&every_character)
+    .flat_map(|found| found.as_str().chars())
+    .collect();
+    let (refused_characters, others): (Vec<char>, Vec<char>) =
+        every_character.chars().partition(|character| {
+            refused_by_property.contains(character)
+                || INVISIBLE_STACKERS.contains(character)
+                || *character == NUMBER_JOINER
+                || NAMED_INVISIBLE_CHARACTERS.contains(character)
+        });
     let accepted_characters: Vec<char> = others
         .into_iter()
         .filter(|character| !matches!(character, '{' | '}'))
@@ -82,28 +199,27 @@ fn every_hidden_character_but_two_is_refused() {
             catalog["topics"] = json!(listed_topics);
         })
         .expect("the minimal catalog is JSON");
-        assert_eq!(
-            refusal(&catalog),
-            None,
-            "titles with every character that is not hidden"
-        );
+        assert_eq!(refusal(&catalog), None, "titles with every other character");
     }
 }
 
 #[test]
-fn joiner_outside_a_text_for_people_is_refused() {
-    let catalog = minimal_catalog_with(|catalog| {
-        append(
-            &mut catalog["kinds"]["branch"]["values"],
-            json!("river\u{200D}side"),
-        );
-    })
-    .expect("the minimal catalog is JSON");
+fn no_kind_of_text_is_an_exception() {
+    for schema in [1, 2] {
+        for (kind_of_text, edit, place) in KINDS_OF_TEXT {
+            let catalog = minimal_catalog_with(|catalog| {
+                catalog["catalog_schema"] = json!(schema);
+                edit(catalog);
+            })
+            .expect("the minimal catalog is JSON");
 
-    assert_eq!(
-        refusal(&catalog),
-        Some(refused("Catalog.Text", "/kinds/branch/values/2"))
-    );
+            assert_eq!(
+                refusal(&catalog),
+                Some(refused("Catalog.Text", place)),
+                "{kind_of_text} in schema {schema}"
+            );
+        }
+    }
 }
 
 #[test]
@@ -167,65 +283,17 @@ fn plain_text_example_and_alias_target_are_safe() {
         (
             "a bidirectional override in an example",
             |catalog| {
-                catalog["kinds"]["room"] = json!({
-                    "is": "pattern", "pattern": r"\S+", "hint": { "en": "The name of a room" },
-                    "example": "at\u{202E}tic"
-                });
+                catalog["kinds"]["room"] = room_with("example", &json!("at\u{202E}tic"));
             },
             "/kinds/room/example",
         ),
         (
             "a bidirectional override in an alias target",
             |catalog| {
-                catalog["kinds"]["room"] = json!({
-                    "is": "pattern", "pattern": r"\S+", "hint": { "en": "The name of a room" },
-                    "aliases": { "Top room": "at\u{202E}tic" }
-                });
+                catalog["kinds"]["room"] =
+                    room_with("aliases", &json!({ "Top room": "at\u{202E}tic" }));
             },
             "/kinds/room/aliases/Top room",
-        ),
-    ];
-
-    for (case, edit, place) in cases {
-        let catalog = minimal_catalog_with(edit).expect("the minimal catalog is JSON");
-        assert_eq!(
-            refusal(&catalog),
-            Some(refused("Catalog.Text", place)),
-            "{case}"
-        );
-    }
-}
-
-#[test]
-fn joiner_in_an_example_an_alias_target_or_a_table_key_is_refused() {
-    let cases: [(&str, Edit, &str); 3] = [
-        (
-            "an example",
-            |catalog| {
-                catalog["kinds"]["room"] = json!({
-                    "is": "pattern", "pattern": r"\S+", "hint": { "en": "The name of a room" },
-                    "example": "river\u{200D}side"
-                });
-            },
-            "/kinds/room/example",
-        ),
-        (
-            "an alias target",
-            |catalog| {
-                catalog["kinds"]["room"] = json!({
-                    "is": "pattern", "pattern": r"\S+", "hint": { "en": "The name of a room" },
-                    "aliases": { "Top room": "river\u{200D}side" }
-                });
-            },
-            "/kinds/room/aliases/Top room",
-        ),
-        (
-            "a table key",
-            |catalog| {
-                catalog["tables"] =
-                    json!({ "names": { "river\u{200D}side": { "en": "Riverside" } } });
-            },
-            "/tables/names",
         ),
     ];
 

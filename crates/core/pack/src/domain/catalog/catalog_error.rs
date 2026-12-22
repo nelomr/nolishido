@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use super::text_check::{Joiners, is_safe_text};
+use super::text_check::is_safe_text;
 
 /// Why a catalog was refused: its first fault and the place of that fault. It holds no other content
 /// of the catalog.
@@ -127,7 +127,7 @@ impl MemberPointer<'_> {
     }
 
     /// The JSON Pointer of this member. It ends at the object that holds the first name that is not
-    /// safe to show or has a joiner, which a terminal hides too.
+    /// safe to show.
     fn text(&self) -> String {
         let mut text = String::new();
         self.write_to(&mut text);
@@ -148,7 +148,7 @@ impl MemberPointer<'_> {
 
 /// Adds `name` to the pointer `text`, escaped, when it is safe to show; says whether it did.
 fn write_name(text: &mut String, name: &str) -> bool {
-    let is_safe = is_safe_text(name, Joiners::Refused);
+    let is_safe = is_safe_text(name);
     if is_safe {
         text.push('/');
         text.push_str(&name.replace('~', "~0").replace('/', "~1"));

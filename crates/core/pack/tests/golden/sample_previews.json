@@ -222,8 +222,8 @@
     },
     {
       "find": "\"Main Desk\": \"central\"",
-      "replace": "\"Main\\u200dDesk\": \"south\"",
-      "code": "Catalog.Kind",
+      "replace": "\"Main\\u200dDesk\": \"central\"",
+      "code": "Catalog.Text",
       "at": "/kinds/branch/aliases"
     }
   ],

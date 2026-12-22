@@ -285,16 +285,19 @@ fn unsafe_or_useless_word_is_refused() {
 #[test]
 fn word_of_blank_letters_is_refused() {
     let blank_letters = "\u{115F}\u{1160}\u{3164}\u{FFA0}\u{13441}\u{13442}";
-    for (case, aid, word, is_refused) in [
-        ("a blank mark", "marks", blank_letters, true),
-        ("a blank not_beside", "not_beside", blank_letters, true),
-        ("a mark that shows a letter", "marks", "\u{3164}a", false),
+    for (case, aid, word) in [
+        ("a blank mark", "marks", blank_letters),
+        ("a blank not_beside", "not_beside", blank_letters),
+        ("a blank letter beside a letter", "marks", "\u{3164}a"),
     ] {
         let catalog = catalog_with_aid(2, aid, &json!({ "en": [word] }))
             .expect("the minimal catalog is JSON");
 
-        let expected = is_refused.then(|| refused("Catalog.Text", &format!("{INPUT}/{aid}/en/0")));
-        assert_eq!(refusal(&catalog), expected, "{case}");
+        assert_eq!(
+            refusal(&catalog),
+            Some(refused("Catalog.Text", &format!("{INPUT}/{aid}/en/0"))),
+            "{case}"
+        );
     }
 }
 
@@ -307,7 +310,7 @@ fn word_with_a_letter_or_a_digit_of_any_script_is_accepted() {
         "\u{043E}\u{0442}",
         "\u{304B}\u{3089}",
         "\u{0663}",
-        "\u{0645}\u{06CC}\u{200C}\u{0634}\u{0648}\u{062F}",
+        "\u{0645}\u{06CC} \u{0634}\u{0648}\u{062F}",
     ] {
         for aid in AIDS_OF_WORDS {
             let catalog = catalog_with_aid(2, aid, &json!({ "en": [word] }))

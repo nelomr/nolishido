@@ -5,7 +5,7 @@
 use std::fmt::Write;
 use std::{iter, mem};
 
-use super::text_check::is_hidden_character;
+use super::text_check::is_plain_character;
 use super::{
     CatalogParts, LanguageText, NameTable, PreviewError, ResponseNumber, ResponseValue, Template,
     TemplateValue, ValueFormat,
@@ -298,16 +298,17 @@ fn double_text(number: f64) -> String {
     }
 }
 
-/// `received` on one line and with nothing hidden: a line feed, alone or after a carriage return, is a
-/// space, and any other hidden character but the tab is `\u` and four digits for each UTF-16 unit.
+/// `received` on one line and with nothing invisible: a line feed, alone or after a carriage return, is a
+/// space, the tab stays, and any other white space but U+0020 and any other invisible character is `\u`
+/// and four digits for each UTF-16 unit.
 fn escaped(received: &str) -> String {
     let mut text = String::with_capacity(received.len());
     for character in received.replace("\r\n", "\n").chars() {
         match character {
             '\n' => text.push(' '),
             '\t' => text.push('\t'),
-            _ if is_hidden_character(character) => push_escapes(&mut text, character),
-            _ => text.push(character),
+            _ if is_plain_character(character) => text.push(character),
+            _ => push_escapes(&mut text, character),
         }
     }
     text

@@ -27,6 +27,10 @@ fn secret_with_an_invisible_character_inside() {
         ),
         ("filler letter", "try open\u{3164}sesame now".to_owned()),
         ("blank", "try open\u{2800}sesame now".to_owned()),
+        (
+            "mark that only stacks letters",
+            "try open\u{17D2}sesame now".to_owned(),
+        ),
     ];
 
     let others = other_verdicts(&guard_of_the_word(), &texts, Err(TextRefusal::Secret));

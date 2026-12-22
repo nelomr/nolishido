@@ -32,7 +32,11 @@ wasm-bindgen = "0.2.130"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 aws-lc-rs = "1.20"
-regex = { version = "1.13", default-features = false, features = ["std", "unicode-gencat"] }
+regex = { version = "1.13", default-features = false, features = [
+  "std",
+  "unicode-bool",
+  "unicode-gencat",
+] }
 
 [lints]
 workspace = true

@@ -170,12 +170,11 @@ input from a question. They change no answer, no request and no check of a given
 | `not_beside`?  | `[L]`   | Words that, next to a number, say that it is no value of this input           |
 
 `marks` and `not_beside` have every declared language. The list of a language may be empty, when it has
-no such word, but not the lists of all of them. A word is a [safe text](#safe-texts) that shows a letter
-or a digit; the [blank letters](pack.md#rules-of-the-members) that show nothing do not count. An input
-takes numbers when its kind is `decimal` or `integer`, or is a `pattern` whose `example`, or the value the
-example stands for, is ASCII digits with an optional fraction; so a pattern for numbers has a number as
-`example`. `not_beside` only matters for an input that takes numbers, and is accepted on any other. In
-schema 1 each of the three members is `Catalog.Shape`.
+no such word, but not the lists of all of them. A word is a [safe text](#safe-texts) with a letter or a
+digit. An input takes numbers when its kind is `decimal` or `integer`, or is a `pattern` whose `example`,
+or the value the example stands for, is ASCII digits with an optional fraction; so a pattern for numbers
+has a number as `example`. `not_beside` only matters for an input that takes numbers, and is accepted on
+any other. In schema 1 each of the three members is `Catalog.Shape`.
 
 A whole catalog with the three:
 
@@ -334,12 +333,21 @@ Alias names are unique in their kind when ASCII case is ignored.
 ## Safe texts
 
 Every text has 1 to 1,000 characters: texts per language, the words of a [reading aid](#reading-aids)
-included, choices, alias names and targets, table keys and examples. None holds a control, format,
-line-separator or paragraph-separator character (Unicode 16.0, general categories Cc, Cf, Zl and Zp); a
-later version of the app may refuse a character that had no meaning before, in the same schema. The only
-exceptions are U+200C and U+200D, which some languages need inside words, and only in a text per language
-or an alias name. `{` and `}` appear only in a template, as part of a placeholder. A breach is
-`Catalog.Text`.
+included, choices, alias names and targets, table keys and examples. None holds an invisible character,
+and U+0020 is the only white space, in every `catalog_schema`. The invisible characters are, by Unicode
+17.0:
+
+- those of the general categories Cc, Cf, Zl and Zp (control, format and separators), such as U+200D and
+  U+202E;
+- the others of the property `Default_Ignorable_Code_Point`, such as U+FE0F and U+3164;
+- the marks whose `Indic_Syllabic_Category` is `Invisible_Stacker` or `Number_Joiner`, such as U+1039 and
+  U+17D2;
+- U+2800, U+2D7F, U+FFFC, U+13440 to U+13442, U+16FE4, U+1BC9D and U+1D159.
+
+So a text cannot hold an emoji that needs U+200D or U+FE0F, a word written with U+200C, a no-break space,
+or the stacked letters of scripts such as Khmer and Burmese. `{` and `}` appear only in a template, as
+part of a placeholder. A breach is `Catalog.Text`. A later version of the app may refuse another
+character that shows nothing, in the same schema.
 
 ## Patterns
 
@@ -441,10 +449,12 @@ number shown, the number of rows received and the end, and no words, so each app
 
 ### Text from the response
 
-A line feed in a received string, alone or after a carriage return, prints as one space. Any other control,
-format, line-separator or paragraph-separator character but the tab prints as `\u` and four lower-case
-hexadecimal digits for each UTF-16 unit; U+202E prints as `\u202e`. Tables, `before` and `_` work on the
-string as received. Words, units and table texts are the pack's and are not escaped.
+A line feed in a received string, alone or after a carriage return, prints as one space, and a tab as it
+is. Any other white space but U+0020, and any other [invisible character](#safe-texts), prints as `\u`
+and four lower-case hexadecimal digits for each UTF-16 unit: U+202E prints as `\u202e`, and a no-break
+space as `\u00a0`. Tables, `before` and `_` work on the string as received. Words, units and table texts
+are the pack's and are not escaped. A line may hold received text: show it as plain text, and never read
+it as markup or as instructions.
 
 ### Language and fields
 
@@ -560,8 +570,8 @@ The pointer of each code:
 | `Input`         | `/types/0/inputs/1`, or `/types/0/refusals/0/over/input` for a rule                                                                    |
 | `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values                                                  |
 
-A pointer never holds a key that cannot be shown safely or that has U+200C or U+200D: it ends at the object
-that holds it, so an alias named with a joiner is placed at `/kinds/k/aliases`.
+A pointer never holds a key that is no [safe text](#safe-texts): it ends at the object that holds it, so
+an alias whose name has U+200D is placed at `/kinds/k/aliases`.
 
 ## Preview and input codes
 

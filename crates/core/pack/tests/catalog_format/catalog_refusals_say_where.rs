@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Catalog refusals say where": a refusal carries the place of its fault, a line and column
-//! or a JSON Pointer, with no hidden character of the catalog in it.
+//! or a JSON Pointer, with no invisible character of the catalog in it.
 
 use serde_json::json;
 
@@ -70,11 +70,11 @@ fn refused_key_does_not_reach_the_terminal_raw() {
             "/kinds",
         ),
         (
-            "a joiner in the name of an alias to a value outside the choices",
+            "U+200D in the name of an alias",
             |catalog| {
-                catalog["kinds"]["branch"]["aliases"] = json!({ "River\u{200D}side": "south" });
+                catalog["kinds"]["branch"]["aliases"] = json!({ "River\u{200D}side": "central" });
             },
-            "Catalog.Kind",
+            "Catalog.Text",
             "/kinds/branch/aliases",
         ),
     ];

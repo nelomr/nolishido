@@ -56,4 +56,4 @@ pub(crate) use refusal_rule::RefusalRule;
 pub use request_building::build_request;
 pub(crate) use response_value::{ResponseNumber, ResponseValue};
 pub use text_check::is_hidden_character;
-pub(crate) use text_check::{Joiners, is_safe_text, shows_a_letter_or_digit};
+pub(crate) use text_check::{has_letter_or_digit, is_plain_character, is_safe_text};

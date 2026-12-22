@@ -47,10 +47,8 @@ new member needs a format change.
 | `identity.name`, `disclaimer.text`                             | Exactly the languages of the catalog                                                                                                                                                  | `Member.NameLanguages`, `Member.DisclaimerLanguages`                         |
 | `media_type` of an asset                                       | `image/png`, `image/jpeg`, `image/webp` or `image/svg+xml`                                                                                                                            | `Member.AssetMediaType`                                                      |
 
-They are judged after the catalog. U+115F, U+1160, U+3164, U+FFA0, U+13441 and U+13442 show nothing and do
-not count as letters; a later version of the app may also leave out a blank letter that Unicode adds. A
-module or a host listed twice counts once. Show the legal text in a box of its own that scrolls, and cut the
-height of the line of a name.
+They are judged after the catalog. A module or a host listed twice counts once. Show the legal text in a
+box of its own that scrolls, and cut the height of the line of a name.
 
 ## Catalog format
 

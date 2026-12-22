@@ -8,7 +8,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use nolishido_fuzz::{
-    FixedDigest, PUBLISHERS_LIST_PAYLOAD_TYPE, trusted_root, with_accept_all, wrapped,
+    LastByteDigest, PUBLISHERS_LIST_PAYLOAD_TYPE, trusted_root, with_accept_all, wrapped,
 };
 use nolishido_trust::{TrustError, VerifiedPublishersList, verify_publishers_list};
 
@@ -17,7 +17,7 @@ const SEED: &[u8] = include_bytes!("../seeds/publishers_list/valid");
 fn call(input: &[u8]) -> Result<VerifiedPublishersList, TrustError> {
     let envelope = wrapped(PUBLISHERS_LIST_PAYLOAD_TYPE, input);
     with_accept_all(|algorithms| {
-        verify_publishers_list(&envelope, trusted_root(), algorithms, &FixedDigest)
+        verify_publishers_list(&envelope, trusted_root(), algorithms, &LastByteDigest)
     })
 }
 

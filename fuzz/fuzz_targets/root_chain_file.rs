@@ -7,7 +7,7 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{FixedDigest, root_envelope, with_accept_all};
+use nolishido_fuzz::{LastByteDigest, root_envelope, with_accept_all};
 use nolishido_trust::TrustRoots;
 use nolishido_updater::{RootChainFile, RootChainFileError, UpdaterError, load_trust_roots};
 
@@ -32,7 +32,7 @@ fn call(input: &[u8]) -> Result<(TrustRoots, Vec<Vec<u8>>), UpdaterError> {
             &root_envelope(),
             &ChainBytes(input),
             algorithms,
-            &FixedDigest,
+            &LastByteDigest,
         )
     })
 }

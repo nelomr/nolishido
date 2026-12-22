@@ -8,7 +8,7 @@
 
 use libfuzzer_sys::fuzz_target;
 use nolishido_fuzz::{
-    FixedDigest, REGISTRY_INDEX_PAYLOAD_TYPE, publishers_list, trusted_root, with_accept_all,
+    LastByteDigest, REGISTRY_INDEX_PAYLOAD_TYPE, publishers_list, trusted_root, with_accept_all,
     wrapped,
 };
 use nolishido_trust::{TrustError, VerifiedRegistryIndex, verify_registry_index};
@@ -23,7 +23,7 @@ fn call(input: &[u8]) -> Result<VerifiedRegistryIndex, TrustError> {
             trusted_root(),
             publishers_list(),
             algorithms,
-            &FixedDigest,
+            &LastByteDigest,
         )
     })
 }

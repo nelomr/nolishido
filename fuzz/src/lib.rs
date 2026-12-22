@@ -2,8 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The test doubles and fixed values of the fuzz targets: accept-all signatures, a fixed digest and
-//! clock, the envelope wrapper, and the trusted root and publishers list built from their seeds.
+//! The test doubles and fixed values of the fuzz targets: accept-all signatures, a last-byte digest,
+//! a fixed clock, two test keys, the envelope wrapper, and the trusted root and publishers list built
+//! from their seeds.
 
 use std::num::NonZeroU32;
 use std::sync::LazyLock;
@@ -16,8 +17,14 @@ use nolishido_trust::{
     VerifiedRoot, verify_publishers_list, verify_root,
 };
 
-/// The shape of a key id: 64 lowercase hex characters, the fixed digest written in hex.
-const KEY_ID: &str = "1111111111111111111111111111111111111111111111111111111111111111";
+/// The id of the first test key: the last byte of its ML-DSA-65 key repeated 32 times, in hex.
+const KEY_ID: &str = "2121212121212121212121212121212121212121212121212121212121212121";
+
+/// The id of the second test key, made as the first one.
+const SECOND_KEY_ID: &str = "2222222222222222222222222222222222222222222222222222222222222222";
+
+/// Each test key as its id and the byte its public keys repeat.
+const TEST_KEYS: [(&str, u8); 2] = [(KEY_ID, 0x21), (SECOND_KEY_ID, 0x22)];
 
 /// The fixed clock's time, before every `expires_at` of the seeds.
 const NOW: u64 = 1_800_000_000;
@@ -55,33 +62,39 @@ pub fn with_accept_all<T>(verification: impl FnOnce(&[&dyn SignatureAlgorithm]) 
     ])
 }
 
-/// A role of one test key, threshold one.
+/// A role of both test keys, threshold two.
 #[must_use]
 pub fn test_role() -> RoleKeys {
-    let key = RoleKey::new(
-        KeyId::new(KEY_ID.to_owned()),
-        vec![0x21; 32],
-        vec![0x21; 1952],
-    );
-    RoleKeys::new(vec![key], NonZeroU32::MIN)
+    let keys = TEST_KEYS
+        .map(|(id, byte)| RoleKey::new(KeyId::new(id.to_owned()), vec![byte; 32], vec![byte; 1952]))
+        .into();
+    RoleKeys::new(keys, NonZeroU32::MIN.saturating_add(1))
 }
 
-/// An envelope of `payload_type` around `payload`, with an entry of each algorithm of the test key.
+/// An envelope of `payload_type` around `payload`, with an entry of each algorithm of both test keys.
 #[must_use]
 pub fn wrapped(payload_type: &str, payload: &[u8]) -> Vec<u8> {
     let payload = STANDARD.encode(payload);
+    let signatures = TEST_KEYS
+        .map(|(id, _)| {
+            format!(
+                r#"{{"alg":"ed25519","keyid":"{id}","sig":""}},{{"alg":"ml-dsa-65","keyid":"{id}","sig":""}}"#
+            )
+        })
+        .join(",");
     format!(
-        r#"{{"payloadType":"{payload_type}","payload":"{payload}","signatures":[{{"alg":"ed25519","keyid":"{KEY_ID}","sig":""}},{{"alg":"ml-dsa-65","keyid":"{KEY_ID}","sig":""}}]}}"#
+        r#"{{"payloadType":"{payload_type}","payload":"{payload}","signatures":[{signatures}]}}"#
     )
     .into_bytes()
 }
 
-/// Gives the same digest for any data, so a declared key id can equal its hash.
-pub struct FixedDigest;
+/// Gives the last byte of the data repeated 32 times, and zeros for empty data: a key id can equal
+/// its hash, and keys with other last bytes have other ids.
+pub struct LastByteDigest;
 
-impl Digest for FixedDigest {
-    fn sha256(&self, _data: &[u8]) -> Result<[u8; 32], DigestUnavailable> {
-        Ok([0x11; 32])
+impl Digest for LastByteDigest {
+    fn sha256(&self, data: &[u8]) -> Result<[u8; 32], DigestUnavailable> {
+        Ok([data.last().copied().unwrap_or_default(); 32])
     }
 }
 
@@ -107,8 +120,9 @@ pub fn root_envelope() -> Vec<u8> {
 #[must_use]
 pub fn trusted_root() -> &'static VerifiedRoot {
     static ROOT: LazyLock<VerifiedRoot> = LazyLock::new(|| {
-        let verified =
-            with_accept_all(|algorithms| verify_root(&root_envelope(), algorithms, &FixedDigest));
+        let verified = with_accept_all(|algorithms| {
+            verify_root(&root_envelope(), algorithms, &LastByteDigest)
+        });
         let Ok(root) = verified else {
             eprintln!("the root seed is refused");
             std::process::abort();
@@ -127,7 +141,7 @@ pub fn publishers_list() -> &'static AcquiredPublishersList {
             include_bytes!("../seeds/publishers_list/valid"),
         );
         let acquired = with_accept_all(|algorithms| {
-            verify_publishers_list(&envelope, trusted_root(), algorithms, &FixedDigest)
+            verify_publishers_list(&envelope, trusted_root(), algorithms, &LastByteDigest)
         })
         .and_then(|list| {
             let seen_versions = InMemorySeenVersions::default();

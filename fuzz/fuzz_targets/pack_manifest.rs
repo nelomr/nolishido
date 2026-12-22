@@ -7,13 +7,13 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{test_role, with_accept_all, wrapped};
+use nolishido_fuzz::{PACK_PAYLOAD_TYPE, test_role, with_accept_all, wrapped};
 use nolishido_pack::{PackError, VerifiedPack, verify_pack};
 
 const SEED: &[u8] = include_bytes!("../seeds/pack_manifest/valid");
 
 fn call(input: &[u8]) -> Result<VerifiedPack, PackError> {
-    let envelope = wrapped("application/vnd.nolishido.pack+json", input);
+    let envelope = wrapped(PACK_PAYLOAD_TYPE, input);
     with_accept_all(|algorithms| verify_pack(&envelope, &test_role(), algorithms))
 }
 

@@ -7,14 +7,14 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{FixedDigest, ROOT_PAYLOAD_TYPE, with_accept_all, wrapped};
+use nolishido_fuzz::{LastByteDigest, ROOT_PAYLOAD_TYPE, with_accept_all, wrapped};
 use nolishido_trust::{TrustError, VerifiedRoot, verify_root};
 
 const SEED: &[u8] = include_bytes!("../seeds/root_metadata/valid");
 
 fn call(input: &[u8]) -> Result<VerifiedRoot, TrustError> {
     let envelope = wrapped(ROOT_PAYLOAD_TYPE, input);
-    with_accept_all(|algorithms| verify_root(&envelope, algorithms, &FixedDigest))
+    with_accept_all(|algorithms| verify_root(&envelope, algorithms, &LastByteDigest))
 }
 
 fn require_accepted_seed() {

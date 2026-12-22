@@ -10,7 +10,8 @@ cargo-fuzz = true
 
 [dependencies]
 base64 = "0.23"
-libfuzzer-sys = "0.4.13"
+# Exact: the root lock, copied before a run, has no entry for it, so a range would take a newer version.
+libfuzzer-sys = "=0.4.13"
 nolishido-pack = { path = "../crates/core/pack" }
 nolishido-trust = { path = "../crates/core/trust" }
 nolishido-updater = { path = "../crates/core/updater" }

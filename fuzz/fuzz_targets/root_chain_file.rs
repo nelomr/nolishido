@@ -7,11 +7,17 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{LastByteDigest, root_envelope, with_accept_all};
+use nolishido_fuzz::{LastByteDigest, require_accepted_seeds, root_envelope, with_accept_all};
 use nolishido_trust::TrustRoots;
 use nolishido_updater::{RootChainFile, RootChainFileError, UpdaterError, load_trust_roots};
 
-const SEED: &[u8] = include_bytes!("../seeds/root_chain_file/valid");
+const SEEDS: [(&str, &[u8]); 2] = [
+    ("valid", include_bytes!("../seeds/root_chain_file/valid")),
+    (
+        "threshold_two",
+        include_bytes!("../seeds/root_chain_file/threshold_two"),
+    ),
+];
 
 /// A chain file holding these bytes.
 struct ChainBytes<'a>(&'a [u8]);
@@ -37,21 +43,14 @@ fn call(input: &[u8]) -> Result<(TrustRoots, Vec<Vec<u8>>), UpdaterError> {
     })
 }
 
-fn refuse_seed() -> ! {
-    eprintln!("root_chain_file: the valid seed is refused");
-    std::process::abort();
-}
-
 // A refused chain is not an error: the embedded root is kept and the loaded chain is empty.
-fn require_accepted_seed() {
-    let Ok((_, chain)) = call(SEED) else {
-        refuse_seed();
-    };
-    if chain.len() != 2 {
-        refuse_seed();
-    }
+fn loads_both_envelopes(seed: &[u8]) -> bool {
+    call(seed).is_ok_and(|(_, chain)| chain.len() == 2)
 }
 
-fuzz_target!(init: require_accepted_seed(), |data: &[u8]| {
-    let _ = call(data);
-});
+fuzz_target!(
+    init: require_accepted_seeds("root_chain_file", &SEEDS, loads_both_envelopes),
+    |data: &[u8]| {
+        let _ = call(data);
+    }
+);

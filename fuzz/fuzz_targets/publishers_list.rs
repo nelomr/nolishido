@@ -8,11 +8,18 @@
 
 use libfuzzer_sys::fuzz_target;
 use nolishido_fuzz::{
-    LastByteDigest, PUBLISHERS_LIST_PAYLOAD_TYPE, trusted_root, with_accept_all, wrapped,
+    LastByteDigest, PUBLISHERS_LIST_PAYLOAD_TYPE, require_accepted_seeds, trusted_root,
+    with_accept_all, wrapped,
 };
 use nolishido_trust::{TrustError, VerifiedPublishersList, verify_publishers_list};
 
-const SEED: &[u8] = include_bytes!("../seeds/publishers_list/valid");
+const SEEDS: [(&str, &[u8]); 2] = [
+    ("valid", include_bytes!("../seeds/publishers_list/valid")),
+    (
+        "threshold_two",
+        include_bytes!("../seeds/publishers_list/threshold_two"),
+    ),
+];
 
 fn call(input: &[u8]) -> Result<VerifiedPublishersList, TrustError> {
     let envelope = wrapped(PUBLISHERS_LIST_PAYLOAD_TYPE, input);
@@ -21,13 +28,9 @@ fn call(input: &[u8]) -> Result<VerifiedPublishersList, TrustError> {
     })
 }
 
-fn require_accepted_seed() {
-    let Ok(_) = call(SEED) else {
-        eprintln!("publishers_list: the valid seed is refused");
-        std::process::abort();
-    };
-}
-
-fuzz_target!(init: require_accepted_seed(), |data: &[u8]| {
-    let _ = call(data);
-});
+fuzz_target!(
+    init: require_accepted_seeds("publishers_list", &SEEDS, |seed| call(seed).is_ok()),
+    |data: &[u8]| {
+        let _ = call(data);
+    }
+);

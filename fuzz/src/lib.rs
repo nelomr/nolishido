@@ -98,6 +98,21 @@ impl Digest for LastByteDigest {
     }
 }
 
+/// Ends the process, naming the seed of `target` that `accepts` refuses: a target that no longer
+/// reaches its parser must not pass in silence.
+pub fn require_accepted_seeds(
+    target: &str,
+    seeds: &[(&str, &[u8])],
+    accepts: impl Fn(&[u8]) -> bool,
+) {
+    for (name, seed) in seeds {
+        if !accepts(seed) {
+            eprintln!("{target}: the {name} seed is refused");
+            std::process::abort();
+        }
+    }
+}
+
 /// Always tells the same time.
 struct FixedClock;
 

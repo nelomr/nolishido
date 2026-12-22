@@ -7,23 +7,27 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{LastByteDigest, ROOT_PAYLOAD_TYPE, with_accept_all, wrapped};
+use nolishido_fuzz::{
+    LastByteDigest, ROOT_PAYLOAD_TYPE, require_accepted_seeds, with_accept_all, wrapped,
+};
 use nolishido_trust::{TrustError, VerifiedRoot, verify_root};
 
-const SEED: &[u8] = include_bytes!("../seeds/root_metadata/valid");
+const SEEDS: [(&str, &[u8]); 2] = [
+    ("valid", include_bytes!("../seeds/root_metadata/valid")),
+    (
+        "threshold_two",
+        include_bytes!("../seeds/root_metadata/threshold_two"),
+    ),
+];
 
 fn call(input: &[u8]) -> Result<VerifiedRoot, TrustError> {
     let envelope = wrapped(ROOT_PAYLOAD_TYPE, input);
     with_accept_all(|algorithms| verify_root(&envelope, algorithms, &LastByteDigest))
 }
 
-fn require_accepted_seed() {
-    let Ok(_) = call(SEED) else {
-        eprintln!("root_metadata: the valid seed is refused");
-        std::process::abort();
-    };
-}
-
-fuzz_target!(init: require_accepted_seed(), |data: &[u8]| {
-    let _ = call(data);
-});
+fuzz_target!(
+    init: require_accepted_seeds("root_metadata", &SEEDS, |seed| call(seed).is_ok()),
+    |data: &[u8]| {
+        let _ = call(data);
+    }
+);

@@ -2,32 +2,89 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::path::Path;
+use std::sync::{Arc, Mutex, PoisonError};
 
-use nolishido_trust::{AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, SignatureAlgorithm, TrustRoots};
+use nolishido_trust::{
+    AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, SignatureAlgorithm, Timestamp, TrustRoots,
+};
 use tauri::{AppHandle, Runtime};
 
 use super::super::dialog_update_prompt::DialogUpdatePrompt;
 use super::super::file_root_chain_file::FileRootChainFile;
+use super::super::file_update_record::FileUpdateRecord;
 use super::super::root_chain_loading::load_trust_roots;
-use crate::domain::{ReleaseLocation, UpdaterError};
+use crate::domain::{ReleaseLocation, UpdateRecord, UpdaterError};
 use crate::ports::UpdatePrompt;
 
 /// The signature algorithms every release document is verified with.
 pub(super) const ALGORITHMS: &[&dyn SignatureAlgorithm] = &[&AwsLcEd25519, &AwsLcMlDsa65];
 
-/// The trusted roots and the chain envelopes accepted after the embedded root, in order.
+/// The chain file's name in the app data directory.
+const CHAIN_FILE_NAME: &str = "root-chain.json";
+
+/// The name of the update record's file in the app data directory.
+const RECORD_FILE_NAME: &str = "update-record.json";
+
+/// The files the glue keeps between runs.
+pub(super) struct KeptFiles {
+    pub(super) chain: FileRootChainFile,
+    pub(super) record: FileUpdateRecord,
+}
+
+impl KeptFiles {
+    /// The files in the app data directory `directory`.
+    pub(super) fn in_directory(directory: &Path) -> Self {
+        Self {
+            chain: FileRootChainFile::new(directory.join(CHAIN_FILE_NAME)),
+            record: FileUpdateRecord::new(directory.join(RECORD_FILE_NAME)),
+        }
+    }
+}
+
+/// The trusted roots, the chain envelopes accepted after the embedded root, in order, and the
+/// update record: the one in memory is used, and its file serves the next start.
 pub(super) struct TrustState {
     pub(super) roots: TrustRoots,
     pub(super) chain: Vec<Vec<u8>>,
+    /// `None` until the count begins, when no record was read at the start.
+    pub(super) record: Option<UpdateRecord>,
+    /// Whether the file of the record was there at the start and could not be read.
+    pub(super) record_unreadable: bool,
+}
+
+impl TrustState {
+    /// The state at the start: the roots trusted from `embedded_root` and the chain file, and the
+    /// update record, both of `files`.
+    ///
+    /// # Errors
+    ///
+    /// [`UpdaterError`] when the embedded root does not verify.
+    pub(super) fn load(
+        embedded_root: &[u8],
+        files: &KeptFiles,
+        algorithms: &[&dyn SignatureAlgorithm],
+    ) -> Result<Self, UpdaterError> {
+        let (roots, chain) =
+            load_trust_roots(embedded_root, &files.chain, algorithms, &AwsLcSha256)?;
+        let read = files
+            .record
+            .read()
+            .inspect_err(|error| log::warn!("update record not read: {error}"));
+        Ok(Self {
+            roots,
+            chain,
+            record_unreadable: read.is_err(),
+            record: read.unwrap_or_default(),
+        })
+    }
 }
 
 /// What the glue keeps between checks; the trust state sits in one mutex, held for a whole check.
 pub(super) struct GlueState {
     pub(super) trust: Mutex<TrustState>,
     pub(super) location: ReleaseLocation,
-    pub(super) chain_file: FileRootChainFile,
+    pub(super) files: KeptFiles,
     pub(super) running_version: String,
     pub(super) prompt: Arc<dyn UpdatePrompt + Send + Sync>,
 }
@@ -44,7 +101,15 @@ impl GlueState {
         }
     }
 
-    /// The state with the roots trusted from `embedded_root` and the chain file at `chain_path`.
+    /// The time of the last confirmed check, `None` when there is no record. It is read also after
+    /// a check that panicked, since it is only a date.
+    pub(super) fn confirmed_at(&self) -> Option<Timestamp> {
+        let trust = self.trust.lock().unwrap_or_else(PoisonError::into_inner);
+        trust.record.as_ref().map(UpdateRecord::confirmed_at)
+    }
+
+    /// The state with the roots trusted from `embedded_root` and what the files in `directory`
+    /// keep.
     ///
     /// # Errors
     ///
@@ -52,17 +117,16 @@ impl GlueState {
     pub(super) fn load(
         location: ReleaseLocation,
         embedded_root: &[u8],
-        chain_path: PathBuf,
+        directory: &Path,
         running_version: String,
         prompt: Arc<dyn UpdatePrompt + Send + Sync>,
     ) -> Result<Self, UpdaterError> {
-        let chain_file = FileRootChainFile::new(chain_path);
-        let (roots, chain) =
-            load_trust_roots(embedded_root, &chain_file, ALGORITHMS, &AwsLcSha256)?;
+        let files = KeptFiles::in_directory(directory);
+        let trust = TrustState::load(embedded_root, &files, ALGORITHMS)?;
         Ok(Self {
-            trust: Mutex::new(TrustState { roots, chain }),
+            trust: Mutex::new(trust),
             location,
-            chain_file,
+            files,
             running_version,
             prompt,
         })

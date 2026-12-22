@@ -6,7 +6,8 @@ use crate::domain::ReleaseLocation;
 use crate::ports::UpdatePrompt;
 
 /// The app's configuration of the updater glue plugin. The glue reads the running version from the
-/// app's package info and keeps the chain file at `<app data directory>/root-chain.json`.
+/// app's package info and keeps `root-chain.json` and `update-record.json` in the app data
+/// directory.
 pub struct UpdaterConfig {
     /// Where the releases are published, built by the app from its one constant.
     pub release_location: ReleaseLocation,

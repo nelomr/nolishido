@@ -2,14 +2,24 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The updater glue plugin: it checks for an update at setup and then every 24 hours, logs every
-//! failure, and exposes no command.
+//! The updater glue plugin: it checks for an update at setup and then again while the app runs,
+//! sooner after a failed check, logs every failure, tells the user when no check is confirmed for
+//! long, and exposes no command.
 
 mod artifact_download;
+#[cfg(test)]
+mod fake_signing;
 mod glue_state;
 #[cfg(test)]
 mod recorded_warnings;
+mod release_confirmation;
 mod root_chain_keeping;
+#[cfg(test)]
+mod signed_release;
+#[cfg(test)]
+mod signed_root;
+#[cfg(test)]
+mod started_trust;
 mod system_clock;
 mod update_check;
 mod update_check_error;
@@ -18,26 +28,27 @@ mod update_installer;
 mod update_offer;
 mod update_response;
 mod updater_config;
+mod user_notice;
 
 #[cfg(test)]
 mod tests;
 
 use std::collections::BTreeSet;
+use std::hash::{BuildHasher as _, Hasher as _, RandomState};
 use std::sync::Arc;
-use std::time::Duration;
 
+use nolishido_trust::Clock as _;
 use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{AppHandle, Manager, Runtime, async_runtime};
 
 use glue_state::GlueState;
+use system_clock::SystemClock;
 use update_check::check_once;
+use update_check_error::UpdateCheckError;
 pub use updater_config::UpdaterConfig;
+use user_notice::tell;
 
-/// The chain file's name in the app data directory.
-const CHAIN_FILE_NAME: &str = "root-chain.json";
-
-/// The time between two update checks.
-const CHECK_PERIOD: Duration = Duration::from_hours(24);
+use crate::domain::{CheckRun, NextCheck, ReleaseVersion};
 
 /// Marks a build compiled with the end-to-end test cfg `nolishido_updater_e2e`; logged once at
 /// setup so the binary holds it, and a release check refuses any binary that does.
@@ -58,20 +69,43 @@ pub fn init<R: Runtime>(config: UpdaterConfig) -> TauriPlugin<R> {
         .build()
 }
 
-/// Loads the trust roots once, then checks at once and every [`CHECK_PERIOD`]. A version the user
-/// declines is not offered again until the next start.
+/// Loads the trust roots once, then checks at once and again after each wait that the run of checks
+/// gives, and tells the user what it says. A version the user declines is not offered again until
+/// the next start.
 async fn run_checks<R: Runtime>(app: AppHandle<R>, config: UpdaterConfig) {
     let Some(state) = started_state(&app, config).await else {
         return;
     };
     let mut declined = BTreeSet::new();
-    let mut interval = tokio::time::interval(CHECK_PERIOD);
+    let mut run = CheckRun::default();
     loop {
-        interval.tick().await;
-        if let Err(error) = check_once(&app, &state, &mut declined).await {
-            log::warn!("update check failed: {error}");
+        let checked = check_once(&app, &state, &mut declined).await;
+        let next = next_check(&mut run, &state, checked);
+        if let Some(days) = next.notice {
+            tell(&state.prompt, move |prompt| prompt.warn_unconfirmed(days));
         }
+        tokio::time::sleep(next.sleep(random_number())).await;
     }
+}
+
+/// What `run` gives after the check that ended as `checked`; a failed one is logged, and the clock
+/// is read again for it.
+fn next_check(
+    run: &mut CheckRun,
+    state: &GlueState,
+    checked: Result<(), UpdateCheckError>,
+) -> NextCheck {
+    let Err(error) = checked else {
+        return run.after_confirmed();
+    };
+    log::warn!("update check failed: {error}");
+    let now = SystemClock::read().map(|clock| clock.now());
+    run.after_failed(now, state.confirmed_at())
+}
+
+/// A number that is another one at each call. It protects nothing secret.
+fn random_number() -> u64 {
+    RandomState::new().build_hasher().finish()
 }
 
 /// The glue state built from `config`, `None` (logged) when the updater cannot start.
@@ -85,13 +119,15 @@ async fn started_state<R: Runtime>(
         .inspect_err(|error| log::error!("updater not started: no app data directory: {error}"))
         .ok()?;
     let running_version = app.package_info().version.to_string();
+    if ReleaseVersion::parse(&running_version).is_none() {
+        log::warn!("the running version is not MAJOR.MINOR.PATCH, so no update will be offered");
+    }
     let prompt = GlueState::prompt_or_dialog(config.prompt, app);
-    let chain_path = directory.join(CHAIN_FILE_NAME);
     let loaded = async_runtime::spawn_blocking(move || {
         GlueState::load(
             config.release_location,
             &config.embedded_root,
-            chain_path,
+            &directory,
             running_version,
             prompt,
         )

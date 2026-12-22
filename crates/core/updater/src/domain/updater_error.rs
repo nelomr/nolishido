@@ -32,6 +32,9 @@ pub enum UpdaterError {
     /// The timestamp's `expires_at` is at or before the current time.
     #[error("timestamp refused: expired")]
     TimestampExpired,
+    /// The release version is lower than the newest one verified or than the running version.
+    #[error("release manifest refused: it is older than one already known")]
+    Rollback,
     /// The release version is not newer than the running version.
     #[error("update refused: the release is not newer than the running version")]
     NotNewer,

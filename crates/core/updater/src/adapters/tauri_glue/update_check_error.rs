@@ -4,7 +4,7 @@
 
 use crate::domain::UpdaterError;
 
-/// Why one update check offered nothing; it is logged and the next check runs as usual.
+/// Why one update check failed; it is logged and the next one starts sooner.
 #[derive(Debug, thiserror::Error)]
 pub(super) enum UpdateCheckError {
     /// The updater plugin could not build the update from the update response.

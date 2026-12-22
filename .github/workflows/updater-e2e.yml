@@ -188,6 +188,7 @@ jobs:
           install="$work/install"
           documents="$work/documents"
           app_log="$HOME/Library/Logs/com.nolishido.shell/nolishido.log"
+          update_record="$HOME/Library/Application Support/com.nolishido.shell/update-record.json"
           server_log="$work/server.log"
           artifact_path="app/0.0.2/nolishido-core.app.tar.gz"
           server_pid=""
@@ -305,12 +306,14 @@ jobs:
           echo "Update run: the artifact signed by the release manifest's minisign key"
           cp "$documents/latest-good.json" "$release/app/latest.json"
           restore_app
+          rm -f "$update_record"
           log_offset=$(log_size)
           server_offset=$(server_lines)
           launch
           wait_for "installed version 0.0.2" 300 installed_version_is 0.0.2
           wait_for "0.0.2 startup and keychain read" 120 next_started_and_read_item "$log_offset"
           server_log_has "$server_offset" "GET /$artifact_path 200" || fail "0.0.1 did not download the artifact"
+          [ -f "$update_record" ] || fail "no update record after the update run"
           after=$(after_last_start "$log_offset")
           summary "Update run: installed \`CFBundleShortVersionString\` is $(installed_version)" \
             "Update run, 0.0.2 started: \`$(grep -F -m 1 "startup version=0.0.2 identifier=" <<< "$after")\`" \

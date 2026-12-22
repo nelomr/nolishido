@@ -4,26 +4,31 @@
 
 use url::Url;
 
-use super::{ReleaseTarget, ReleaseVersion, UpdaterError};
+use super::{ReleaseVersion, UpdaterError, VerifiedUpdate};
 
-/// Accepts the updater plugin's offer of `offered_version` at `offered_url` when it matches the
-/// verified manifest: the url equals the running target's url (`Url` equality, on the canonical
-/// form both were parsed into) and the version equals the manifest version `manifest_version`.
+#[cfg(test)]
+mod tests;
+
+/// Accepts what the updater plugin `offered`, a url and a version, when it matches the verified
+/// `update`: the urls are equal (`Url` equality, on the canonical form both were parsed into) and
+/// so are the versions.
 ///
 /// # Errors
 ///
 /// [`UpdaterError::UrlMismatch`] when the urls differ, then [`UpdaterError::VersionMismatch`] when
-/// the offered version is another version or not a plain release version.
+/// the offered version is another version or not a plain release version, or when nothing is
+/// offered.
 pub(crate) fn require_offer_match(
-    target: &ReleaseTarget,
-    manifest_version: &ReleaseVersion,
-    offered_url: &Url,
-    offered_version: &str,
+    update: &VerifiedUpdate,
+    offered: Option<(&Url, &str)>,
 ) -> Result<(), UpdaterError> {
-    if target.url() != offered_url {
+    let Some((offered_url, offered_version)) = offered else {
+        return Err(UpdaterError::VersionMismatch);
+    };
+    if update.url() != offered_url {
         return Err(UpdaterError::UrlMismatch);
     }
-    if ReleaseVersion::parse(offered_version).as_ref() != Some(manifest_version) {
+    if ReleaseVersion::parse(offered_version).as_ref() != Some(update.version()) {
         return Err(UpdaterError::VersionMismatch);
     }
     Ok(())

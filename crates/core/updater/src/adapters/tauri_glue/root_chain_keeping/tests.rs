@@ -6,23 +6,21 @@
 //! trusted again at that start, also when a later root version could not be fetched, and stay
 //! trusted until the app closes when the chain file cannot be written, which is logged.
 
-mod signed_root;
-
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use nolishido_trust::AwsLcSha256;
 use tempfile::TempDir;
 
 use super::super::super::file_root_chain_file::FileRootChainFile;
 use super::super::super::root_chain_json::chain_file_bytes;
-use super::super::super::root_chain_loading::load_trust_roots;
+use super::super::fake_signing::FAKE_ALGORITHMS;
 use super::super::glue_state::TrustState;
 use super::super::recorded_warnings::warnings_of;
+use super::super::signed_root::root_envelope;
+use super::super::started_trust::{started, trusted_version};
 use super::walk_and_keep;
 use crate::domain::{ReleaseSourceError, UpdaterError};
 use crate::ports::ReleaseSource;
-use signed_root::{FAKE_ALGORITHMS, root_envelope};
 
 /// A release location that serves root version 2 and gives `after` when asked for version 3.
 struct ServedRootTwo {
@@ -39,20 +37,6 @@ impl ReleaseSource for ServedRootTwo {
     }
 }
 
-/// What an app with the embedded root version 1 trusts when it starts with the chain file at
-/// `chain_path`.
-fn started(chain_path: &Path) -> TrustState {
-    let chain_file = FileRootChainFile::new(chain_path.to_owned());
-    let (roots, chain) = load_trust_roots(
-        &root_envelope(1),
-        &chain_file,
-        FAKE_ALGORITHMS,
-        &AwsLcSha256,
-    )
-    .expect("the embedded root verifies");
-    TrustState { roots, chain }
-}
-
 /// The root chain walk of one check of the app that trusts `trust` and keeps its chain at
 /// `chain_path`.
 fn walked(
@@ -62,11 +46,6 @@ fn walked(
 ) -> Result<(), UpdaterError> {
     let chain_file = FileRootChainFile::new(chain_path.to_owned());
     walk_and_keep(trust, source, &chain_file, FAKE_ALGORITHMS)
-}
-
-/// The version of the trusted root of `trust`.
-fn trusted_version(trust: &TrustState) -> u64 {
-    trust.roots.primary().root().version().get()
 }
 
 /// The path of a chain file whose directory is a file, so no system and no user can write it.

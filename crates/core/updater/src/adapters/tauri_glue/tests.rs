@@ -5,21 +5,32 @@
 //! The update offer after a verified check: a user who picks "Later" is asked and nothing is
 //! downloaded or installed; a declined version is not offered again in the same process, and a
 //! newer version is; the prompt shows the verified release notes. The chain file a check writes after rotating reads back at the next start as
-//! the same chain.
+//! the same chain. The run of checks counts from the update record that the app keeps, and its delay
+//! is drawn at random.
+
+mod accepted_update_not_installed;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
-use nolishido_trust::Timestamp;
+use nolishido_trust::{Clock as _, Timestamp};
 use tauri::async_runtime::block_on;
+use tempfile::TempDir;
 
 use super::super::root_chain_json::{chain_envelopes, chain_file_bytes};
+use super::glue_state::{GlueState, KeptFiles};
+use super::started_trust::started_with;
+use super::system_clock::SystemClock;
+use super::update_check_error::UpdateCheckError;
 use super::update_install_error::UpdateInstallError;
 use super::update_installer::UpdateInstaller;
 use super::update_offer::offer_update;
+use super::{next_check, random_number};
 use crate::domain::{
-    CheckedArtifact, ReleaseManifest, ReleaseTarget, ReleaseVersion, TargetKey, VerifiedUpdate,
+    CheckRun, CheckedArtifact, ReleaseLocation, ReleaseManifest, ReleaseTarget, ReleaseVersion,
+    TargetKey, VerifiedUpdate,
 };
 use crate::ports::UpdatePrompt;
 
@@ -66,6 +77,10 @@ impl UpdatePrompt for RecordingPrompt {
         *self.shown_notes.lock().expect("the recorded notes") = notes.map(str::to_owned);
         self.accepts
     }
+
+    fn warn_unconfirmed(&self, _days: u64) {}
+
+    fn warn_not_installed(&self, _version: &ReleaseVersion) {}
 }
 
 /// An installer that records whether a download or an install started.
@@ -100,11 +115,21 @@ fn verified_update(version: &str) -> VerifiedUpdate {
 
 /// A verified update to `version` for one target, carrying the release `notes`.
 fn verified_update_with_notes(version: &str, notes: Option<&str>) -> VerifiedUpdate {
+    verified_update_naming([0; 32], 1, version, notes)
+}
+
+/// A verified update to `version` for one target, whose artifact has this `sha256` and `size`.
+fn verified_update_naming(
+    sha256: [u8; 32],
+    size: u64,
+    version: &str,
+    notes: Option<&str>,
+) -> VerifiedUpdate {
     let key = TargetKey::parse("darwin-aarch64").expect("a target key");
     let target = ReleaseTarget::new(
         "https://releases.example.com/app/update.app.tar.gz",
-        [0; 32],
-        1,
+        sha256,
+        size,
     )
     .expect("a release target");
     let manifest = ReleaseManifest::new(
@@ -224,5 +249,65 @@ fn update_prompt_shows_the_verified_release_notes() {
         prompt.shown_notes().as_deref(),
         Some(RELEASE_NOTES),
         "the update prompt must show the verified manifest's release notes"
+    );
+}
+
+/// The state of an app that starts in `directory` with an update record of `confirmed_at`.
+fn state_with_record(directory: &TempDir, confirmed_at: u64) -> GlueState {
+    std::fs::write(
+        directory.path().join("update-record.json"),
+        format!(r#"{{"confirmed_at":{confirmed_at}}}"#),
+    )
+    .expect("the update record's file");
+    let files = KeptFiles::in_directory(directory.path());
+    GlueState {
+        trust: Mutex::new(started_with(&files)),
+        location: ReleaseLocation::parse("https://releases.example.test/").expect("a location"),
+        files,
+        running_version: "0.5.0".to_owned(),
+        prompt: Arc::new(RecordingPrompt::declining()),
+    }
+}
+
+#[test]
+fn failed_checks_tell_the_days_since_the_update_record_of_the_app() {
+    let directory = TempDir::new().expect("a temporary directory");
+    let now = SystemClock::read().expect("a clock after the epoch").now();
+    // An hour over 20 days: the days told are the same for any delay of the test.
+    let state = state_with_record(&directory, now.get() - 20 * 86_400 - 3_600);
+    let mut run = CheckRun::default();
+
+    let notices = [(); 2].map(|()| {
+        let failed = Err(UpdateCheckError::ResponseMalformed);
+        next_check(&mut run, &state, failed).notice
+    });
+
+    assert_eq!(
+        notices,
+        [None, Some(20)],
+        "the second failed check must tell the days from the update record to the current time"
+    );
+}
+
+#[test]
+fn confirmed_check_of_the_app_waits_a_day() {
+    let directory = TempDir::new().expect("a temporary directory");
+    let state = state_with_record(&directory, 0);
+
+    let next = next_check(&mut CheckRun::default(), &state, Ok(()));
+
+    assert_eq!(
+        next.sleep(0),
+        Duration::from_hours(24),
+        "the next check must start a day after a confirmed one"
+    );
+}
+
+#[test]
+fn random_delay_is_drawn_for_each_wait() {
+    assert_ne!(
+        random_number(),
+        random_number(),
+        "each wait must draw a number of its own"
     );
 }

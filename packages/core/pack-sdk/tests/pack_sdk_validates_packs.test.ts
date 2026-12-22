@@ -4,7 +4,7 @@
 
 // Requirement "Pack SDK validates packs without registry metadata" (pack-authoring, Gap A): `validatePack` runs the wasm verifier's checks that need no registry or publishers metadata
 // (the publisher signature against the caller's raw public keys, `format_version`, unknown members,
-// required sections, size limits) and refuses with `PackValidationError` carrying the code.
+// required sections, size limits, the catalog) and refuses with `PackValidationError` carrying the code.
 
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -20,6 +20,7 @@ import {
   type PublisherKeyPair,
   type SigningKey,
 } from "../src/index.ts";
+import { bytes, objectValue, SAMPLE_CATALOG_TEXT } from "./sample_previews.ts";
 
 const SAMPLE_PACK = new URL(
   "../../../../crates/core/pack/tests/golden/sample_pack.json",
@@ -97,6 +98,33 @@ function validationOutcome(
     return `not a PackValidationError: ${error instanceof Error ? error.message : typeof error}`;
   }
   return "accepted";
+}
+
+/** The code and the place of the refusal of `envelope`, or `accepted` and no place. */
+function codeAndPlace(
+  envelope: Uint8Array,
+  publisher: TestPublisher,
+): { code: string; at: string | undefined } {
+  try {
+    validatePack(envelope, [publisher.publicKeys]);
+  } catch (error) {
+    if (error instanceof PackValidationError) {
+      return { code: error.code, at: error.at };
+    }
+    throw error;
+  }
+  return { code: "accepted", at: undefined };
+}
+
+/** The line and the column, both from 1, of the last character of the first `found` in `text`. */
+function placeOfTheEndOf(found: string, text: string): string {
+  const lines = text.slice(0, text.indexOf(found) + found.length).split("\n");
+  return `line ${lines.length}, column ${lines.at(-1)?.length}`;
+}
+
+/** A copy of `whole` that says of itself that it holds only one byte. */
+function withOwnLengthOfOne(whole: Uint8Array): Uint8Array {
+  return Object.defineProperty(new Uint8Array(whole), "length", { value: 1 });
 }
 
 /** `envelope` with the first byte of its payload XOR `0x01`, signatures untouched (strict base64). */
@@ -209,5 +237,38 @@ describe("Pack SDK validates packs without registry metadata", () => {
       "1.5": refusedBeforeTheVerifier,
       "4294967297": refusedBeforeTheVerifier,
     });
+  });
+
+  it("Catalog without a schema is refused by the SDK", () => {
+    const publisher = testPublisher();
+    // On several lines and all ASCII, so the brace that closes the catalog is neither on the first line
+    // of the manifest nor where it is in the catalog alone.
+    const manifest = JSON.stringify({ ...sampleManifest(), catalog: {} }, null, 2);
+    const emptyCatalog = signPack(bytes(manifest), [publisher.signingKey]);
+    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 2 };
+    const unknownSchema = signedEnvelope({ ...sampleManifest(), catalog }, publisher);
+
+    expect({
+      emptyCatalog: codeAndPlace(emptyCatalog, publisher),
+      unknownSchema: codeAndPlace(unknownSchema, publisher),
+    }).toStrictEqual({
+      emptyCatalog: { code: "Catalog.Shape", at: placeOfTheEndOf('"catalog": {}', manifest) },
+      unknownSchema: { code: "Catalog.UnknownSchema", at: "/catalog_schema" },
+    });
+  });
+
+  // The last of the file: a verifier that believes the length writes past a block of its memory.
+  it("Pack and keys with a length of their own", () => {
+    const publisher = testPublisher();
+    const envelope = signedEnvelope(sampleManifest(), publisher);
+    const { signingKey, publicKeys } = publisher;
+    const shortEd25519 = { ...publicKeys, ed25519: withOwnLengthOfOne(publicKeys.ed25519) };
+    const shortMlDsa65 = { ...publicKeys, mlDsa65: withOwnLengthOfOne(publicKeys.mlDsa65) };
+
+    expect({
+      ed25519: validationOutcome(envelope, { signingKey, publicKeys: shortEd25519 }),
+      mlDsa65: validationOutcome(envelope, { signingKey, publicKeys: shortMlDsa65 }),
+      envelope: validationOutcome(withOwnLengthOfOne(envelope), publisher),
+    }).toStrictEqual({ ed25519: "accepted", mlDsa65: "accepted", envelope: "accepted" });
   });
 });

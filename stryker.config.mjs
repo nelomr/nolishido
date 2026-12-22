@@ -10,8 +10,8 @@ export default {
   plugins: ["@stryker-mutator/vitest-runner"],
   incremental: true,
   reporters: ["clear-text", "html", "json"],
-  // Report output is not part of the sandbox.
-  ignorePatterns: ["reports"],
+  // Rust build output and reports are no part of the sandbox: copying them fills a disk.
+  ignorePatterns: ["reports", "target", "mutants.out*"],
   // TypeScript 7 has no JS API: point at a missing tsconfig so Stryker skips its tsconfig rewrite.
   tsconfigFile: "tsconfig.none.json",
   concurrency: 4,

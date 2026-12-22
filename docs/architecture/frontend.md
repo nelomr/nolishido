@@ -33,7 +33,8 @@ port, never to `invoke` or `fetch` directly; each shell only chooses the adapter
 - **Charts and tables**: TraceKit for high-frequency series; TanStack Table + vue-virtual for tables;
   heavy libraries load lazily, only when a pack needs them.
 - `<script setup lang="ts">`, typed props and emits, no Options API, no `any`.
-- Every text comes from the pack or the i18n catalog (English and Spanish); no hard-coded copy.
+- Every text comes from the pack or the i18n catalog (English first; another language is added as data);
+  no hard-coded copy.
 - Accessibility: keyboard navigation and screen-reader text for every block.
 - Untrusted text from APIs or packs is rendered as text, never `v-html`.
 

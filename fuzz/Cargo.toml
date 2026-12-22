@@ -72,6 +72,13 @@ test = false
 doc = false
 bench = false
 
+[[bin]]
+name = "answer_response"
+path = "fuzz_targets/answer_response.rs"
+test = false
+doc = false
+bench = false
+
 [workspace]
 
 [lints.rust]

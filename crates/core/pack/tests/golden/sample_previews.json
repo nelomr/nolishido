@@ -1,0 +1,231 @@
+{
+  "answers": [
+    {
+      "type": "branch-loans",
+      "language": "en",
+      "inputs": { "branch": "central", "most": "10.00" },
+      "response": "{\"reader\":{\"name\":\"Ada Reed\"},\"count\":2,\"balance\":\"2.50\",\"loans\":[{\"short_title\":\"Dune\",\"title\":\"Dune: a novel\",\"due\":\"2030-02-01\",\"state\":\"on_loan\"},{\"title\":\"Emma\",\"due\":\"2030-02-08\",\"state\":\"due_soon\"}],\"penalty\":{\"amount\":\"2.50\",\"since\":\"2030-01-02\"}}",
+      "refused": false,
+      "lines": [
+        { "text": "Ada Reed has 2 books on loan" },
+        { "text": "- Dune until 2030-02-01, On loan" },
+        { "text": "- Emma until 2030-02-08, due soon" },
+        { "text": "Penalty of Ada Reed: 2.50 since 2030-01-02" }
+      ],
+      "fields": [
+        "reader.name",
+        "count",
+        "loans[].short_title",
+        "loans[].title",
+        "loans[].due",
+        "loans[].state",
+        "penalty",
+        "penalty.amount",
+        "penalty.since"
+      ]
+    },
+    {
+      "type": "branch-loans",
+      "language": "en",
+      "inputs": { "branch": "central", "most": "5.00" },
+      "response": "{\"reader\":{\"name\":\"Ada Reed\"},\"count\":0,\"balance\":\"7.50\",\"loans\":[],\"penalty\":null}",
+      "refused": true,
+      "lines": [{ "text": "Your balance of 7.50 is over your limit" }],
+      "fields": [
+        "reader.name",
+        "count",
+        "loans[].short_title",
+        "loans[].title",
+        "loans[].due",
+        "loans[].state",
+        "penalty",
+        "penalty.amount",
+        "penalty.since"
+      ]
+    },
+    {
+      "type": "branch-events",
+      "language": "en",
+      "inputs": { "from": "2030-01-15" },
+      "response": "[{\"title\":\"Story hour\",\"date\":\"2030-01-20\",\"rooms\":[\"A1\",\"Garden\",null]},{\"title\":\"Book club\",\"date\":\"2030-01-27\",\"rooms\":[]}]",
+      "refused": false,
+      "lines": [
+        { "text": "- Story hour on 2030-01-20, rooms: Reading room, Garden, not available" },
+        { "text": "- Book club on 2030-01-27, rooms: none" }
+      ],
+      "fields": ["[].title", "[].date", "[].rooms"]
+    },
+    {
+      "type": "branch-events",
+      "language": "en",
+      "inputs": {},
+      "response": "{}",
+      "refused": false,
+      "lines": [{ "text": "The events cannot be listed" }],
+      "fields": ["[].title", "[].date", "[].rooms"]
+    },
+    {
+      "type": "copy-status",
+      "language": "en",
+      "inputs": { "copy": "QA76.north" },
+      "response": "{\"state\":\"on_shelf\",\"loan_days\":21,\"reservable\":false}",
+      "refused": false,
+      "lines": [
+        { "text": "State: On the shelf" },
+        { "text": "Loan period: 21 days" },
+        { "text": "Reservable: no" }
+      ],
+      "fields": ["state", "loan_days", "reservable"]
+    },
+    {
+      "type": "copy-status",
+      "language": "en",
+      "inputs": { "copy": "QA76.north" },
+      "response": "{\"loan_days\":null,\"reservable\":true}",
+      "refused": false,
+      "lines": [
+        { "text": "State: not available" },
+        { "text": "Loan period: no limit" },
+        { "text": "Reservable: yes" }
+      ],
+      "fields": ["state", "loan_days", "reservable"]
+    },
+    {
+      "type": "branch-loans",
+      "language": "en",
+      "inputs": { "branch": "central" },
+      "response": "{\"reader\":{\"name\":\"Ada Reed\"},\"count\":11,\"loans\":[{\"title\":\"B01\",\"due\":\"2030-03-01\",\"state\":\"on_loan\"},{\"title\":\"B02\",\"due\":\"2030-03-02\",\"state\":\"on_loan\"},{\"title\":\"B03\",\"due\":\"2030-03-03\",\"state\":\"on_loan\"},{\"title\":\"B04\",\"due\":\"2030-03-04\",\"state\":\"on_loan\"},{\"title\":\"B05\",\"due\":\"2030-03-05\",\"state\":\"on_loan\"},{\"title\":\"B06\",\"due\":\"2030-03-06\",\"state\":\"on_loan\"},{\"title\":\"B07\",\"due\":\"2030-03-07\",\"state\":\"on_loan\"},{\"title\":\"B08\",\"due\":\"2030-03-08\",\"state\":\"on_loan\"},{\"title\":\"B09\",\"due\":\"2030-03-09\",\"state\":\"on_loan\"},{\"title\":\"B10\",\"due\":\"2030-03-10\",\"state\":\"on_loan\"},{\"title\":\"B11\",\"due\":\"2030-03-11\",\"state\":\"on_loan\"}],\"penalty\":null}",
+      "refused": false,
+      "lines": [
+        { "text": "Ada Reed has 11 books on loan" },
+        { "text": "- B02 until 2030-03-02, On loan" },
+        { "text": "- B03 until 2030-03-03, On loan" },
+        { "text": "- B04 until 2030-03-04, On loan" },
+        { "text": "- B05 until 2030-03-05, On loan" },
+        { "text": "- B06 until 2030-03-06, On loan" },
+        { "text": "- B07 until 2030-03-07, On loan" },
+        { "text": "- B08 until 2030-03-08, On loan" },
+        { "text": "- B09 until 2030-03-09, On loan" },
+        { "text": "- B10 until 2030-03-10, On loan" },
+        { "text": "- B11 until 2030-03-11, On loan" },
+        { "shown": 10, "total": 11, "from": "end" },
+        { "text": "Penalty of Ada Reed: none" }
+      ],
+      "fields": [
+        "reader.name",
+        "count",
+        "loans[].short_title",
+        "loans[].title",
+        "loans[].due",
+        "loans[].state",
+        "penalty",
+        "penalty.amount",
+        "penalty.since"
+      ]
+    },
+    {
+      "type": "branch-events",
+      "language": "en",
+      "inputs": {},
+      "response": "[{\"title\":\"Talk 01\",\"date\":\"2030-02-01\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 02\",\"date\":\"2030-02-02\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 03\",\"date\":\"2030-02-03\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 04\",\"date\":\"2030-02-04\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 05\",\"date\":\"2030-02-05\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 06\",\"date\":\"2030-02-06\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 07\",\"date\":\"2030-02-07\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 08\",\"date\":\"2030-02-08\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 09\",\"date\":\"2030-02-09\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 10\",\"date\":\"2030-02-10\",\"rooms\":[\"Garden\"]},{\"title\":\"Talk 11\",\"date\":\"2030-02-11\",\"rooms\":[\"Garden\"]}]",
+      "refused": false,
+      "lines": [
+        { "text": "- Talk 01 on 2030-02-01, rooms: Garden" },
+        { "text": "- Talk 02 on 2030-02-02, rooms: Garden" },
+        { "text": "- Talk 03 on 2030-02-03, rooms: Garden" },
+        { "text": "- Talk 04 on 2030-02-04, rooms: Garden" },
+        { "text": "- Talk 05 on 2030-02-05, rooms: Garden" },
+        { "text": "- Talk 06 on 2030-02-06, rooms: Garden" },
+        { "text": "- Talk 07 on 2030-02-07, rooms: Garden" },
+        { "text": "- Talk 08 on 2030-02-08, rooms: Garden" },
+        { "text": "- Talk 09 on 2030-02-09, rooms: Garden" },
+        { "text": "- Talk 10 on 2030-02-10, rooms: Garden" },
+        { "shown": 10, "total": 11, "from": "start" }
+      ],
+      "fields": ["[].title", "[].date", "[].rooms"]
+    }
+  ],
+  "requests": [
+    {
+      "type": "branch-loans",
+      "inputs": { "branch": "main desk", "most": "12.50" },
+      "request": "/v1/branches/central/loans"
+    },
+    {
+      "type": "branch-events",
+      "inputs": { "from": "2030-01-15" },
+      "request": "/v1/events?since=2030-01-15"
+    },
+    {
+      "type": "copy-status",
+      "inputs": { "copy": "QA76.north" },
+      "request": "/v1/copies?code=QA76&shelf=north"
+    },
+    {
+      "type": "branch-loans",
+      "inputs": { "branch": "central", "most": "n/a" },
+      "code": "Input.Value",
+      "input": "most"
+    },
+    {
+      "type": "branch-loans",
+      "inputs": {},
+      "code": "Input.Missing",
+      "input": "branch"
+    },
+    {
+      "type": "branch-loans",
+      "inputs": { "branch": "central", "colour": "green" },
+      "code": "Input.Unknown"
+    },
+    {
+      "type": "reader-fines",
+      "inputs": { "branch": "central" },
+      "code": "Preview.UnknownType"
+    },
+    {
+      "type": "room-booking",
+      "inputs": {},
+      "code": "Preview.ListedOnly"
+    }
+  ],
+  "faults": [
+    {
+      "find": "\"id\": \"branch-events\",\n      \"topic\": \"visits\"",
+      "replace": "\"id\": \"branch-events\",\n      \"topic\": \"addresses\"",
+      "code": "Catalog.Reference",
+      "at": "/types/1/topic"
+    },
+    {
+      "find": "\"id\": \"branch-events\",",
+      "replace": "\"id\": \"branch-events\", \"colour\": \"green\",",
+      "code": "Catalog.Shape",
+      "at": "line 234, column 37"
+    },
+    {
+      "find": "\"as\": \"flag\"",
+      "replace": "\"as\": \"flag\", \"colour\": \"green\"",
+      "code": "Catalog.Shape",
+      "at": "line 353, column 36"
+    },
+    {
+      "find": "\"on_shelf\": {",
+      "replace": "\"on_shelf\\u001b\": {",
+      "code": "Catalog.Text",
+      "at": "/tables/states"
+    },
+    {
+      "find": "\"kinds\": {",
+      "replace": "\"kinds\": { \"dist\\u001bance\": { \"is\": \"decimal\", \"hint\": { \"en\": \"A distance\" }, \"pattern\": \"[0-9]+\" },",
+      "code": "Catalog.Shape",
+      "at": "/kinds"
+    },
+    {
+      "find": "\"Main Desk\": \"central\"",
+      "replace": "\"Main\\u200dDesk\": \"south\"",
+      "code": "Catalog.Kind",
+      "at": "/kinds/branch/aliases"
+    }
+  ],
+  "patterns": [{ "pattern": "[a-z]{256}" }, { "pattern": "[a-z]{257}", "code": "Catalog.Pattern" }]
+}

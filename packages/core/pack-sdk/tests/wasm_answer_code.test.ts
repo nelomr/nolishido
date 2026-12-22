@@ -9,7 +9,18 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { wasmAnswerCode } from "../src/domain/wasm_answer_code.ts";
+import { packRefusal, wasmAnswerCode } from "../src/domain/wasm_answer_code.ts";
+import { PackValidationError } from "../src/index.ts";
+
+/** The code of the refusal of `answer`, with the member `at` only when the error has it. */
+function refusalOf(answer: unknown): Record<string, unknown> {
+  const refusal = packRefusal(answer);
+  if (!(refusal instanceof PackValidationError)) {
+    return { returned: refusal };
+  }
+  const place = "at" in refusal ? { at: refusal.at } : {};
+  return { code: refusal.code, ...place };
+}
 
 describe("Wasm validatePack answer maps to a refusal code", () => {
   it("Answer { ok: true } is an acceptance", () => {
@@ -42,5 +53,44 @@ describe("Wasm validatePack answer maps to a refusal code", () => {
 
   it("Any error member wins over { ok: true }", () => {
     expect(wasmAnswerCode({ ok: true, error: "X" })).toBe("X");
+  });
+});
+
+describe("Wasm validatePack answer maps to a refusal with its place", () => {
+  it("Refusal has the code and the place of the answer", () => {
+    const refusals = {
+      "a place": refusalOf({ error: "Catalog.Reference", at: "/types/1/topic" }),
+      "the whole catalog": refusalOf({ error: "Catalog.Limit", at: "" }),
+      "no place": refusalOf({ error: "Trust.ThresholdNotMet" }),
+      "a place that is no text": refusalOf({ error: "Catalog.Shape", at: 5 }),
+    };
+
+    expect(refusals).toStrictEqual({
+      "a place": { code: "Catalog.Reference", at: "/types/1/topic" },
+      "the whole catalog": { code: "Catalog.Limit", at: "" },
+      "no place": { code: "Trust.ThresholdNotMet" },
+      "a place that is no text": { code: "Catalog.Shape" },
+    });
+  });
+
+  it("Answer that is no acceptance is a refusal", () => {
+    const refusals = {
+      "{}": refusalOf({}),
+      null: refusalOf(null),
+      "{ error: '' }": refusalOf({ error: "" }),
+      "{ error: 5 }": refusalOf({ error: 5 }),
+      "{ ok: false }": refusalOf({ ok: false }),
+      "{ ok: true }": refusalOf({ ok: true }),
+    };
+
+    const malformed = { code: "Trust.Malformed.Shape" };
+    expect(refusals).toStrictEqual({
+      "{}": malformed,
+      null: malformed,
+      "{ error: '' }": malformed,
+      "{ error: 5 }": malformed,
+      "{ ok: false }": malformed,
+      "{ ok: true }": { returned: null },
+    });
   });
 });

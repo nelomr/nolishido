@@ -20,6 +20,16 @@ use serde::{Deserialize, Deserializer};
 pub(super) struct UniqueNameMap<V>(BTreeMap<String, V>);
 
 impl<V> UniqueNameMap<V> {
+    /// The names and their values, in name order.
+    pub(super) fn into_entries(self) -> impl Iterator<Item = (String, V)> {
+        self.0.into_iter()
+    }
+
+    /// The names and their values, as a map.
+    pub(super) fn into_map(self) -> BTreeMap<String, V> {
+        self.0
+    }
+
     /// The values, in name order.
     pub(super) fn into_values(self) -> impl Iterator<Item = V> {
         self.0.into_values()

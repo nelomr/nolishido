@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+#![cfg(not(target_arch = "wasm32"))]
+// `regex`, the reference for the hidden characters, is no dependency of the wasm32 build.
+
+//! Catalog format scenarios, driven through `parse_catalog`, `render_answer` and `build_request`: each
+//! catalog is the minimal catalog of a chain of branches, or the sample catalog of a library where a
+//! scenario names it, with the change its scenario names; each
+//! refusal of a catalog is compared by its code and its place, each answer by its lines or its code,
+//! and each request by its text or its refusal. One file per requirement, one test per scenario.
+
+mod aliases;
+mod answer_lines_from_the_response;
+mod answered_and_listed_only_types;
+mod blocks_shown_only_when_a_member_is_sent;
+mod bounded_answers;
+mod bounded_catalog;
+mod bounded_patterns;
+mod built_requests;
+mod catalog_refusals_say_where;
+mod catalog_schema_version;
+mod closed_members_and_formats;
+mod every_text_in_every_declared_language;
+mod fields_come_from_the_template;
+mod fixed_words_belong_to_the_pack;
+mod flags_and_enum_words;
+mod groups;
+mod inputs_in_use;
+mod inputs_of_the_type;
+mod kinds_agree_with_their_own_examples;
+mod language_of_an_answer;
+mod lists;
+mod lists_of_values;
+mod minimal_catalog;
+mod missing_values;
+mod names_from_a_table;
+mod names_resolve;
+mod number_text;
+mod placeholders_match_their_values;
+mod refusal_over_a_limit;
+mod rendered_answers;
+mod request_of_a_route;
+mod response_text_cannot_add_a_line;
+mod routes;
+mod rows;
+mod rows_left_out_are_data;
+mod safe_texts;
+mod sample_previews;
+mod second_path;
+mod split_values;
+mod values_cannot_change_the_route;
+mod values_fit_their_kind;
+
+/// The code and the place of the refusal of the catalog text `catalog`; nothing when it is accepted.
+fn refusal(catalog: &str) -> Option<(String, String)> {
+    nolishido_pack::parse_catalog(catalog.as_bytes())
+        .err()
+        .map(|error| (error.code().to_owned(), error.at()))
+}
+
+/// The refusal a scenario expects: `code` at `place`.
+fn refused(code: &str, place: &str) -> (String, String) {
+    (code.to_owned(), place.to_owned())
+}

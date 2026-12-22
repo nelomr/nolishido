@@ -20,7 +20,7 @@ const FULL_FILLER_ASSET_LEN: usize = 5_242_880;
 
 /// The decoded length of the third filler asset: with the two full ones it brings the sample
 /// pack's envelope about a hundred bytes under 25 MiB.
-const LAST_FILLER_ASSET_LEN: usize = 4_259_000;
+const LAST_FILLER_ASSET_LEN: usize = 4_256_000;
 
 /// The sample pack whose only asset, `logo`, decodes to `decoded_len` bytes, signed by the sample
 /// publisher.

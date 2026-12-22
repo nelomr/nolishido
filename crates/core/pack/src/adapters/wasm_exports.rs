@@ -14,10 +14,11 @@ use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 
 use super::pack_validation::{PublisherKeyPair, validate_pack};
-use crate::domain::PackError;
+use crate::domain::{CatalogError, PackError};
 
 /// Validates a pack envelope against the publisher key pairs (`{ ed25519, mlDsa65 }` objects of
-/// `Uint8Array`) with the host's crypto: answers `{ ok: true }` or `{ error: code }`.
+/// `Uint8Array`) with the host's crypto: answers `{ ok: true }` or `{ error: code, at? }`, with
+/// `at` only for a catalog refusal.
 #[wasm_bindgen(js_name = validatePack)]
 #[must_use]
 pub fn validate_pack_export(
@@ -27,8 +28,9 @@ pub fn validate_pack_export(
     host: &Host,
 ) -> JsValue {
     match validate(envelope, publisher_keys, threshold, host) {
-        Ok(()) => answer("ok", &JsValue::TRUE),
-        Err(code) => answer("error", &JsValue::from_str(&code)),
+        Ok(()) => answer("ok", JsValue::TRUE),
+        Err(PackError::Catalog(error)) => catalog_refusal(&error),
+        Err(error) => answer("error", JsValue::from_str(&error.code())),
     }
 }
 
@@ -50,15 +52,17 @@ pub fn verify_signature_export(
     })
 }
 
-/// Runs `validate_pack` with the host adapters; the error is the refusal code.
+/// Runs `validate_pack` with the host adapters.
 fn validate(
     envelope: &[u8],
     publisher_keys: Vec<JsValue>,
     threshold: u32,
     host: &Host,
-) -> Result<(), String> {
+) -> Result<(), PackError> {
     let Some(raw_keys) = read_key_pairs(publisher_keys) else {
-        return Err(PackError::Trust(TrustError::Malformed(MalformedReason::Shape)).code());
+        return Err(PackError::Trust(TrustError::Malformed(
+            MalformedReason::Shape,
+        )));
     };
     let pairs: Vec<PublisherKeyPair<'_>> = raw_keys
         .iter()
@@ -74,7 +78,6 @@ fn validate(
         &sha256,
         &[&ed25519, &ml_dsa_65],
     )
-    .map_err(|error| error.code())
 }
 
 /// The raw keys of every entry, `None` when an entry is not an object holding `ed25519` and
@@ -100,10 +103,25 @@ fn read_member(entry: &JsValue, name: &str) -> Option<Vec<u8>> {
         .map(|bytes| bytes.to_vec())
 }
 
+/// `{ error, at }` of a refused catalog.
+pub(super) fn catalog_refusal(error: &CatalogError) -> JsValue {
+    object(&[
+        ("error", JsValue::from_str(error.code())),
+        ("at", JsValue::from_str(&error.at())),
+    ])
+}
+
 /// A plain object with the one member `key`.
-fn answer(key: &str, value: &JsValue) -> JsValue {
+pub(super) fn answer(key: &str, value: JsValue) -> JsValue {
+    object(&[(key, value)])
+}
+
+/// A plain object with `members`.
+pub(super) fn object(members: &[(&str, JsValue)]) -> JsValue {
     let object = Object::new();
-    // Setting a member on a fresh ordinary object cannot fail.
-    drop(Reflect::set(&object, &JsValue::from_str(key), value));
+    for (name, value) in members {
+        // Setting a member on a fresh ordinary object cannot fail.
+        drop(Reflect::set(&object, &JsValue::from_str(name), value));
+    }
     object.into()
 }

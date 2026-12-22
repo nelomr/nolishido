@@ -1,7 +1,7 @@
 {
   "name": "@nolishido/pack-sdk",
   "version": "0.3.1",
-  "description": "Authoring tool for Nolishido packs: signs a pack into its Ed25519 + ML-DSA-65 envelope (signPack), signs payloads of any payload type into the same envelope (signEnvelope), computes key ids (computeKeyId) and validates signed packs with the Rust verifier compiled to wasm (validatePack).",
+  "description": "Authoring tool for Nolishido packs: signs a pack into its Ed25519 + ML-DSA-65 envelope (signPack), signs payloads of any payload type into the same envelope (signEnvelope), computes key ids (computeKeyId), validates signed packs with the Rust verifier compiled to wasm (validatePack) and previews the answers and requests of a catalog (previewAnswer, previewRequest).",
   "keywords": [
     "nolishido",
     "pack",

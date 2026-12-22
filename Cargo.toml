@@ -42,3 +42,10 @@ unimplemented = "deny"
 dbg_macro = "deny"
 print_stdout = "deny"
 cognitive_complexity = "deny"
+
+# Size-optimised build of the pack verifier wasm.
+[profile.pack-wasm]
+inherits = "release"
+opt-level = "s"
+lto = "fat"
+codegen-units = 1

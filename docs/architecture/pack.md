@@ -8,30 +8,37 @@ Read when: defining or changing the pack schema, adding a pack section, or rende
   per section present (below). `format_version` is the integer `1`; a build refuses any other value as
   an unknown format version. The signed envelope (payload type `application/vnd.nolishido.pack+json`)
   is frozen with it.
-- The catalog and templates payload has its own `catalog_schema` version, closed later, after a
-  spike over representative question types.
+- The catalog has its own version, `catalog_schema`; `1` is the only one. Its members, rules and codes
+  are in the [catalog format](#catalog-format).
 - Unknown members are refused: optional means "may be absent", never "anything goes". Nor does `null`
-  mean absent: a section given as `null`, required or not, is refused as malformed.
+  mean absent: a section given as `null`, required or not, is refused as malformed. The catalog follows
+  both rules at every level, with its own codes.
 
 ## Sections
 
-| Section               | Member             | Required | Content                                                                                                                                                                                                                                                                             |
-| --------------------- | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Identity              | `identity`         | Yes      | `name` per language; the id, publisher id and version are the top-level members `id`, `publisher` and `version`, not inside `identity`                                                                                                                                              |
-| Catalog and templates | `catalog`          | Yes      | question types, inputs, keywords, routes, fields, templates, profiles, modes (a JSON object; contents unchecked until `catalog_schema`)                                                                                                                                             |
-| API                   | `api`              | Yes      | `hosts` only in 0b (each must equal one of the publisher's allowed hosts). A later format version adds the base URL and, if the API sells prepaid credits, their token format, prefix and endpoints (`docs/architecture/modules.md`, credits); any new member needs a format change |
-| Disclaimer            | `disclaimer`       | Yes      | `text`: legal text per language                                                                                                                                                                                                                                                     |
-| Theme                 | `theme`            | No       | design token overrides only (light theme), logo, workspace icon                                                                                                                                                                                                                     |
-| Companion             | `companion`        | No       | name and assets per companion state                                                                                                                                                                                                                                                 |
-| Blocks                | `blocks`           | No       | block layout per question type (default: standard blocks)                                                                                                                                                                                                                           |
-| Entity kinds          | `entity_kinds`     | No       | kinds of user-named objects and their declarative validators                                                                                                                                                                                                                        |
-| Onboarding            | `onboarding`       | No       | welcome screens and texts                                                                                                                                                                                                                                                           |
-| Required modules      | `required_modules` | No       | array of code module ids the pack needs (e.g. a rail); refused if not built in                                                                                                                                                                                                      |
-| Assets                | `assets`           | No       | map from asset name to `media_type` and `data` (see "Assets and safety")                                                                                                                                                                                                            |
+| Section               | Member             | Required | Content                                                                                                                                                                                                                                                                       |
+| --------------------- | ------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identity              | `identity`         | Yes      | `name` per language; the id, publisher id and version are the top-level members `id`, `publisher` and `version`, not inside `identity`                                                                                                                                        |
+| Catalog and templates | `catalog`          | Yes      | words, tables, input kinds, scopes, topics, profiles and question types ([catalog format](#catalog-format))                                                                                                                                                                   |
+| API                   | `api`              | Yes      | `hosts` only (each must equal one of the publisher's allowed hosts). A later format version adds the base URL and, if the API sells prepaid credits, their token format, prefix and endpoints (`docs/architecture/modules.md`, credits); any new member needs a format change |
+| Disclaimer            | `disclaimer`       | Yes      | `text`: legal text per language                                                                                                                                                                                                                                               |
+| Theme                 | `theme`            | No       | design token overrides only (light theme), logo, workspace icon                                                                                                                                                                                                               |
+| Companion             | `companion`        | No       | name and assets per companion state                                                                                                                                                                                                                                           |
+| Blocks                | `blocks`           | No       | block layout per question type (default: standard blocks)                                                                                                                                                                                                                     |
+| Entity kinds          | `entity_kinds`     | No       | kinds of user-named objects and their declarative validators                                                                                                                                                                                                                  |
+| Onboarding            | `onboarding`       | No       | welcome screens and texts                                                                                                                                                                                                                                                     |
+| Required modules      | `required_modules` | No       | array of code module ids the pack needs (e.g. a rail); refused if not built in                                                                                                                                                                                                |
+| Assets                | `assets`           | No       | map from asset name to `media_type` and `data` (see "Assets and safety")                                                                                                                                                                                                      |
 
 When an optional section is absent the core uses its neutral default and never fails for it. Unknown
-members are refused at the top level and inside `identity`, `api`, `disclaimer` and each `assets`
-entry, so any new member needs a format change.
+members are refused at the top level, inside `identity`, `api`, `disclaimer` and each `assets` entry, and
+everywhere in `catalog`, so any new member needs a format change.
+
+## Catalog format
+
+The format of `catalog`, its limits, the codes it is refused with and how its answers and requests are
+built are in [catalog-format.md](catalog-format.md#the-format). A pack whose catalog breaks it is refused
+with a `Catalog.` code, when it is installed and each time it is loaded.
 
 ## Companion
 
@@ -51,8 +58,8 @@ entry, so any new member needs a format change.
   is accepted.
 - SVG is rendered only through `<img>` (no script execution); raster images are allowed; animations
   only as Lottie JSON validated as data.
-- Pack patterns (keywords, validators) are evaluated only with the Rust `regex` crate (native or wasm;
-  linear time, so no ReDoS), never with JS `RegExp` or in TS code.
+- Patterns of a pack (input kinds, validators) are evaluated only with the Rust `regex-lite` crate (native
+  or wasm; linear time, so no ReDoS), never with JS `RegExp` or in TS code.
 - The HTTP executor allows HTTPS only, the pack's allowed hosts only, no redirects outside them, no
   loopback or private ranges, and bounded size and time. On the web the same executor policy runs in wasm
   before every `fetch` (HTTPS, allowed hosts, no literal private IPs); the CSP `connect-src` limited to

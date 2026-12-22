@@ -35,6 +35,7 @@ const REFUSAL_CASE_IDS = [
   "asset-data-not-base64",
   "unknown-format-version",
   "missing-disclaimer",
+  "catalog-without-schema",
   "threshold-zero",
 ] as const;
 

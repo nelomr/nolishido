@@ -1,0 +1,1 @@
+{"reader":{"name":"Ada Reed"},"count":2,"balance":"2.50","loans":[{"short_title":"Dune","title":"Dune: a novel","due":"2030-02-01","state":"on_loan"},{"title":"Emma","due":"2030-02-08","state":"due_soon"}],"penalty":{"amount":"2.50","since":"2030-01-02"}}

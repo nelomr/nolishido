@@ -1,4 +1,10 @@
 {
   "extends": "../../../tsconfig.base.json",
-  "include": ["src", "tests"]
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "types": ["node"]
+  },
+  "include": ["src", "tests", "env.d.ts"]
 }

@@ -4,6 +4,7 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
+import { findingLine } from "../core-boundary/finding-line.ts";
 import { type BoundaryTerms, type Finding, scan, type ScanInput } from "../core-boundary/scan.ts";
 import { CORE_BOUNDARY_TERMS } from "../core-boundary/terms.ts";
 
@@ -17,6 +18,9 @@ const PRIVATE_APP_NAME = "app-x-desktop";
 const EXCLUDED_PATH = "tools/term-table.ts";
 const TRUST = "nolishido-trust";
 const UPDATER = "nolishido-updater";
+const UI = "@nolishido/ui";
+const PACK_SDK = "@nolishido/pack-sdk";
+const UI_LICENCE = "MPL-2.0 AND OFL-1.1 AND ISC AND MIT";
 
 const FIXTURE_TERMS: BoundaryTerms = {
   privatePaths: [PRIVATE_PATH, "zone-y/"],
@@ -25,6 +29,7 @@ const FIXTURE_TERMS: BoundaryTerms = {
   denylistSha256: ["29d8dff274fdcacb183a4873ccccb32e9490f4f6c7fcb8cd5a92cbda6764e4a4"],
   publishedCrates: ["crate-x"],
   publishedPackages: ["@x/pkg-a"],
+  packageLicences: {},
   repository: REPOSITORY,
   headerExtensions: [".rs", ".ts", ".mts", ".mjs", ".vue"],
   termExcludedPaths: [EXCLUDED_PATH],
@@ -279,6 +284,7 @@ describe("Published package set", () => {
       input: withCrate("crate-x", { license: "Apache-2.0" }),
       name: "crate-x",
       term: "license",
+      required: "MPL-2.0",
     },
     {
       label: "crate repository",
@@ -291,6 +297,7 @@ describe("Published package set", () => {
       input: withPackage("@x/pkg-a", { license: "ISC" }),
       name: "@x/pkg-a",
       term: "license",
+      required: "MPL-2.0",
     },
     {
       label: "crate repository missing",
@@ -328,10 +335,75 @@ describe("Published package set", () => {
       name: "crate-x",
       term: "membership",
     },
-  ])("Published package with wrong metadata is refused ($label)", ({ input, name, term }) => {
-    const expected: Finding[] = [{ path: name, rule: "published-set", term }];
-    expect(scan(input)).toEqual(expected);
-  });
+  ])(
+    "Published package with wrong metadata is refused ($label)",
+    ({ input, name, term, required }) => {
+      const declares = required === undefined ? {} : { expected: required };
+      const expected: Finding[] = [{ path: name, rule: "published-set", term, ...declares }];
+      expect(scan(input)).toEqual(expected);
+    },
+  );
+
+  it.each([
+    {
+      label: "every licence it carries",
+      name: UI,
+      license: UI_LICENCE,
+      terms: [],
+      required: UI_LICENCE,
+    },
+    {
+      label: "only its own licence",
+      name: UI,
+      license: "MPL-2.0",
+      terms: ["license"],
+      required: UI_LICENCE,
+    },
+    {
+      label: "one carried licence left out",
+      name: UI,
+      license: "MPL-2.0 AND OFL-1.1 AND ISC",
+      terms: ["license"],
+      required: UI_LICENCE,
+    },
+    {
+      label: "package that carries none",
+      name: PACK_SDK,
+      license: UI_LICENCE,
+      terms: ["license"],
+      required: "MPL-2.0",
+    },
+  ])(
+    "Package that carries third-party works declares their licences ($label)",
+    ({ name, license, terms, required }) => {
+      const dir = "packages/core/a";
+      const input: ScanInput = {
+        terms: CORE_BOUNDARY_TERMS,
+        files: [],
+        crates: [],
+        packages: [
+          {
+            name,
+            private: false,
+            license,
+            repositoryUrl: "git+https://github.com/nelomr/nolishido.git",
+            dir,
+          },
+        ],
+        licenses: [{ dir, sameAsRoot: true }],
+      };
+
+      const named = scan(input).filter((finding) => finding.path === name);
+
+      const expected: Finding[] = terms.map((term) => ({
+        path: name,
+        rule: "published-set",
+        term,
+        expected: required,
+      }));
+      expect(named).toEqual(expected);
+    },
+  );
 
   it("Trust and updater crates are in the published set", () => {
     const repository = "https://github.com/nelomr/nolishido";
@@ -392,7 +464,7 @@ describe("Finding output", () => {
     };
 
     const expected: Finding[] = [
-      { path: "crate-x", rule: "published-set", term: "license" },
+      { path: "crate-x", rule: "published-set", term: "license", expected: "MPL-2.0" },
       { path: "crate-x", rule: "published-set", term: "membership" },
       { path: "crate-x", rule: "published-set", term: "repository" },
       { path: "crates/x/src/bare.rs", rule: "licence-header" },
@@ -405,5 +477,30 @@ describe("Finding output", () => {
       { path: "docs/b.md", line: 4, rule: "denylisted-name" },
     ];
     expect(scan(input)).toEqual(expected);
+  });
+
+  it("Licence finding prints the expected expression", () => {
+    const finding: Finding = {
+      path: UI,
+      rule: "published-set",
+      term: "license",
+      expected: UI_LICENCE,
+    };
+
+    expect(findingLine(finding)).toMatch(
+      /^@nolishido\/ui published-set license .*MPL-2\.0 AND OFL-1\.1 AND ISC AND MIT\n$/,
+    );
+  });
+
+  it("Finding with no expected expression prints its path, line, rule and term", () => {
+    const printed = [
+      findingLine({ path: "docs/b.md", line: 2, rule: "private-path", term: "zone-y/" }),
+      findingLine({ path: "crates/x/src/bare.rs", rule: "licence-header" }),
+    ];
+
+    expect(printed).toEqual([
+      "docs/b.md:2 private-path zone-y/\n",
+      "crates/x/src/bare.rs licence-header\n",
+    ]);
   });
 });

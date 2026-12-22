@@ -12,11 +12,5 @@ const { data, error } = useAppInfo();
 </script>
 
 <template>
-  <AboutPanel
-    v-if="data !== undefined"
-    :product-name="data.productName"
-    :version="data.version"
-    :identifier="data.identifier"
-  />
-  <p v-else-if="error !== null" role="alert">App information is unavailable.</p>
+  <AboutPanel :info="data" :failed="error !== null" />
 </template>

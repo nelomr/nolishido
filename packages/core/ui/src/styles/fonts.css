@@ -1,0 +1,19 @@
+/* SPDX-License-Identifier: MPL-2.0
+   This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+   If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The fonts themselves are not under the MPL: see THIRD-PARTY-NOTICES.md. */
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("../../fonts/atkinson-hyperlegible-next.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  src: url("../../fonts/atkinson-hyperlegible-mono.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}

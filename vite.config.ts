@@ -2,6 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import vue from "@vitejs/plugin-vue";
 import { configDefaults, defineConfig } from "vite-plus";
 
 /** Security rules from eslint-plugin-security, run as an Oxlint JS plugin. */
@@ -52,6 +53,7 @@ const DOMAIN_PATTERN = {
 const TEST_FILES = ["**/tests/**", "**/*.test.ts", "**/*.spec.ts"];
 
 export default defineConfig({
+  plugins: [vue()],
   staged: {
     "*": "vp check --fix",
     "*.{rs,ts,mts,cts,tsx,js,mjs,cjs,vue,toml,yml,yaml,json}": "node scripts/process-references.ts",

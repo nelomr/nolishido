@@ -10,9 +10,9 @@ import { globSync, lstatSync, readFileSync, readlinkSync } from "node:fs";
 import { dirname, join, posix, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { findingLine } from "./core-boundary/finding-line.ts";
 import {
   scan,
-  type Finding,
   type ScanCrate,
   type ScanFile,
   type ScanInput,
@@ -178,13 +178,6 @@ const gatherInput = (): ScanInput => {
     packages,
     licenses: licenceEntries([...crates, ...packages]),
   };
-};
-
-/** `<path>[:<line>] <rule>[ <term>]`; a `denylisted-name` finding carries no term. */
-const findingLine = (finding: Finding): string => {
-  const line = finding.line === undefined ? "" : `:${finding.line}`;
-  const term = finding.term === undefined ? "" : ` ${finding.term}`;
-  return `${finding.path}${line} ${finding.rule}${term}\n`;
 };
 
 try {

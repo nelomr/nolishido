@@ -21,6 +21,7 @@ export const CORE_BOUNDARY_TERMS: BoundaryTerms = {
   ],
   publishedCrates: ["nolishido-shell", "nolishido-trust", "nolishido-updater"],
   publishedPackages: ["@nolishido/pack-sdk", "@nolishido/ui"],
+  packageLicences: { "@nolishido/ui": "MPL-2.0 AND OFL-1.1 AND ISC AND MIT" },
   repository: "https://github.com/nelomr/nolishido",
   headerExtensions: [".rs", ".ts", ".mts", ".mjs", ".vue"],
   termExcludedPaths: ["scripts/core-boundary/terms.ts"],

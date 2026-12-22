@@ -36,17 +36,23 @@ port, never to `invoke` or `fetch` directly; each shell only chooses the adapter
 - Every text comes from the pack or the i18n catalog (English first; another language is added as data);
   no hard-coded copy.
 - Accessibility: keyboard navigation and screen-reader text for every block.
-- Untrusted text from APIs or packs is rendered as text, never `v-html`.
+- Untrusted text from APIs or packs is rendered as text, never `v-html`. Right-to-left text that comes from data is
+  isolated, so it cannot reorder what is around it.
 
 ## Visual design
 
 - Light theme only: no dark mode.
 - Design tokens are CSS custom properties (colour, typography, spacing, radius, elevation, motion) defined
-  in `@nolishido/ui`; the atomic design system (atoms, molecules, blocks) is built on them.
+  in `@nolishido/ui`
+  ([`tokens.css`](../../packages/core/ui/src/styles/tokens.css), the normative values); the components are
+  built on them.
+- `@nolishido/ui` holds the tokens, the base styles, two fonts served from its own files, the atoms and
+  molecules of a first screen and the window frame with its sidebar. Its
+  [README](../../packages/core/ui/README.md) describes each one.
+- No inline styles: the content policy of the apps refuses the `style` attribute. A value computed at run
+  time is set as a custom property from a script.
 - The pack theme overrides tokens only, never component CSS.
 - Originality is required: no generic AI-looking or template look. Contrast meets WCAG 2.2 AA.
-- Three original options for the neutral core are explored later; the maintainer picks one, and its
-  tokens and foundations come first.
 
 ## TypeScript conventions
 

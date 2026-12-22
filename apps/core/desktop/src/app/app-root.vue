@@ -5,11 +5,30 @@
 -->
 
 <script setup lang="ts">
+import { AppFrame } from "@nolishido/ui";
+import type { SidebarGroup } from "@nolishido/ui";
+
 import AboutContainer from "../features/about/containers/about-container.vue";
+import ShellIcon from "./shell-icon.vue";
+import { SHELL_TEXTS } from "./shell-texts.ts";
+
+const groups: readonly SidebarGroup[] = [
+  {
+    id: "system",
+    label: SHELL_TEXTS.systemGroup,
+    items: [{ id: "about", label: SHELL_TEXTS.about.title, icon: "info", href: "#about" }],
+  },
+];
 </script>
 
 <template>
-  <main>
+  <AppFrame
+    :brand-name="SHELL_TEXTS.brandName"
+    :groups="groups"
+    current="about"
+    :texts="SHELL_TEXTS.frame"
+  >
+    <template #brand-mark><ShellIcon /></template>
     <AboutContainer />
-  </main>
+  </AppFrame>
 </template>

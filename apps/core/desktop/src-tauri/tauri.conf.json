@@ -18,7 +18,8 @@
         "height": 600,
         "minWidth": 640,
         "minHeight": 480,
-        "visible": false
+        "visible": false,
+        "theme": "Light"
       }
     ],
     "security": {
@@ -34,6 +35,9 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "macOS": {
+      "minimumSystemVersion": "13.3"
+    }
   }
 }

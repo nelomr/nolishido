@@ -12,53 +12,25 @@
     <clipPath id="frame">
       <rect width="1280" height="360" rx="12"/>
     </clipPath>
-    <pattern id="wave-a" width="16" height="248" patternUnits="userSpaceOnUse" patternTransform="translate(242 0) scale(1.375)">
-      <path d="M17-1H8V0C8 20 5.5 34 5.5 56S9.5 94 9.5 118 7 152 7 170 10 198 10 214 8 236 8 248V249H17Z" fill="#3b8db5" stroke="#3b8db5" stroke-opacity=".75" stroke-width="2"/>
-    </pattern>
-    <pattern id="wave-b" width="16" height="168" patternUnits="userSpaceOnUse" patternTransform="translate(242 0) scale(1.375)">
-      <path d="M17-1H10V0C10 18 7.5 32 7.5 52S11 80 11 96 9.5 122 9.5 132 10 156 10 168V169H17Z" fill="#3b8db5" stroke="#3b8db5" stroke-opacity=".75" stroke-width="2"/>
-    </pattern>
-    <linearGradient id="fade-ramp" x1="0" y1="0" x2="0" y2="66" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
-      <stop offset="1" stop-color="#fff"/>
-    </linearGradient>
-    <mask id="top-fade" maskUnits="userSpaceOnUse" x="242" y="0" width="22" height="360">
-      <rect x="242" width="22" height="360" fill="url(#fade-ramp)"/>
-    </mask>
   </defs>
 
   <g clip-path="url(#frame)">
     <!-- Window ground and hairline frame -->
-    <rect width="1280" height="360" fill="#f0f7fa"/>
+    <rect width="1280" height="360" fill="#f5f7f7"/>
     <rect x="0.5" y="0.5" width="1279" height="359" rx="11.5" fill="none" stroke="#c2d6df"/>
 
-    <!-- Rail with starlight -->
-    <rect width="264" height="360" fill="#0a7ba8"/>
-    <rect width="264" height="1.4" fill="#e6eef3" fill-opacity=".5"/>
+    <!-- Sidebar -->
+    <rect width="264" height="360" fill="#33474a"/>
 
-    <!-- Honed edge: band and temper line, edge line, bevel; its light falls off at the top -->
-    <g mask="url(#top-fade)">
-      <rect x="242" width="22" height="360" fill="url(#wave-a)"/>
-      <rect x="242" width="22" height="360" fill="url(#wave-b)"/>
-      <rect x="259.875" width="1.375" height="360" fill="#87bdd8"/>
-      <rect x="261.25" width="2.75" height="360" fill="#086d96"/>
-    </g>
-
-    <!-- Glint beside the mark tile -->
-    <path transform="translate(258.5 53) scale(1.375 2.731)" d="M1.5 0C1.5 13 3 17 3 26S1.5 39 1.5 52C1.5 39 0 35 0 26S1.5 13 1.5 0Z" fill="#bfe3f2"/>
-
-    <!-- Mark on its white tile -->
+    <!-- The spiral of the app icon on its white tile -->
     <rect x="61" y="64" width="120" height="120" rx="13" fill="#ffffff"/>
-    <g transform="translate(81 84) scale(3.3333)" fill="none" stroke="#1e3a6e" stroke-width="1.5">
-      <rect x="2.75" y="2.75" width="18.5" height="18.5" rx="4.5"/>
-      <path d="M8.2 16.4C8.3 11.7 11.5 8.3 16.6 7.5 16.3 12.5 13.2 15.8 8.2 16.4Z" fill="#1e3a6e" fill-opacity="0.16" stroke-linejoin="round"/>
-      <path d="M6.2 18.1 15.2 9" stroke-linecap="round"/>
-      <circle cx="7.4" cy="7.4" r="1.15" fill="#1e3a6e" stroke="none"/>
+    <g transform="translate(81 84) scale(0.27586) translate(-111 -111)" fill="none" stroke="#33474a" stroke-width="30" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M126 335 A160 160 0 0 1 286 175 A100 100 0 0 1 386 275 A62 62 0 0 1 324 337 A38 38 0 0 1 286 299 A24 24 0 0 1 310 275"/>
     </g>
 
-    <!-- Title, closed by the blade edge -->
+    <!-- Title, closed by a line -->
     <text class="head" x="336" y="130">Nolishido Core</text>
-    <path d="M336 151.25 468 152.625H1216V154H336Z" fill="#526571"/>
+    <rect x="336" y="153" width="880" height="1" fill="#526571"/>
     <text class="lede" x="336" y="210">The groundwork every tray app needs, built once in Rust.</text>
 
     <!-- Readings -->

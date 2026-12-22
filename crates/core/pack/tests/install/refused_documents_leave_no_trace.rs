@@ -108,6 +108,29 @@ fn root_metadata(version: u64, root_key: u8, expires_at: u64) -> Value {
     metadata
 }
 
+/// Root metadata `version` that a rotation must refuse, with other keys than the trusted root's in
+/// its five delegated roles, so a holder that takes them from a refused root shows it.
+fn refused_root_metadata(version: u64, root_key: u8) -> Value {
+    let mut metadata = root_metadata(version, root_key, REFUSED_ROOT_EXPIRES_AT);
+    for (role, seed) in [
+        ("publishers", 0x22),
+        ("registry", 0x32),
+        ("release", 0x42),
+        ("licence", 0x52),
+        ("timestamp", 0x57),
+    ] {
+        metadata["roles"][role] =
+            Value::Object(SigningKeySet::new(&[seed], THRESHOLD_ONE).listed());
+    }
+    metadata
+}
+
+/// `metadata` with a registry location, which a primary root never carries.
+fn with_registry_location(mut metadata: Value) -> Value {
+    metadata["registry_url"] = json!("https://registry.example.org/");
+    metadata
+}
+
 /// `metadata` without its `licence` role.
 fn without_licence_role(mut metadata: Value) -> Value {
     if let Some(roles) = metadata["roles"].as_object_mut() {
@@ -118,13 +141,14 @@ fn without_licence_role(mut metadata: Value) -> Value {
 
 /// Two valid rotations, the second to an expired root, which a rotation accepts and the
 /// acquisition of any metadata refuses; and rotations not signed by the trusted root, not
-/// delegating every role and not to the next version.
+/// delegating every role, not to the next version and carrying a registry location. The last keeps
+/// the trusted delegated keys, so that location is all it has wrong.
 fn root_rotations() -> Vec<Document> {
     let keys_1_and_2 = SigningKeySet::new(&[ROOT_KEY_1, ROOT_KEY_2], THRESHOLD_TWO);
     let keys_2_and_3 = SigningKeySet::new(&[ROOT_KEY_2, ROOT_KEY_3], THRESHOLD_TWO);
     let key_2 = SigningKeySet::new(&[ROOT_KEY_2], THRESHOLD_ONE);
     let root_2 = root_metadata(2, ROOT_KEY_2, METADATA_EXPIRES_AT);
-    let refused_root_2 = root_metadata(2, ROOT_KEY_2, REFUSED_ROOT_EXPIRES_AT);
+    let refused_root_2 = refused_root_metadata(2, ROOT_KEY_2);
     let rotation = |name, version, signer: &SigningKeySet, metadata: &Value| {
         let envelope = signed_text_by(signer, ROOT_PAYLOAD_TYPE, &metadata.to_string());
         Document::new(name, Kind::Root, version, envelope)
@@ -149,7 +173,14 @@ fn root_rotations() -> Vec<Document> {
             "root 1 signed again",
             1,
             &keys_1_and_2,
-            &root_metadata(1, ROOT_KEY_1, REFUSED_ROOT_EXPIRES_AT),
+            &refused_root_metadata(1, ROOT_KEY_1),
+        )
+        .breaking_a_rule(),
+        rotation(
+            "root 2 with a registry location",
+            2,
+            &keys_1_and_2,
+            &with_registry_location(root_metadata(2, ROOT_KEY_2, REFUSED_ROOT_EXPIRES_AT)),
         )
         .breaking_a_rule(),
         rotation(
@@ -502,10 +533,16 @@ impl Holder {
         Some(installed.is_ok())
     }
 
-    /// The acquisition of one update that starts at the common start time, with no embedded
-    /// minimum version.
+    /// The acquisition of one update that starts at the common start time, in a build that embeds
+    /// version 1 as the minimum of both metadata kinds: no document is below it, so only the
+    /// versions seen refuse one.
     fn acquisition(&self) -> AcquisitionContext<'_> {
-        AcquisitionContext::new(&self.clock, &self.seen, MinimumVersions::new(None, None))
+        let minimum = Some(Version::new(1));
+        AcquisitionContext::new(
+            &self.clock,
+            &self.seen,
+            MinimumVersions::new(minimum, minimum),
+        )
     }
 
     /// The state of this holder, whose versions seen are those of the trust root `root`.

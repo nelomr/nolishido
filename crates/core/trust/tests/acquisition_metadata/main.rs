@@ -20,7 +20,8 @@
 //!   the record only after every gate check, unreadable and unwritable seen versions, an acquired
 //!   version raising the floor, and a lower record leaving the highest seen unchanged;
 //! - embedded minimum versions: a fresh install below the publishers list and the registry index
-//!   minimum;
+//!   minimum, and both kinds between the minimum and a higher version seen and between the version
+//!   seen and a higher minimum;
 //! - revocation by removal: a removed publisher looked up in the verified list, and the acquired
 //!   list looking up its publishers;
 //! - declared key ids match their keys: a publisher key declaring another key id;

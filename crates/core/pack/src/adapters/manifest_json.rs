@@ -15,7 +15,7 @@ use base64::engine::general_purpose::STANDARD;
 use nolishido_trust::{
     ApiHost, JsonObject, MalformedReason, ModuleId, PackId, PublisherId, Version,
 };
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use serde_json::{Map, Value};
 
 use super::unique_name_map::UniqueNameMap;
@@ -42,21 +42,27 @@ struct ManifestDto {
     id: String,
     publisher: String,
     version: u64,
+    #[serde(default, deserialize_with = "present")]
     identity: Option<JsonObject<IdentityDto>>,
+    #[serde(default, deserialize_with = "present")]
     catalog: Option<SchemalessSection>,
+    #[serde(default, deserialize_with = "present")]
     api: Option<JsonObject<ApiDto>>,
+    #[serde(default, deserialize_with = "present")]
     disclaimer: Option<JsonObject<DisclaimerDto>>,
-    #[serde(rename = "theme")]
+    #[serde(rename = "theme", default, deserialize_with = "present")]
     _theme: Option<SchemalessSection>,
-    #[serde(rename = "companion")]
+    #[serde(rename = "companion", default, deserialize_with = "present")]
     _companion: Option<SchemalessSection>,
-    #[serde(rename = "blocks")]
+    #[serde(rename = "blocks", default, deserialize_with = "present")]
     _blocks: Option<SchemalessSection>,
-    #[serde(rename = "entity_kinds")]
+    #[serde(rename = "entity_kinds", default, deserialize_with = "present")]
     _entity_kinds: Option<SchemalessSection>,
-    #[serde(rename = "onboarding")]
+    #[serde(rename = "onboarding", default, deserialize_with = "present")]
     _onboarding: Option<SchemalessSection>,
+    #[serde(default, deserialize_with = "present")]
     required_modules: Option<Vec<String>>,
+    #[serde(default, deserialize_with = "present")]
     assets: Option<UniqueNameMap<JsonObject<AssetDto>>>,
 }
 
@@ -95,11 +101,11 @@ struct AssetDto {
 ///
 /// [`PackError::Malformed`] with [`MalformedReason::Shape`] when the payload is not a JSON object,
 /// lacks an integer `format_version` or does not match the version-1 format (an unknown member, a
-/// non-object section, a repeated name in a map it reads); [`PackError::UnknownFormatVersion`] for a
-/// `format_version` this build does not know; [`PackError::MissingSection`] for the first missing
-/// required section; [`PackError::Malformed`] with [`MalformedReason::Base64`] when an asset's
-/// `data` is not strict base64; [`PackError::Oversized`] with `Oversize::Asset` when a decoded
-/// asset exceeds its size limit.
+/// non-object or `null` section, a repeated name in a map it reads);
+/// [`PackError::UnknownFormatVersion`] for a `format_version` this build does not know;
+/// [`PackError::MissingSection`] for the first missing required section; [`PackError::Malformed`]
+/// with [`MalformedReason::Base64`] when an asset's `data` is not strict base64;
+/// [`PackError::Oversized`] with `Oversize::Asset` when a decoded asset exceeds its size limit.
 pub(super) fn parse_manifest(payload: &[u8]) -> Result<Manifest, PackError> {
     let JsonObject(probe) = parse_object::<FormatVersionProbe>(payload)?;
     require_known_format_version(probe.format_version)?;
@@ -156,4 +162,12 @@ fn modules(required_modules: Option<Vec<String>>) -> BTreeSet<ModuleId> {
         .flatten()
         .map(ModuleId::new)
         .collect()
+}
+
+/// The value of an optional member that is there: `null` is refused as any other value of another
+/// type, where `Option` alone reads it as a member left out.
+fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

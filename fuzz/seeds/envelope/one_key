@@ -1,0 +1,1 @@
+{"payloadType":"application/vnd.nolishido.pack+json","payload":"c2FtcGxlIHBheWxvYWQ=","signatures":[{"alg":"ed25519","keyid":"2121212121212121212121212121212121212121212121212121212121212121","sig":""},{"alg":"ml-dsa-65","keyid":"2121212121212121212121212121212121212121212121212121212121212121","sig":""}]}

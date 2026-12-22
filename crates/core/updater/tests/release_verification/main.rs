@@ -36,10 +36,10 @@
 //!   signed by root 1 keys; one walk stops after 64 rotations;
 //! - expired trusted root offers no update: an embedded root expired before or at the current time
 //!   with no served root version 2, and repaired by a served fresh one;
-//! - root chain kept with the embedded root as floor: a chain file holding root version 2; a chain
-//!   file whose root version 2 envelope was altered, that cannot be read, whose element is not
+//! - root chain kept with the embedded root as floor: a chain file holding root versions 2 and 3; a
+//!   chain file whose root version 2 envelope was altered, that cannot be read, whose element is not
 //!   standard base64, or whose valid root version 2 is followed by a version 3 that fails to
-//!   verify;
+//!   verify; a served root version 4 that fails to verify after valid versions 2 and 3;
 //! - update failures change nothing: a release location that does not answer.
 
 mod computed_key_id;

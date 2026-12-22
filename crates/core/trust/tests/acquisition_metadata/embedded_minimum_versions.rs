@@ -4,10 +4,12 @@
 
 //! Requirement "Embedded minimum versions": the build's minimums reach the gate through
 //! `MinimumVersions`; the trusted root, the publishers list and the registry index expire one
-//! second after `now`.
+//! second after `now`. A version "has been seen" when it is recorded through the `SeenVersions`
+//! port under the trusted root.
 
 use nolishido_trust::{
-    AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, TrustError, Version,
+    AcquisitionContext, InMemorySeenVersions, MetadataKind, MinimumVersions, SeenVersions as _,
+    TrustError, Version, VersionedItem,
 };
 use serde_json::json;
 
@@ -23,6 +25,64 @@ use crate::signed_envelope::{
     PUBLISHERS_LIST_PAYLOAD_TYPE, REGISTRY_INDEX_PAYLOAD_TYPE, signed_by,
 };
 use crate::trusted_root::RootRoles;
+
+/// A version of the publishers list and one of the registry index.
+struct MetadataVersions {
+    publishers_list: u64,
+    registry_index: u64,
+}
+
+/// The gate's answer to each metadata kind of `presented`, correctly signed and unexpired, in a
+/// build embedding the minimums `embedded` once the versions `seen` have been seen: the publishers
+/// list, then the registry index.
+fn acquired_with_both_floors(
+    embedded: &MetadataVersions,
+    seen: &MetadataVersions,
+    presented: &MetadataVersions,
+) -> Result<[Result<&'static str, TrustError>; 2], TrustError> {
+    let roles = RootRoles::seeded();
+    let root = roles.trusted_root()?;
+    let mut list = publishers_list_payload(&[ListedPublisher::acme()]);
+    list.insert("version".to_owned(), json!(presented.publishers_list));
+    let list = signed_by(&[&roles.publishers], PUBLISHERS_LIST_PAYLOAD_TYPE, list);
+    let mut index = registry_index_payload(PINNED_LIST_VERSION, PINNED_LIST_SHA256, &[]);
+    index.insert("version".to_owned(), json!(presented.registry_index));
+    let index = signed_by(&[&roles.registry], REGISTRY_INDEX_PAYLOAD_TYPE, index);
+    let list = verify_list(&list, &root)?;
+    let index = verify_index(&index, &root, &pinned_publishers_list(&roles, &root)?)?;
+    let seen_versions = InMemorySeenVersions::default();
+    for (kind, version) in [
+        (MetadataKind::PublishersList, seen.publishers_list),
+        (MetadataKind::RegistryIndex, seen.registry_index),
+    ] {
+        let root = root.id().clone();
+        seen_versions.record(
+            &VersionedItem::Metadata { root, kind },
+            Version::new(version),
+        )?;
+    }
+    let minimums = MinimumVersions::new(
+        Some(Version::new(embedded.publishers_list)),
+        Some(Version::new(embedded.registry_index)),
+    );
+    let clock = FakeClock::at(LIST_EXPIRES_AT - 1);
+    let context = AcquisitionContext::new(&clock, &seen_versions, minimums);
+    Ok([
+        list.acquire(&root, &context).map(|_| "acquired"),
+        index.acquire(&root, &context).map(|_| "acquired"),
+    ])
+}
+
+/// Whether `answers` refuse the publishers list and the registry index, each as a rollback.
+fn both_refused_as_rollback(answers: &[Result<&'static str, TrustError>; 2]) -> bool {
+    matches!(
+        answers,
+        [
+            Err(TrustError::Rollback(MetadataKind::PublishersList)),
+            Err(TrustError::Rollback(MetadataKind::RegistryIndex)),
+        ]
+    )
+}
 
 #[test]
 fn fresh_install_refuses_metadata_below_the_embedded_minimum() {
@@ -82,5 +142,53 @@ fn fresh_install_refuses_a_registry_index_below_the_embedded_minimum() {
             Err(TrustError::Rollback(MetadataKind::RegistryIndex))
         ),
         "expected Rollback(RegistryIndex), got {result:?}"
+    );
+}
+
+#[test]
+fn metadata_between_the_embedded_minimum_and_a_higher_version_seen_is_refused() {
+    let embedded = MetadataVersions {
+        publishers_list: 5,
+        registry_index: 10,
+    };
+    let seen = MetadataVersions {
+        publishers_list: 7,
+        registry_index: 12,
+    };
+    let presented = MetadataVersions {
+        publishers_list: 6,
+        registry_index: 11,
+    };
+
+    let answers = acquired_with_both_floors(&embedded, &seen, &presented)
+        .expect("the signed metadata is verified and the versions seen are recorded");
+
+    assert!(
+        both_refused_as_rollback(&answers),
+        "expected Rollback(PublishersList) and Rollback(RegistryIndex), got {answers:?}"
+    );
+}
+
+#[test]
+fn metadata_between_the_version_seen_and_a_higher_embedded_minimum_is_refused() {
+    let embedded = MetadataVersions {
+        publishers_list: 7,
+        registry_index: 12,
+    };
+    let seen = MetadataVersions {
+        publishers_list: 5,
+        registry_index: 10,
+    };
+    let presented = MetadataVersions {
+        publishers_list: 6,
+        registry_index: 11,
+    };
+
+    let answers = acquired_with_both_floors(&embedded, &seen, &presented)
+        .expect("the signed metadata is verified and the versions seen are recorded");
+
+    assert!(
+        both_refused_as_rollback(&answers),
+        "expected Rollback(PublishersList) and Rollback(RegistryIndex), got {answers:?}"
     );
 }

@@ -1,0 +1,6 @@
+# cargo-deny reads this file next to fuzz/Cargo.toml, on top of the root deny.toml.
+# Human decision, 2026-12-21: libfuzzer-sys is (MIT OR Apache-2.0) AND NCSA. NCSA is accepted for this
+# crate alone, which only this unpublished fuzz workspace builds.
+[[exceptions]]
+crate = "libfuzzer-sys"
+allow = ["NCSA"]

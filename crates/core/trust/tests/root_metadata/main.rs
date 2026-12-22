@@ -5,14 +5,14 @@
 //! Root metadata scenarios, verified through `verify_root` with fake signature algorithms, seeded
 //! fake keys declaring key ids computed with the real `AwsLcSha256`, and rotated through
 //! `VerifiedRoot::rotate`. Covered: root metadata lists roles (trusted root, the timestamp role
-//! read, a role with fewer keys than its threshold, another payload type), unknown members and
-//! non-object forms refused in root metadata, root rotation N to N+1 (signed by both key sets, only
-//! by the old root, only by the new root, skipping a version), declared key ids match their keys
-//! (another key id declared), trust root id (one key, several keys in either order), and the list
-//! of trust roots: verification given only the Nolishido root refusing a pack of another
-//! root, a primary root missing a role or the timestamp role, and a build without the third-party
-//! root switch; release and licence envelopes carry their payload type: accepted with it,
-//! refused with another (the timestamp role too); third-party registry over HTTPS only:
+//! read, a role with fewer keys than its threshold, another payload type), unknown members,
+//! non-object forms and `null` members refused in root metadata, root rotation N to N+1 (signed by
+//! both key sets, only by the old root, only by the new root, skipping a version), declared key ids
+//! match their keys (another key id declared), trust root id (one key, several keys in either
+//! order), and the list of trust roots: verification given only the Nolishido root refusing a pack
+//! of another root, a primary root missing a role or the timestamp role, and a build without the
+//! third-party root switch; release and licence envelopes carry their payload type: accepted with
+//! it, refused with another (the timestamp role too); third-party registry over HTTPS only:
 //! `http://`, no scheme, no host and user information refused, an upper-case scheme accepted, and a
 //! primary root with a registry location refused; with the third-party root switch:
 //! root import with an out-of-band fingerprint (mismatch refused, match added, the key id of one of

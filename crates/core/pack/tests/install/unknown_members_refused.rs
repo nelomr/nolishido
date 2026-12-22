@@ -4,12 +4,13 @@
 
 //! Requirement "Unknown members refused": members the frozen format does not define and JSON
 //! values that are not objects, each pack signed by the sample publisher and listed in the valid
-//! chain.
+//! chain; and requirement "Null never stands for an absent section".
 
 use nolishido_pack::PackError;
 use nolishido_trust::MalformedReason;
 use serde_json::{Value, json};
 
+use crate::edited_sample_pack::signed_sample_pack_with;
 use crate::sample_pack::{SAMPLE_API_HOST, sample_manifest, signed_pack};
 use crate::valid_chain::ValidChain;
 
@@ -76,5 +77,38 @@ fn manifest_or_section_given_as_a_non_object_json_value_is_refused() {
             Err(PackError::Malformed(MalformedReason::Shape))
         ),
         "expected Malformed(Shape) for a catalog array, got {catalog_result:?}"
+    );
+}
+
+#[test]
+fn manifest_with_a_null_section_is_refused() {
+    let not_refused: Vec<(&str, Result<&str, PackError>)> = [
+        "identity",
+        "catalog",
+        "api",
+        "disclaimer",
+        "theme",
+        "companion",
+        "blocks",
+        "entity_kinds",
+        "onboarding",
+        "required_modules",
+        "assets",
+    ]
+    .into_iter()
+    .map(|member| {
+        let envelope = signed_sample_pack_with(|manifest| {
+            manifest.insert(member.to_owned(), Value::Null);
+        })
+        .expect("the sample manifest is a JSON object");
+        let chain = ValidChain::listing(&envelope).expect("the valid chain lists the pack");
+        (member, chain.install(&envelope).map(|_| "installed"))
+    })
+    .filter(|(_, result)| !matches!(result, Err(PackError::Malformed(MalformedReason::Shape))))
+    .collect();
+
+    assert!(
+        not_refused.is_empty(),
+        "expected Malformed(Shape) for every member, got {not_refused:?}"
     );
 }

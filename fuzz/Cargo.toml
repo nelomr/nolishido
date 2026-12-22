@@ -1,0 +1,95 @@
+[package]
+name = "nolishido-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+base64 = "0.23"
+# Exact: the root lock, copied before a run, has no entry for it, so a range would take a newer version.
+libfuzzer-sys = "=0.4.13"
+nolishido-pack = { path = "../crates/core/pack" }
+nolishido-trust = { path = "../crates/core/trust" }
+nolishido-updater = { path = "../crates/core/updater" }
+
+[[bin]]
+name = "envelope"
+path = "fuzz_targets/envelope.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "root_metadata"
+path = "fuzz_targets/root_metadata.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "publishers_list"
+path = "fuzz_targets/publishers_list.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "registry_index"
+path = "fuzz_targets/registry_index.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "release_manifest"
+path = "fuzz_targets/release_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "timestamp"
+path = "fuzz_targets/timestamp.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "pack_manifest"
+path = "fuzz_targets/pack_manifest.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "root_chain_file"
+path = "fuzz_targets/root_chain_file.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
+
+[lints.rust]
+unsafe_code = "forbid"
+# Declares the cfgs that only the dispatched os-keychain and updater end-to-end workflows set
+# (rustc check-cfg).
+unexpected_cfgs = { level = "warn", check-cfg = [
+  'cfg(nolishido_os_keychain_tests)',
+  'cfg(nolishido_updater_e2e)',
+] }
+
+[lints.clippy]
+pedantic = { level = "deny", priority = -1 }
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+cognitive_complexity = "deny"

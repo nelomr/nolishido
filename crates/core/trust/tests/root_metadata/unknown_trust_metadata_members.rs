@@ -2,7 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Unknown members refused in trust metadata", its root metadata scenarios.
+//! Requirements "Unknown members refused in trust metadata" (its root metadata scenarios) and
+//! "Null never stands for an absent member of root metadata".
 
 use nolishido_trust::{MalformedReason, TrustError};
 use serde_json::{Map, Value, json};
@@ -123,5 +124,28 @@ fn root_metadata_given_as_a_non_object_json_value_is_refused() {
     assert!(
         not_refused.is_empty(),
         "expected Malformed(Shape) at every level, got {not_refused:?}"
+    );
+}
+
+#[test]
+fn root_metadata_with_a_null_member_is_refused() {
+    let roles = PrimaryRoles::primary();
+    let payload = roles.payload();
+    let mut registry_url = payload.clone();
+    registry_url.insert("registry_url".to_owned(), Value::Null);
+    let mut cases = vec![("registry_url", Value::Object(registry_url).to_string())];
+    cases.extend(
+        ["publishers", "registry", "release", "licence", "timestamp"].map(|role| {
+            let mut with_null = payload.clone();
+            with_null["roles"][role] = Value::Null;
+            (role, Value::Object(with_null).to_string())
+        }),
+    );
+
+    let not_refused = not_refused_as_shape(&roles, cases);
+
+    assert!(
+        not_refused.is_empty(),
+        "expected Malformed(Shape) for every case, got {not_refused:?}"
     );
 }

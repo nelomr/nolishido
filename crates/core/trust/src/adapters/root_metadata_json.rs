@@ -7,7 +7,7 @@
 use std::collections::HashMap;
 use std::num::NonZeroU32;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use super::envelope_json::decode_base64;
 use super::json_object::JsonObject;
@@ -21,6 +21,7 @@ use crate::ports::Digest;
 struct RootMetadataDto {
     version: u64,
     expires_at: u64,
+    #[serde(default, deserialize_with = "present")]
     registry_url: Option<String>,
     roles: JsonObject<RolesDto>,
 }
@@ -30,10 +31,15 @@ struct RootMetadataDto {
 #[serde(deny_unknown_fields)]
 struct RolesDto {
     root: JsonObject<RoleDto>,
+    #[serde(default, deserialize_with = "present")]
     publishers: Option<JsonObject<RoleDto>>,
+    #[serde(default, deserialize_with = "present")]
     registry: Option<JsonObject<RoleDto>>,
+    #[serde(default, deserialize_with = "present")]
     release: Option<JsonObject<RoleDto>>,
+    #[serde(default, deserialize_with = "present")]
     licence: Option<JsonObject<RoleDto>>,
+    #[serde(default, deserialize_with = "present")]
     timestamp: Option<JsonObject<RoleDto>>,
 }
 
@@ -127,4 +133,12 @@ fn role_key(JsonObject(dto): JsonObject<KeyDto>) -> Result<RoleKey, TrustError> 
         decode_base64(&dto.ed25519)?,
         decode_base64(&dto.ml_dsa_65)?,
     ))
+}
+
+/// The value of an optional member that is there: `null` is refused as any other value of another
+/// type, where `Option` alone reads it as a member left out.
+fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<T>, D::Error> {
+    T::deserialize(deserializer).map(Some)
 }

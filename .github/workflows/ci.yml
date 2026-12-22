@@ -63,7 +63,7 @@ jobs:
             else
               web=false
             fi
-            if printf '%s\n' "$files" | grep -E '\.rs$|^packages/core/pack-sdk/|^third_party/|(^|/)Cargo\.toml$|^Cargo\.lock$|^rust-toolchain\.toml$|^clippy\.toml$|^rustfmt\.toml$|^deny\.toml$|^\.cargo/|^crates/|^apps/[^/]+/desktop/src-tauri/|^scripts/rs-[^/]*\.ts$|^\.github/workflows/ci\.yml$' >/dev/null; then
+            if printf '%s\n' "$files" | grep -E '\.rs$|^packages/core/pack-sdk/|^third_party/|(^|/)Cargo\.toml$|^Cargo\.lock$|^rust-toolchain\.toml$|^clippy\.toml$|^rustfmt\.toml$|^deny\.toml$|^\.cargo/|^crates/|^apps/[^/]+/desktop/src-tauri/|^scripts/rs-[^/]*\.ts$|^\.github/workflows/ci\.yml$|^fuzz/' >/dev/null; then
               rust=true
             else
               rust=false
@@ -211,6 +211,12 @@ jobs:
       - run: node scripts/build-pack-verifier-wasm.ts
       - run: pnpm exec vp test packages/core/pack-sdk
       - run: cargo deny check
+      # fuzz/ is its own workspace: these steps keep the harness compiling when a crate's API changes; no fuzz
+      # target runs here. They run from the root on stable, so fuzz/rust-toolchain.toml is not read. Without
+      # --locked: a version bump changes our crates' versions and fuzz/Cargo.lock is not a release file.
+      - run: cargo fmt --check --manifest-path fuzz/Cargo.toml
+      - run: cargo clippy --manifest-path fuzz/Cargo.toml --target-dir target --all-targets -- -D warnings
+      - run: cargo deny --manifest-path fuzz/Cargo.toml check
       # The crates must stay packageable; already-published versions only warn on a dry run.
       - run: cargo publish --dry-run -p nolishido-shell -p nolishido-trust -p nolishido-updater
       - run: node scripts/rs-file-lines.ts

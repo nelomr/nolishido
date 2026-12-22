@@ -68,16 +68,16 @@ The trust model is TUF's. These rules come from the TUF specification and keep t
 
 Compared with the TUF specification 1.0 (1.0.37 at the time of writing) and DSSE v1:
 
-| Topic               | TUF 1.0 / DSSE v1                                         | Here                                                                                          |
-| ------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| What is signed      | TUF: the canonical JSON form of the `signed` object       | The DSSE v1 pre-authentication encoding of the payload type and the exact payload bytes       |
-| Key id              | TUF: SHA-256 of the canonical JSON form of the key object | SHA-256 of a label and both raw public keys, each prefixed with its length                    |
-| Public key encoding | TUF ML-DSA (TAP 21): PEM of DER `SubjectPublicKeyInfo`    | Raw bytes: Ed25519 32 bytes, ML-DSA-65 1952 bytes                                             |
-| Base64              | DSSE: verifiers must accept standard and URL-safe         | Standard alphabet with padding only, decoded strictly                                         |
-| Unknown members     | DSSE: ignored; TUF: preserved and included when hashing   | Refused, at every level, as are non-object values and duplicate members                       |
-| Algorithm per entry | DSSE: no `alg` member                                     | `alg` on every `signatures` entry; an entry with an unknown `alg` is ignored and never counts |
-| Expiry              | TUF: ISO 8601 string, `YYYY-MM-DDTHH:MM:SSZ`              | `expires_at`: Unix seconds, UTC, as a JSON integer                                            |
-| Hybrid signatures   | No way to require two algorithms per key                  | A key counts only when its Ed25519 and its ML-DSA-65 signatures both verify                   |
+| Topic               | TUF 1.0 / DSSE v1                                         | Here                                                                                                                                                                                                                     |
+| ------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What is signed      | TUF: the canonical JSON form of the `signed` object       | The DSSE v1 pre-authentication encoding of the payload type and the exact payload bytes                                                                                                                                  |
+| Key id              | TUF: SHA-256 of the canonical JSON form of the key object | SHA-256 of a label and both raw public keys, each prefixed with its length                                                                                                                                               |
+| Public key encoding | TUF ML-DSA (TAP 21): PEM of DER `SubjectPublicKeyInfo`    | Raw bytes: Ed25519 32 bytes, ML-DSA-65 1952 bytes                                                                                                                                                                        |
+| Base64              | DSSE: verifiers must accept standard and URL-safe         | Standard alphabet with padding only, decoded strictly                                                                                                                                                                    |
+| Unknown members     | DSSE: ignored; TUF: preserved and included when hashing   | Refused, at every level, as are non-object values, duplicate members and `null` in place of an optional member; the contents of pack sections with no schema yet are not checked for `null`, repeated or unknown members |
+| Algorithm per entry | DSSE: no `alg` member                                     | `alg` on every `signatures` entry; an entry with an unknown `alg` is ignored and never counts                                                                                                                            |
+| Expiry              | TUF: ISO 8601 string, `YYYY-MM-DDTHH:MM:SSZ`              | `expires_at`: Unix seconds, UTC, as a JSON integer                                                                                                                                                                       |
+| Hybrid signatures   | No way to require two algorithms per key                  | A key counts only when its Ed25519 and its ML-DSA-65 signatures both verify                                                                                                                                              |
 
 Why each difference, and what it costs:
 
@@ -93,7 +93,10 @@ Why each difference, and what it costs:
 - **Strict base64 and refused unknown members.** Each value has one accepted encoding, and a document
   means exactly what this build understands. This is stricter than DSSE and TUF; the signer of this
   project, `@nolishido/pack-sdk`, emits only the accepted form. The cost: a new member needs a client
-  release that knows it before any document may carry it.
+  release that knows it before any document may carry it. An optional member is left out, never
+  given as `null`. One exception to the duplicate rule: of a name repeated in the update endpoint's
+  response only the last value is read, since the updater plugin hands that response over parsed; that
+  value is the one verified.
 - **`alg` per entry.** It lets one envelope carry signatures of several algorithms for one key, and
   lets a client skip an algorithm it does not know (see "Crypto agility").
 - **Unix seconds.** Expiry is an integer comparison with no date parsing. The cost: it is less

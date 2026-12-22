@@ -12,7 +12,7 @@
 //! - frozen pack manifest: an unknown format version, another payload type, asset data that is
 //!   not strict base64;
 //! - unknown members refused: a member at the top level and inside `api`, a manifest and a
-//!   `catalog` section given as JSON arrays;
+//!   `catalog` section given as JSON arrays, a section given as `null`;
 //! - names unique in the manifest: a repeated asset name and a repeated language key;
 //! - required sections: a pack without a disclaimer, and one with only the required sections;
 //! - size limits: an envelope and an asset each of exactly the limit and of the limit plus one byte,
@@ -33,6 +33,8 @@
 //!   a pack installed through an imported third-party root needs acceptance.
 //! - installed pack runs offline: a pack installed with current metadata loads after that metadata
 //!   has expired, when acquiring it again is refused;
+//! - refused documents (through rotation, acquisition and install): root rotations, publishers lists,
+//!   registry indexes and packs presented in every order;
 //! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
 //!   type, a manifest given as a JSON array, and an oversized envelope.
 
@@ -54,6 +56,7 @@ mod other_root;
 mod packs_of_a_third_party_root_are_not_reviewed_by_nolishido;
 mod publisher_signature_and_registry_countersignature;
 mod publishers_list_payload;
+mod refused_documents_leave_no_trace;
 mod registry_index_payload;
 mod required_modules_must_be_built_in;
 mod required_sections;

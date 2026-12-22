@@ -10,7 +10,8 @@ Read when: defining or changing the pack schema, adding a pack section, or rende
   is frozen with it.
 - The catalog and templates payload has its own `catalog_schema` version, closed later, after a
   spike over representative question types.
-- Unknown members are refused: optional means "may be absent", never "anything goes".
+- Unknown members are refused: optional means "may be absent", never "anything goes". Nor does `null`
+  mean absent: a section given as `null`, required or not, is refused as malformed.
 
 ## Sections
 

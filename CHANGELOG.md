@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.4.0 (2026-12-22)
+
+### Breaking Changes
+
+- validatePack refuses packs that it accepted before, such as one whose catalog is
+an empty object.
+
+#### Check the catalog of a pack
+
+`validatePack` of `@nolishido/pack-sdk` is stricter: it now checks the `catalog` of a pack manifest with the
+rules of `catalog_schema` 1, and refuses a pack whose catalog breaks one with a `Catalog.` code and the
+place of the fault (`at`). A pack with an empty catalog, accepted before, is refused. A few refusals for what a
+catalog holds (128 levels of nesting, a number such as `1e400`, a text that cannot be decoded) move from
+`Malformed.Shape` to a `Catalog.` code.
+
+### Features
+
+- parse and validate pack catalogs and build the verifier wasm for size
+- render answers from a response, with spending limits and the fields of a type
+- check the inputs of a question and build its one request
+- preview the answers and requests of a catalog in the pack SDK
+- limit the length of catalog paths and language tags
+- check the catalog of a pack when it is installed, loaded or validated
+
+#### Preview answers and requests in the pack SDK
+
+`@nolishido/pack-sdk` gains `previewAnswer` and `previewRequest`: from a catalog, inputs and a recorded
+response body, they give the answer and the request of a question type with the app's own Rust code
+compiled to wasm. A preview needs no network. A refusal is a `PreviewError` with a stable `code` and,
+when there is one, the place of the fault in the catalog (`at`) or the name of the input (`input`). The format of
+`catalog_schema` 1 does not change, and a new one gets a new number.
+
+### Fixes
+
+- refuse null in place of optional members
+
+#### Refuse null in place of an optional member
+
+An explicit `null` is now refused as malformed in place of an optional member of root metadata (`registry_url` and the roles
+`publishers`, `registry`, `release`, `licence` and `timestamp`) and of a pack manifest section (`identity`, `catalog`, `api`,
+`disclaimer`, `theme`, `companion`, `blocks`, `entity_kinds`, `onboarding`, `required_modules` and `assets`). This affects
+`nolishido-trust` and the verifier of `@nolishido/pack-sdk`, where a required section given as `null` is now `Malformed.Shape`
+instead of `MissingSection`.
+
 ## 0.3.1 (2026-12-21)
 
 ### Features

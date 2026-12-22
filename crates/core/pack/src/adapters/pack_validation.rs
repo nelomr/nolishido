@@ -24,14 +24,14 @@ pub struct PublisherKeyPair<'a> {
 /// Validates a pack envelope against the publisher's raw public keys, with no registry or
 /// publishers metadata: each key id is computed through the `Digest` port, then the keys and the
 /// threshold become the publisher's `RoleKeys` and the envelope is verified against them, with no
-/// record to compare. The wasm export and the native golden refusal runner call this one function, so
-/// both sides run the same checks.
+/// record to compare, and it does not judge the modules the pack requires. The wasm export and the native
+/// golden refusal runner call this one function, so both sides run the same checks.
 ///
 /// # Errors
 ///
 /// [`PackError::Trust`] with [`TrustError::Malformed`] (`Shape`) when `threshold` is 0, with
 /// [`TrustError::DigestUnavailable`] when a key id cannot be computed; otherwise the errors of
-/// [`verify_pack`](super::verify_pack) that need no record.
+/// [`verify_pack`](super::verify_pack) that need neither a record nor the modules of a build.
 pub fn validate_pack(
     envelope: &[u8],
     publisher_keys: &[PublisherKeyPair<'_>],

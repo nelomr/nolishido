@@ -4,18 +4,19 @@
 
 use nolishido_trust::{PackId, PublisherId, Version};
 
-use super::Manifest;
+use super::{Catalog, Manifest};
 
 /// A pack whose signature, payload type and manifest were verified; built only by
 /// verifying its envelope.
 #[derive(Debug)]
 pub struct VerifiedPack {
     manifest: Manifest,
+    catalog: Catalog,
 }
 
 impl VerifiedPack {
-    pub(crate) fn new(manifest: Manifest) -> Self {
-        Self { manifest }
+    pub(crate) fn new(manifest: Manifest, catalog: Catalog) -> Self {
+        Self { manifest, catalog }
     }
 
     /// The manifest's bare pack id.
@@ -34,6 +35,12 @@ impl VerifiedPack {
     #[must_use]
     pub fn version(&self) -> Version {
         self.manifest.version()
+    }
+
+    /// The catalog of the pack, as it was checked with the pack.
+    #[must_use]
+    pub fn catalog(&self) -> &Catalog {
+        &self.catalog
     }
 
     /// The verified manifest.

@@ -87,7 +87,7 @@ fn require_bounded_parts(catalog: &CatalogParts) -> Result<(), CatalogError> {
 
 fn require_bounded_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
     if let KindForm::Choice(values) = &kind.form {
-        require_at_most(MOST_ENTRIES, values.len(), &at.member("values"))?;
+        require_at_most(MOST_ENTRIES, values.listed().len(), &at.member("values"))?;
     }
     require_at_most(MOST_ENTRIES, kind.aliases.len(), &at.member("aliases"))
 }

@@ -75,7 +75,7 @@ fn require_safe_languages(
 /// The choices, the example and the aliases of a kind.
 fn require_safe_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
     if let KindForm::Choice(values) = &kind.form {
-        require_safe_list(&at.member("values"), values, |value| {
+        require_safe_list(&at.member("values"), values.listed(), |value| {
             is_safe_text(value, Joiners::Refused)
         })?;
     }
@@ -143,13 +143,14 @@ fn is_safe_template(text: &str) -> bool {
 
 fn is_showable(text: &str, joiners: Joiners) -> bool {
     (1..=LONGEST_TEXT).contains(&text.chars().count())
-        && text
-            .chars()
-            .all(|character| !is_hidden(character) || is_allowed_joiner(character, joiners))
+        && text.chars().all(|character| {
+            !is_hidden_character(character) || is_allowed_joiner(character, joiners)
+        })
 }
 
-/// Whether `character` is a control, format, line-separator or paragraph-separator character.
-pub(crate) fn is_hidden(character: char) -> bool {
+/// Whether `character` is a control, format, line-separator or paragraph-separator character of Unicode.
+#[must_use]
+pub fn is_hidden_character(character: char) -> bool {
     character.is_control()
         || HIDDEN_CHARACTER_RANGES
             .iter()

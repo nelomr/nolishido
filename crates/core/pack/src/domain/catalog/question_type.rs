@@ -2,11 +2,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use super::language_check::texts_by_language;
 use super::{AnswerBlock, LanguageText, LanguageTexts, RefusalRule};
 
 /// A question type: what a question gives, the routes that answer it and the template of its answer.
 #[derive(Debug)]
-pub(crate) struct QuestionType {
+pub struct QuestionType {
     pub(crate) id: String,
     pub(crate) topic: String,
     pub(crate) scope: Option<String>,
@@ -23,9 +24,39 @@ pub(crate) struct QuestionType {
     pub(crate) refusals: Vec<RefusalRule>,
 }
 
+impl QuestionType {
+    /// The id of the type, unique among the types of its catalog.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The id of the scope of the type; nothing when the catalog gives it none.
+    #[must_use]
+    pub fn scope(&self) -> Option<&str> {
+        self.scope.as_deref()
+    }
+
+    /// The words that name the type in a question: each language, by its tag, with its words.
+    pub fn keywords(&self) -> impl Iterator<Item = (&str, &[String])> {
+        texts_by_language(&self.keywords)
+    }
+
+    /// The inputs of the type, in the order of the catalog.
+    pub fn inputs(&self) -> impl Iterator<Item = &TypeInput> {
+        self.inputs.iter()
+    }
+
+    /// Whether the type only shows its routes: it takes no input and has no request and no answer.
+    #[must_use]
+    pub fn is_listed_only(&self) -> bool {
+        self.listed_only
+    }
+}
+
 /// An input of a question type.
 #[derive(Debug)]
-pub(crate) struct TypeInput {
+pub struct TypeInput {
     pub(crate) name: String,
     pub(crate) kind: String,
     pub(crate) required: bool,
@@ -35,8 +66,54 @@ pub(crate) struct TypeInput {
     pub(crate) max_items: Option<u64>,
     /// The words that, right before a value of a question, point it at this input.
     pub(crate) marks: Option<LanguageTexts>,
+    /// Whether a question gives this input a value only right after one of its marks.
+    pub(crate) only_marked: bool,
     /// The words that, next to a number, say that it is no value of this input.
     pub(crate) not_beside: Option<LanguageTexts>,
+}
+
+impl TypeInput {
+    /// The name of the input, unique in its type.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    /// The id of the kind of its values.
+    #[must_use]
+    pub fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    /// The most items of the list the input takes; nothing when it takes one value and no list.
+    #[must_use]
+    pub fn max_items(&self) -> Option<u64> {
+        self.max_items
+    }
+
+    /// Whether a request needs a value for the input.
+    #[must_use]
+    pub fn is_required(&self) -> bool {
+        self.required
+    }
+
+    /// The words that, right before a value of a question, point it at this input: each language, by its
+    /// tag, with its words, which may be none. No language when the input has no such aid.
+    pub fn marks(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.marks.iter().flat_map(texts_by_language)
+    }
+
+    /// Whether a question gives this input a value only right after one of its marks.
+    #[must_use]
+    pub fn is_only_marked(&self) -> bool {
+        self.only_marked
+    }
+
+    /// The words that, next to a number, say that it is no value of this input: each language, by its tag,
+    /// with its words, which may be none. No language when the input has no such aid.
+    pub fn not_beside(&self) -> impl Iterator<Item = (&str, &[String])> {
+        self.not_beside.iter().flat_map(texts_by_language)
+    }
 }
 
 /// Where the value of an input goes in the request.

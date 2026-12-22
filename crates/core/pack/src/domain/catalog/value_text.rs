@@ -5,7 +5,7 @@
 use std::fmt::Write;
 use std::{iter, mem};
 
-use super::text_check::is_hidden;
+use super::text_check::is_hidden_character;
 use super::{
     CatalogParts, LanguageText, NameTable, PreviewError, ResponseNumber, ResponseValue, Template,
     TemplateValue, ValueFormat,
@@ -306,7 +306,7 @@ fn escaped(received: &str) -> String {
         match character {
             '\n' => text.push(' '),
             '\t' => text.push('\t'),
-            _ if is_hidden(character) => push_escapes(&mut text, character),
+            _ if is_hidden_character(character) => push_escapes(&mut text, character),
             _ => text.push(character),
         }
     }

@@ -95,3 +95,8 @@ publisher to install its next version. A pack that differs from its record is re
 another publisher (`PublisherChanged`): a new author uses a new id. A newer version of a pack seen before
 needs the recorded publisher (`PublisherNotRecorded`). An id is not a file name: name a stored pack by its
 hash.
+
+A load also takes the modules built into the app: a pack that requires a module that is not among them is
+refused (`ModuleNotBuiltIn`) after every other check, so an earlier fault keeps its code, and a load given no
+modules has none built in. Modules are judged at load too because one build may load what another
+installed. A loaded pack gives its checked catalog.

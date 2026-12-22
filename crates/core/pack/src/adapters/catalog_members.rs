@@ -17,10 +17,10 @@ use super::catalog_json::{
 };
 use super::unique_name_map::UniqueNameMap;
 use crate::domain::{
-    AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm,
-    LanguageText, LanguageTexts, MemberPointer, NameTable, Profile, QuestionType, RefusalRule,
-    RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput, ValueFormat,
-    ValuePattern, ValueSplit, WireParameter,
+    AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, ChoiceValues, InputKind,
+    KindForm, LanguageText, LanguageTexts, MemberPointer, NameTable, Profile, QuestionType,
+    RefusalRule, RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput,
+    ValueFormat, ValuePattern, ValueSplit, WireParameter,
 };
 
 /// The first `catalog_schema` whose inputs take reading aids.
@@ -119,7 +119,10 @@ fn kind(at: &MemberPointer<'_>, dto: KindDto) -> Checked<InputKind> {
         "choice" => {
             let values = given_member(at, "values", dto.values)?;
             require(!values.is_empty(), &at.member("values"))?;
-            (KindForm::Choice(values), &["values", "aliases"])
+            (
+                KindForm::Choice(ChoiceValues::new(values)),
+                &["values", "aliases"],
+            )
         }
         "integer" => {
             let min = given_bound(at, "min", dto.min)?;
@@ -137,6 +140,8 @@ fn kind(at: &MemberPointer<'_>, dto: KindDto) -> Checked<InputKind> {
         aliases: dto
             .aliases
             .map_or_else(BTreeMap::new, UniqueNameMap::into_map),
+        ready_aliases: BTreeMap::new(),
+        takes_numbers: false,
     })
 }
 
@@ -199,6 +204,7 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, reading_aids: &[&str]) -> C
             .transpose()?,
         max_items: dto.max_items,
         marks: aid_words(&at.member("marks"), dto.marks)?,
+        only_marked: dto.only_marked.unwrap_or_default(),
         not_beside: aid_words(&at.member("not_beside"), dto.not_beside)?,
     })
 }

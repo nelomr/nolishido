@@ -4,7 +4,7 @@
 
 //! The texts of a manifest that people read: the name of the pack and its legal text.
 
-use super::catalog::{Joiners, is_hidden, is_safe_text, shows_a_letter_or_digit};
+use super::catalog::{Joiners, is_hidden_character, is_safe_text, shows_a_letter_or_digit};
 
 /// The most characters of the name of a pack.
 const LONGEST_PACK_NAME: usize = 100;
@@ -33,6 +33,6 @@ fn is_legal_character(character: char) -> bool {
     match character {
         '\n' | '\u{200C}' | '\u{200D}' => true,
         '{' | '}' => false,
-        _ => !is_hidden(character),
+        _ => !is_hidden_character(character),
     }
 }

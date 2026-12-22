@@ -40,7 +40,8 @@
 //!   Nolishido root;
 //! - revocation by removal: a pack of a publisher the publishers list no longer holds;
 //! - API hosts within the publisher's allowed hosts: a host the publisher does not allow;
-//! - required modules must be built in: a module the build does not include;
+//! - required modules must be built in: a module the build does not include, at install and at load, a
+//!   load given no modules, a pack loaded with its module, and an earlier fault that keeps its code;
 //! - anti-rollback of packs: a rolled-back version, an equal version, an installed version raising
 //!   the floor, the version recorded only after every install check, and unavailable seen versions;
 //! - packs of a third-party root are not reviewed by Nolishido (with the third-party root switch):
@@ -51,6 +52,7 @@
 //!   registry indexes and packs presented in every order;
 //! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
 //!   type, a manifest given as a JSON array, and an oversized envelope;
+//! - catalog of a loaded pack: the sample pack, loaded with its record;
 //! - loaded pack is the one recorded: a record of another hash, of another id and of another version,
 //!   an envelope cut short, and a digest that cannot be computed;
 //! - install reports what to record: the publisher and the SHA-256 of the installed envelope;

@@ -13,5 +13,6 @@ pub use adapters::{
 pub use domain::{
     Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, EntryField, InstallMetadata,
     InstallPorts, InstallRequest, InstalledPack, LoadRequest, MemberFault, Oversize, PackError,
-    PreviewError, RowsFrom, Section, VerifiedPack, answer_fields, build_request,
+    PreviewError, QuestionType, RowsFrom, Scope, Section, TypeInput, VerifiedPack, answer_fields,
+    build_request, is_hidden_character,
 };

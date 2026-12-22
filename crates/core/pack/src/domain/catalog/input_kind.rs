@@ -3,9 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::ops::RangeInclusive;
+use std::mem;
 
-use super::name_check::names_in;
 use super::{LanguageText, ValuePattern};
 
 /// The most characters of a value.
@@ -19,6 +18,10 @@ pub(crate) struct InputKind {
     pub(crate) example: Option<String>,
     /// The value each alias name stands for.
     pub(crate) aliases: BTreeMap<String, String>,
+    /// As `aliases`, by the name in ASCII lower case. Empty until it is made ready.
+    pub(crate) ready_aliases: BTreeMap<String, String>,
+    /// Whether its values are numbers. False until the example is judged.
+    pub(crate) takes_numbers: bool,
 }
 
 /// The form of the values a kind accepts.
@@ -27,59 +30,109 @@ pub(crate) enum KindForm {
     /// A text the pattern matches whole.
     Pattern(ValuePattern),
     /// One of the listed values.
-    Choice(Vec<String>),
+    Choice(ChoiceValues),
     /// A whole number from `min` to `max`.
     Integer { min: u64, max: u64 },
     /// Digits, with a fraction or without.
     Decimal,
 }
 
+/// The values of a choice. It takes none until they are ready.
+#[derive(Debug)]
+pub(crate) struct ChoiceValues {
+    listed: Vec<String>,
+    ready: BTreeSet<String>,
+}
+
+impl ChoiceValues {
+    /// The values `listed`, not ready yet.
+    pub(crate) fn new(listed: Vec<String>) -> Self {
+        Self {
+            listed,
+            ready: BTreeSet::new(),
+        }
+    }
+
+    /// The values as listed; none once they are ready.
+    pub(crate) fn listed(&self) -> &[String] {
+        &self.listed
+    }
+
+    /// Moves the values to the set they are looked up in, up to the first one listed before, whose index
+    /// it gives.
+    pub(crate) fn make_ready(&mut self) -> Option<usize> {
+        mem::take(&mut self.listed)
+            .into_iter()
+            .position(|value| !self.ready.insert(value))
+    }
+}
+
 impl InputKind {
+    /// Readies the alias names to be looked up; says whether no two are the same ignoring ASCII case.
+    pub(crate) fn make_aliases_ready(&mut self) -> bool {
+        self.aliases.iter().all(|(name, target)| {
+            self.ready_aliases
+                .insert(name.to_ascii_lowercase(), target.clone())
+                .is_none()
+        })
+    }
+
     /// Whether `value`, as written, is a value of this kind. An alias name is one only when the form
     /// itself takes it.
     pub(crate) fn accepts(&self, value: &str) -> bool {
-        self.accepted_values().contains(value)
+        (1..=LONGEST_VALUE).contains(&value.chars().count()) && self.form.takes(value)
     }
 
-    /// The values of this kind, to look up many of them.
-    pub(crate) fn accepted_values(&self) -> AcceptedValues<'_> {
-        match &self.form {
-            KindForm::Pattern(pattern) => AcceptedValues::Pattern(pattern),
-            KindForm::Choice(values) => {
-                AcceptedValues::Choice(names_in(values.iter().map(String::as_str)))
-            }
-            KindForm::Integer { min, max } => AcceptedValues::Integer(*min..=*max),
-            KindForm::Decimal => AcceptedValues::Decimal,
+    /// The value of this kind that `text` stands for: itself when it is one, else the target of the alias
+    /// name it is, ignoring ASCII case.
+    pub(crate) fn value_of<'v>(&'v self, text: &'v str) -> Option<&'v str> {
+        if self.accepts(text) {
+            return Some(text);
         }
+        self.ready_aliases
+            .get(text.to_ascii_lowercase().as_str())
+            .map(String::as_str)
+    }
+
+    /// Whether the example, when there is one, is a value of this kind or one of its alias names. It leaves
+    /// `takes_numbers` worked out: a pattern is told by its example, or by the value that the example stands
+    /// for.
+    pub(crate) fn judge_example(&mut self) -> bool {
+        let example = self.example.as_deref();
+        let value = example.and_then(|example| self.value_of(example));
+        let takes_numbers = match self.form {
+            KindForm::Integer { .. } | KindForm::Decimal => true,
+            KindForm::Choice(_) => false,
+            KindForm::Pattern(_) => example.is_some_and(is_number) || value.is_some_and(is_number),
+        };
+        let fits = example.is_none() || value.is_some();
+        self.takes_numbers = takes_numbers;
+        fits
     }
 }
 
-/// The values a kind accepts, its choices in a set.
-pub(crate) enum AcceptedValues<'a> {
-    Pattern(&'a ValuePattern),
-    Choice(BTreeSet<&'a str>),
-    Integer(RangeInclusive<u64>),
-    Decimal,
-}
-
-impl AcceptedValues<'_> {
-    pub(crate) fn contains(&self, value: &str) -> bool {
-        (1..=LONGEST_VALUE).contains(&value.chars().count()) && self.fits_form(value)
-    }
-
-    fn fits_form(&self, value: &str) -> bool {
+impl KindForm {
+    fn takes(&self, value: &str) -> bool {
         match self {
             Self::Pattern(pattern) => pattern.matches(value),
-            Self::Choice(values) => values.contains(value),
-            Self::Integer(range) => {
-                is_digits(value) && value.parse().is_ok_and(|number| range.contains(&number))
+            Self::Choice(values) => values.ready.contains(value),
+            Self::Integer { min, max } => {
+                is_digits(value)
+                    && value
+                        .parse()
+                        .is_ok_and(|number| (*min..=*max).contains(&number))
             }
-            Self::Decimal => value.split_once('.').map_or_else(
-                || is_digits(value),
-                |(whole, fraction)| is_digits(whole) && is_digits(fraction),
-            ),
+            Self::Decimal => is_number(value),
         }
     }
+}
+
+/// Whether `text` is ASCII digits, with a fraction or without.
+fn is_number(text: &str) -> bool {
+    text.split_once('.').map_or_else(
+        || is_digits(text),
+        |(whole, fraction)| is_digits(whole) && is_digits(fraction),
+    )
 }
 
 /// Whether `text` is one or more ASCII digits.

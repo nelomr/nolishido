@@ -59,7 +59,7 @@ fn take_card_and_fine(catalog: &mut Value) {
 }
 
 /// As `take_card_and_fine`, with the three aids in those two inputs.
-fn take_card_and_fine_with_aids(catalog: &mut Value) {
+pub fn take_card_and_fine_with_aids(catalog: &mut Value) {
     take_card_and_fine(catalog);
     let inputs = &mut catalog["types"][0]["inputs"];
     inputs[2]["marks"] = json!({ "en": ["card"] });

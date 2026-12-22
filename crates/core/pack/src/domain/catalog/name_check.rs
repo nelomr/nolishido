@@ -12,18 +12,19 @@ use super::{
 /// The most characters of an id or a name.
 const LONGEST_NAME: usize = 64;
 
-/// Accepts a catalog whose ids and names are well formed and unique where they are declared.
+/// Accepts a catalog whose ids and names are well formed and unique where they are declared. It leaves the
+/// alias names ready to be looked up.
 ///
 /// # Errors
 ///
 /// [`CatalogFault::Id`] at the malformed or later member, or at the map that holds it when it is a key.
-pub(crate) fn require_names(catalog: &CatalogParts) -> Result<(), CatalogError> {
+pub(crate) fn require_names(catalog: &mut CatalogParts) -> Result<(), CatalogError> {
     let root = MemberPointer::Catalog;
     require_ids(catalog.words.keys(), &root.member("words"))?;
     require_ids(catalog.tables.keys(), &root.member("tables"))?;
     require_ids(catalog.kinds.keys(), &root.member("kinds"))?;
     let kinds = root.member("kinds");
-    for (id, kind) in &catalog.kinds {
+    for (id, kind) in &mut catalog.kinds {
         require_distinct_aliases(&kinds.member(id), kind)?;
     }
     require_listed_ids(catalog.scopes.iter().map(|scope| &scope.id), "scopes")?;
@@ -70,14 +71,11 @@ fn require_listed_ids<'a>(
 }
 
 /// The alias names of a kind, compared ignoring ASCII case.
-fn require_distinct_aliases(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
-    let mut seen = BTreeSet::new();
-    require_id(
-        kind.aliases
-            .keys()
-            .all(|name| seen.insert(name.to_ascii_lowercase())),
-        &at.member("aliases"),
-    )
+fn require_distinct_aliases(
+    at: &MemberPointer<'_>,
+    kind: &mut InputKind,
+) -> Result<(), CatalogError> {
+    require_id(kind.make_aliases_ready(), &at.member("aliases"))
 }
 
 /// The profiles, the input names and the wire names of a question type.

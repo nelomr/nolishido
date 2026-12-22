@@ -6,15 +6,15 @@ use nolishido_trust::{Digest, RoleKeys, SignatureAlgorithm, TrustError, verify_e
 
 use super::manifest_json::parse_manifest;
 use crate::domain::{
-    LoadRequest, PackError, VerifiedPack, pack_payload, require_manifest_matches,
-    require_pack_size, require_sha256,
+    LoadRequest, PackError, VerifiedPack, pack_payload, require_built_in_modules,
+    require_manifest_matches, require_pack_size, require_sha256,
 };
 
 /// Loads an installed pack: verifies the envelope of `request` against what was recorded at install
 /// and the publisher's keys, with no registry or publishers metadata, no clock and no network. The
 /// total size is checked first, then the SHA-256 against the record, then the envelope and its
-/// manifest, its catalog and after it the rules of its members, and last the id and the version against
-/// the record.
+/// manifest, its catalog and after it the rules of its members, then the id and the version against the
+/// record, and last the modules it requires against those of the request.
 ///
 /// # Errors
 ///
@@ -25,7 +25,8 @@ use crate::domain::{
 /// signature threshold is not met or the payload type is not the pack payload type;
 /// [`PackError::Malformed`], [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`]
 /// when the manifest breaks the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks
-/// the catalog format; [`PackError::Member`] when one of its members breaks its rule.
+/// the catalog format; [`PackError::Member`] when one of its members breaks its rule;
+/// [`PackError::ModuleNotBuiltIn`] when it requires a module that the request does not give as built in.
 pub fn verify_pack(
     request: &LoadRequest<'_>,
     digest: &dyn Digest,
@@ -35,6 +36,7 @@ pub fn verify_pack(
     require_sha256(request.sha256(), sha256_of(request.envelope(), digest)?)?;
     let verified = verified_pack(request.envelope(), request.publisher_keys(), algorithms)?;
     require_manifest_matches(request.pack(), request.version(), &verified)?;
+    require_built_in_modules(verified.manifest().modules(), request.built_in_modules())?;
     Ok(verified)
 }
 
@@ -44,7 +46,7 @@ pub fn verify_pack(
 ///
 /// # Errors
 ///
-/// Those of [`verify_pack`] that need no record.
+/// Those of [`verify_pack`] that need neither a record nor the modules of a build.
 pub(super) fn verified_pack(
     envelope: &[u8],
     publisher: &RoleKeys,
@@ -52,8 +54,8 @@ pub(super) fn verified_pack(
 ) -> Result<VerifiedPack, PackError> {
     require_pack_size(envelope.len())?;
     let verified = verify_envelope(envelope, publisher, algorithms)?;
-    let manifest = parse_manifest(pack_payload(&verified)?)?;
-    Ok(VerifiedPack::new(manifest))
+    let (manifest, catalog) = parse_manifest(pack_payload(&verified)?)?;
+    Ok(VerifiedPack::new(manifest, catalog))
 }
 
 /// The SHA-256 of `envelope`, computed through the `digest` port.

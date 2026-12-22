@@ -27,6 +27,14 @@ fn with_flag_value_member(member: &str) -> String {
     MINIMAL_CATALOG.replace(r#""as": "flag""#, &format!("\"as\": \"flag\",\n{member}"))
 }
 
+/// The minimal catalog whose `flag` value has a path of `length` characters: names of one letter, the last
+/// one of two when `length` is even.
+fn with_flag_value_path_of(length: usize) -> String {
+    let last_name = if length.is_multiple_of(2) { "ab" } else { "a" };
+    let path = "a.".repeat((length - 1) / 2) + last_name;
+    MINIMAL_CATALOG.replace(r#""path": "open""#, &format!(r#""path": "{path}""#))
+}
+
 #[test]
 fn unknown_member_is_refused() {
     let texts = [
@@ -220,6 +228,11 @@ fn value_out_of_its_range_is_refused() {
             Some(refused("Catalog.Shape", place)),
             "{case}"
         );
+    }
+    let too_long = refused("Catalog.Shape", "/types/0/answer/0/values/open/path");
+    for (length, expected) in [(512, None), (513, Some(too_long))] {
+        let catalog = with_flag_value_path_of(length);
+        assert_eq!(refusal(&catalog), expected, "path of {length} characters");
     }
 }
 

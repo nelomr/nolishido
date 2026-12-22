@@ -30,6 +30,23 @@ fn repeated_or_malformed_tag_is_refused() {
             "languages {languages:?}"
         );
     }
+    for (tag, expected) in [
+        ("en-abcdefgh-abcdefgh-abcdefgh-abcde", None),
+        (
+            "en-abcdefgh-abcdefgh-abcdefgh-abcdef",
+            Some(refused("Catalog.Language", "/languages/0")),
+        ),
+    ] {
+        let catalog = minimal_catalog_with(|catalog| declare_languages(catalog, &[tag]))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(
+            refusal(&catalog),
+            expected,
+            "tag of {} characters",
+            tag.len()
+        );
+    }
 }
 
 #[test]

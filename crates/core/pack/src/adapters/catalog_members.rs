@@ -29,6 +29,9 @@ const HIGHEST_INTEGER: u64 = 9_007_199_254_740_991;
 /// The most values an input can take.
 const MOST_ITEMS: u64 = 1_000;
 
+/// The most characters of a path.
+const LONGEST_PATH: usize = 512;
+
 /// The most characters of a member name in a path.
 const LONGEST_PATH_NAME: usize = 64;
 
@@ -417,10 +420,13 @@ fn language_texts(at: &MemberPointer<'_>, dto: LanguageTextsDto) -> Checked<Lang
     Ok(texts)
 }
 
-/// Accepts a path that is left out, is `.` or is member names joined by `.`.
+/// Accepts a path that is left out, is `.` or is member names joined by `.`, of [`LONGEST_PATH`]
+/// characters at most.
 fn require_path(path: Option<&String>, at: &MemberPointer<'_>) -> Checked<()> {
     require(
-        path.is_none_or(|path| path == "." || path.split('.').all(is_path_name)),
+        path.is_none_or(|path| {
+            path == "." || path.len() <= LONGEST_PATH && path.split('.').all(is_path_name)
+        }),
         at,
     )
 }

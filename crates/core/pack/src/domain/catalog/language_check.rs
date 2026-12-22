@@ -7,6 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::checked_catalog::ReadableText;
 use super::{CatalogError, CatalogFault, CatalogParts, MemberPointer};
 
+/// The most characters of a language tag.
+const LONGEST_TAG: usize = 35;
+
 /// One text in each language, by language tag.
 pub(crate) type LanguageText = BTreeMap<String, String>;
 
@@ -53,13 +56,15 @@ fn require_distinct_tags(languages: &[String]) -> Result<(), CatalogError> {
     Ok(())
 }
 
-/// Whether `tag` is a subtag of 2 or 3 letters, then any of 2 to 8 letters or digits, each after `-`.
+/// Whether `tag` is a subtag of 2 or 3 letters, then any of 2 to 8 letters or digits, each after `-`,
+/// of [`LONGEST_TAG`] characters at most.
 fn is_language_tag(tag: &str) -> bool {
     let mut subtags = tag.split('-');
     let starts_with_language = subtags.next().is_some_and(|subtag| {
         (2..=3).contains(&subtag.len()) && subtag.bytes().all(|byte| byte.is_ascii_alphabetic())
     });
-    starts_with_language
+    tag.len() <= LONGEST_TAG
+        && starts_with_language
         && subtags.all(|subtag| {
             (2..=8).contains(&subtag.len())
                 && subtag.bytes().all(|byte| byte.is_ascii_alphanumeric())

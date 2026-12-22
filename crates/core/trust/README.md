@@ -27,9 +27,10 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-trust).
 - **Signed envelopes.** `verify_envelope` accepts an envelope when the threshold of distinct keys of a
   role each carry a valid Ed25519 and a valid ML-DSA-65 signature; both are required.
 - **Publishers list and registry index.** `verify_publishers_list` and `verify_registry_index` verify
-  the signed list of publishers and the signed index of packs against the roles of a trusted root.
-- **Anti-rollback.** A version below the highest one recorded through `SeenVersions`, per trust root,
-  metadata kind and pack, is refused.
+  the signed list of publishers and the signed index of packs against the roles of a trusted root. Each
+  has up to 8 MiB (`MetadataKind::byte_limit`), and its signatures are checked before its content.
+- **Anti-rollback.** The version of an accepted document is recorded through `SeenVersions` for each key
+  that signed it. One below the highest that a threshold of the current keys has reached is refused.
 - **Ports.** `Clock`, `Digest`, `SeenVersions` and `SignatureAlgorithm`. Native builds ship the
   aws-lc-rs adapters (`AwsLcEd25519`, `AwsLcMlDsa65`, `AwsLcSha256`); `InMemorySeenVersions` is an
   in-memory record.

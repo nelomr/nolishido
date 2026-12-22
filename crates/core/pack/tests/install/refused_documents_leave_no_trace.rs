@@ -14,7 +14,7 @@
 //! recorded under any key.
 //!
 //! A document signed by the keys that a rotation puts in place must also be accepted in some order that
-//! comes after a higher version signed by the replaced ones, so those hold nothing back.
+//! comes after a higher version signed by the replaced ones.
 
 use std::collections::{HashSet, VecDeque};
 
@@ -504,6 +504,6 @@ fn refused_document_leaves_no_trace_in_any_order() {
     );
     assert!(
         held_back.is_empty(),
-        "documents of the new keys held back by a version of a replaced key: {held_back:?}"
+        "documents of the new keys must be accepted after a higher version of a replaced key: {held_back:?}"
     );
 }

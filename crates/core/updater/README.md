@@ -22,14 +22,23 @@ tauri = "2.13"
 
 The full reference is on [docs.rs](https://docs.rs/nolishido-updater).
 
-- **Release manifest and timestamp.** `verify_release` verifies both against the trusted primary root
-  and matches them with the running platform and version.
+- **Release manifest and timestamp.** `verify_release` verifies the current release and gives the update
+  when it is newer and has a target for the platform.
 - **Root chain.** `walk_root_chain` fetches and verifies each next root in turn; the accepted rotations
   are kept in a chain file on top of the embedded root, which `load_trust_roots` reads back at start.
 - **Artifact check.** `check_artifact` checks the downloaded artifact's size, then its SHA-256, against
   the verified manifest.
 - **Tauri glue.** `init(UpdaterConfig)` returns the plugin, registered after the updater and dialog
-  plugins; it checks at start and then every 24 hours and exposes no command.
+  plugins; it checks at start, 24 hours after a confirmed check and one hour after a failed one, and
+  tells the user when none is confirmed for 14 days and two in a row have failed, and when an accepted
+  update is not installed. A random part is added to each wait. It exposes no command.
+- **Limits.** Each release document has up to 1 MiB and 30 seconds; an artifact up to its signed size,
+  one hour, and 30 seconds without a byte. No redirect is followed. The headers and client options set
+  on the updater plugin do not apply to these requests.
+- **Update record.** `update-record.json` in the app data directory keeps the time of the last confirmed
+  check, or of the start of the count before the first one, and the newest release manifest verified. A
+  release older than that one, while the current `release` keys verify it, or than the running version,
+  is refused.
 - **TLS provider.** Releases are fetched over rustls with the process default provider: the app
   installs the aws-lc-rs provider as the process default before the first check.
 
@@ -51,6 +60,8 @@ Versions are 0.x: the public API may break in a minor release. See the
 
 - An update is offered only when its manifest and timestamp verify against the trusted root, and
   installed only when the artifact matches the manifest.
+- A newer release whose offered url or version differs from its manifest is not offered, and the check
+  counts as failed.
 - To report a vulnerability, follow
   [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
 

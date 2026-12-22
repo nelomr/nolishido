@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // The payloads of the updater end-to-end release, as compact UTF-8 JSON, and the update response the
-// updater plugin fetches: assembled from their inputs, nothing read, generated or signed here.
+// updater fetches: assembled from their inputs, nothing read, generated or signed here.
 
 /** The payload types the trust crate reserves for the `root`, `release` and `timestamp` roles. */
 export const ROOT_PAYLOAD_TYPE = "application/vnd.nolishido.root+json";

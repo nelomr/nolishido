@@ -13,6 +13,6 @@ pub struct UpdaterConfig {
     pub release_location: ReleaseLocation,
     /// The embedded root envelope, the floor of the trust chain.
     pub embedded_root: Vec<u8>,
-    /// How the user is asked; `None` asks through the app's native dialog.
+    /// How the user is asked and told; `None` asks through the app's native dialog.
     pub prompt: Option<Box<dyn UpdatePrompt + Send + Sync>>,
 }

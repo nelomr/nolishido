@@ -7,8 +7,8 @@
 mod adapters;
 mod domain;
 
-pub use adapters::{PublisherKeyPair, install, validate_pack, verify_pack};
+pub use adapters::{PublisherKeyPair, install, parse_catalog, validate_pack, verify_pack};
 pub use domain::{
-    EntryField, InstallMetadata, InstallPorts, InstallRequest, InstalledPack, Oversize, PackError,
-    Section, VerifiedPack,
+    Catalog, CatalogError, EntryField, InstallMetadata, InstallPorts, InstallRequest,
+    InstalledPack, Oversize, PackError, Section, VerifiedPack,
 };

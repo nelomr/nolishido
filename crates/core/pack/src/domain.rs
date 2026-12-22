@@ -5,6 +5,7 @@
 //! Pure pack rules: no I/O, no clock, no framework.
 
 mod api_host_policy;
+mod catalog;
 mod install_request;
 mod installed_pack;
 mod listed_trust_root;
@@ -18,6 +19,13 @@ mod size_limits;
 mod verified_pack;
 
 pub(crate) use api_host_policy::require_allowed_hosts;
+pub(crate) use catalog::{
+    AnswerBlock, CatalogFault, CatalogParts, InputKind, KindForm, LanguageText, LanguageTexts,
+    MOST_VALUES, MemberPointer, Profile, QuestionType, RefusalRule, RequestPart, Scope, Template,
+    TemplateValue, Topic, TypeInput, ValueFormat, ValuePattern, WireParameter,
+    require_bounded_values,
+};
+pub use catalog::{Catalog, CatalogError};
 pub use install_request::{InstallMetadata, InstallPorts, InstallRequest};
 pub use installed_pack::InstalledPack;
 pub(crate) use listed_trust_root::listed_trust_root;

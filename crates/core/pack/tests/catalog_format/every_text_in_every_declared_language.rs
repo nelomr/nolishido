@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Requirement "Every text in every declared language": the declared languages are distinct tags, and
+//! every text holds exactly them.
+
+use serde_json::json;
+
+use crate::minimal_catalog::{Edit, declare_languages, minimal_catalog_with};
+use crate::{refusal, refused};
+
+#[test]
+fn repeated_or_malformed_tag_is_refused() {
+    // Every text holds the declared tags, so the list is the only fault.
+    for (languages, place) in [
+        (["pt-BR", "pt-br"].as_slice(), "/languages/1"),
+        (["english"].as_slice(), "/languages/0"),
+        ([].as_slice(), "/languages"),
+    ] {
+        let catalog = minimal_catalog_with(|catalog| declare_languages(catalog, languages))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(
+            refusal(&catalog),
+            Some(refused("Catalog.Language", place)),
+            "languages {languages:?}"
+        );
+    }
+}
+
+#[test]
+fn language_present_only_in_part_is_refused() {
+    let catalog = minimal_catalog_with(|catalog| {
+        declare_languages(catalog, &["en", "fr"]);
+        catalog["types"][0]["title"] = json!({ "en": "Opening hours of a branch" });
+    })
+    .expect("the minimal catalog is JSON");
+
+    assert_eq!(
+        refusal(&catalog),
+        Some(refused("Catalog.Language", "/types/0/title"))
+    );
+}
+
+#[test]
+fn undeclared_language_is_refused() {
+    let catalog = minimal_catalog_with(|catalog| {
+        catalog["types"][0]["title"]["fr"] = json!("Heures d'ouverture");
+    })
+    .expect("the minimal catalog is JSON");
+
+    assert_eq!(
+        refusal(&catalog),
+        Some(refused("Catalog.Language", "/types/0/title"))
+    );
+}
+
+#[test]
+fn undeclared_language_of_a_word_a_table_or_a_hint_is_refused() {
+    let cases: [(&str, Edit, &str); 3] = [
+        (
+            "a word",
+            |catalog| catalog["words"]["yes"]["fr"] = json!("oui"),
+            "/words/yes",
+        ),
+        (
+            "a table text",
+            |catalog| {
+                catalog["tables"] =
+                    json!({ "states": { "open": { "en": "Open", "fr": "Ouvert" } } });
+            },
+            "/tables/states/open",
+        ),
+        (
+            "the hint of a kind",
+            |catalog| catalog["kinds"]["branch"]["hint"]["fr"] = json!("Le nom d'une agence"),
+            "/kinds/branch/hint",
+        ),
+    ];
+
+    for (case, edit, place) in cases {
+        let catalog = minimal_catalog_with(edit).expect("the minimal catalog is JSON");
+        assert_eq!(
+            refusal(&catalog),
+            Some(refused("Catalog.Language", place)),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn later_subtag_has_2_to_8_letters_or_digits() {
+    for (tag, expected) in [
+        ("en-a", Some(refused("Catalog.Language", "/languages/0"))),
+        ("en-ab", None),
+        ("en-abcdefg8", None),
+        (
+            "en-abcdefgh9",
+            Some(refused("Catalog.Language", "/languages/0")),
+        ),
+        ("en-ab_c", Some(refused("Catalog.Language", "/languages/0"))),
+    ] {
+        let catalog = minimal_catalog_with(|catalog| declare_languages(catalog, &[tag]))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(refusal(&catalog), expected, "{tag}");
+    }
+}
+
+#[test]
+fn first_subtag_has_2_or_3_letters() {
+    for (tag, expected) in [
+        ("e", Some(refused("Catalog.Language", "/languages/0"))),
+        ("fil", None),
+    ] {
+        let catalog = minimal_catalog_with(|catalog| declare_languages(catalog, &[tag]))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(refusal(&catalog), expected, "{tag}");
+    }
+}

@@ -3,9 +3,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk`: `cargo build --locked --release -p nolishido-pack --target
-// wasm32-unknown-unknown`, then `wasm-bindgen --target experimental-nodejs-module` into the
-// gitignored `packages/core/pack-sdk/wasm/`. Refuses to go on unless the `wasm-bindgen` CLI is the
+// Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk`: `cargo rustc --locked --profile pack-wasm
+// -p nolishido-pack --target wasm32-unknown-unknown --lib --crate-type cdylib`, then `wasm-bindgen
+// --target experimental-nodejs-module --remove-name-section` into the gitignored
+// `packages/core/pack-sdk/wasm/`. The crate type is given on the command line because cargo passes no
+// LTO to a crate that is also an rlib. Refuses to go on unless the `wasm-bindgen` CLI is the
 // version `Cargo.lock` holds. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into
 // `packages/core/pack-sdk/dist/`.
 import { execFileSync } from "node:child_process";
@@ -17,7 +19,7 @@ const ROOT = new URL("../", import.meta.url);
 const WASM_DIR = new URL("packages/core/pack-sdk/wasm/", ROOT);
 const DIST_DIR = new URL("packages/core/pack-sdk/dist/", ROOT);
 const BINARY = "nolishido_pack_bg.wasm";
-const CARGO_OUTPUT = new URL("target/wasm32-unknown-unknown/release/nolishido_pack.wasm", ROOT);
+const CARGO_OUTPUT = new URL("target/wasm32-unknown-unknown/pack-wasm/nolishido_pack.wasm", ROOT);
 
 const run = (command: string, args: string[]): void => {
   execFileSync(command, args, { cwd: fileURLToPath(ROOT), stdio: "inherit" });
@@ -59,17 +61,22 @@ const requireMatchingCli = (): void => {
 const build = (): void => {
   requireMatchingCli();
   run("cargo", [
-    "build",
+    "rustc",
     "--locked",
-    "--release",
+    "--profile",
+    "pack-wasm",
     "-p",
     "nolishido-pack",
     "--target",
     "wasm32-unknown-unknown",
+    "--lib",
+    "--crate-type",
+    "cdylib",
   ]);
   run("wasm-bindgen", [
     "--target",
     "experimental-nodejs-module",
+    "--remove-name-section",
     "--out-dir",
     fileURLToPath(WASM_DIR),
     fileURLToPath(CARGO_OUTPUT),

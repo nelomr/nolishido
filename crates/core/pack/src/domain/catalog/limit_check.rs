@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+use super::checked_catalog::ReadableText;
+use super::{
+    AnswerBlock, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, MemberPointer,
+    QuestionType,
+};
+
+/// The most kinds a catalog holds.
+const MOST_KINDS: usize = 100;
+
+/// The most entries any other list or map holds.
+const MOST_ENTRIES: usize = 1_000;
+
+/// The most characters all the texts to match with patterns add up to.
+const MOST_CHARACTERS_TO_MATCH: usize = 65_536;
+
+/// The most JSON values a catalog holds, itself included.
+pub(crate) const MOST_VALUES: usize = 100_000;
+
+/// Accepts a catalog that holds no more JSON values than [`MOST_VALUES`], as `is_over_limit` says,
+/// before anything is built from them.
+///
+/// # Errors
+///
+/// [`CatalogFault::Limit`] at the whole catalog.
+pub(crate) fn require_bounded_values(is_over_limit: bool) -> Result<(), CatalogError> {
+    if is_over_limit {
+        Err(CatalogError::at_pointer(
+            CatalogFault::Limit,
+            &MemberPointer::Catalog,
+        ))
+    } else {
+        Ok(())
+    }
+}
+
+/// Accepts a catalog whose lists, maps and texts to match are within their limits.
+///
+/// # Errors
+///
+/// [`CatalogFault::Limit`] at the list or map over its limit, or at the kinds for the texts to match.
+pub(crate) fn require_limits(catalog: &CatalogParts) -> Result<(), CatalogError> {
+    require_bounded_parts(catalog)?;
+    catalog
+        .types
+        .iter()
+        .enumerate()
+        .try_for_each(|(index, question_type)| {
+            let types = MemberPointer::Catalog.member("types");
+            require_bounded_type(&types.entry(index), question_type)
+        })?;
+    catalog.try_each_template(&mut |at, template| {
+        require_at_most(MOST_ENTRIES, template.values.len(), &at.member("values"))
+    })?;
+    catalog.try_each_text(&mut |at, text| require_bounded_text(at, &text))?;
+    require_bounded_matching(catalog)
+}
+
+/// The lists and maps of the catalog itself, its tables and its kinds.
+fn require_bounded_parts(catalog: &CatalogParts) -> Result<(), CatalogError> {
+    let root = MemberPointer::Catalog;
+    require_at_most(MOST_KINDS, catalog.kinds.len(), &root.member("kinds"))?;
+    for (name, entries) in [
+        ("languages", catalog.languages.len()),
+        ("words", catalog.words.len()),
+        ("tables", catalog.tables.len()),
+        ("scopes", catalog.scopes.len()),
+        ("topics", catalog.topics.len()),
+        ("profiles", catalog.profiles.len()),
+        ("types", catalog.types.len()),
+    ] {
+        require_at_most(MOST_ENTRIES, entries, &root.member(name))?;
+    }
+    let tables = root.member("tables");
+    for (id, table) in &catalog.tables {
+        require_at_most(MOST_ENTRIES, table.len(), &tables.member(id))?;
+    }
+    let kinds = root.member("kinds");
+    for (id, kind) in &catalog.kinds {
+        require_bounded_kind(&kinds.member(id), kind)?;
+    }
+    Ok(())
+}
+
+fn require_bounded_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
+    if let KindForm::Choice(values) = &kind.form {
+        require_at_most(MOST_ENTRIES, values.len(), &at.member("values"))?;
+    }
+    require_at_most(MOST_ENTRIES, kind.aliases.len(), &at.member("aliases"))
+}
+
+/// The lists of a question type and of its refusal rules.
+fn require_bounded_type(
+    at: &MemberPointer<'_>,
+    question_type: &QuestionType,
+) -> Result<(), CatalogError> {
+    for (name, entries) in [
+        ("profiles", question_type.profiles.len()),
+        ("inputs", question_type.inputs.len()),
+        ("routes", question_type.routes.len()),
+        ("refusals", question_type.refusals.len()),
+    ] {
+        require_at_most(MOST_ENTRIES, entries, &at.member(name))?;
+    }
+    require_bounded_answer(at, question_type.answer.as_deref().unwrap_or_default())?;
+    let refusals = at.member("refusals");
+    for (index, rule) in question_type.refusals.iter().enumerate() {
+        require_bounded_answer(&refusals.entry(index), &rule.answer)?;
+    }
+    Ok(())
+}
+
+/// The `answer` of the question type or the refusal rule at `holder`.
+fn require_bounded_answer(
+    holder: &MemberPointer<'_>,
+    answer: &[AnswerBlock],
+) -> Result<(), CatalogError> {
+    require_at_most(MOST_ENTRIES, answer.len(), &holder.member("answer"))
+}
+
+/// The languages of a text and, in a list of texts, the texts of each language.
+fn require_bounded_text(
+    at: &MemberPointer<'_>,
+    text: &ReadableText<'_>,
+) -> Result<(), CatalogError> {
+    match text {
+        ReadableText::Plain(text) | ReadableText::Template(text) => {
+            require_at_most(MOST_ENTRIES, text.len(), at)
+        }
+        ReadableText::List(texts) => {
+            require_at_most(MOST_ENTRIES, texts.len(), at)?;
+            texts.iter().try_for_each(|(language, texts)| {
+                require_at_most(MOST_ENTRIES, texts.len(), &at.member(language))
+            })
+        }
+    }
+}
+
+fn require_bounded_matching(catalog: &CatalogParts) -> Result<(), CatalogError> {
+    let characters = catalog
+        .kinds
+        .values()
+        .filter(|kind| matches!(kind.form, KindForm::Pattern(_)))
+        .map(characters_to_match)
+        .sum();
+    require_at_most(
+        MOST_CHARACTERS_TO_MATCH,
+        characters,
+        &MemberPointer::Catalog.member("kinds"),
+    )
+}
+
+/// The characters of the example, the alias names and the alias targets of `kind`.
+fn characters_to_match(kind: &InputKind) -> usize {
+    kind.example
+        .iter()
+        .chain(kind.aliases.keys())
+        .chain(kind.aliases.values())
+        .map(|text| text.chars().count())
+        .sum()
+}
+
+fn require_at_most(
+    limit: usize,
+    amount: usize,
+    at: &MemberPointer<'_>,
+) -> Result<(), CatalogError> {
+    if amount > limit {
+        Err(CatalogError::at_pointer(CatalogFault::Limit, at))
+    } else {
+        Ok(())
+    }
+}

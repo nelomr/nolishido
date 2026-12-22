@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use nolishido_trust::AwsLcSha256;
 
 use super::update_installer::UpdateInstaller;
-use crate::domain::{ReleaseVersion, VerifiedUpdate, check_artifact};
+use crate::domain::{CheckedArtifact, ReleaseVersion, VerifiedUpdate, check_artifact};
 use crate::ports::UpdatePrompt;
 
 /// Offers `update` to the user through `prompt` unless its version is in `declined`; a declined
@@ -36,13 +36,25 @@ async fn download_and_install<I: UpdateInstaller + Sync>(
     update: &VerifiedUpdate,
     installer: &I,
 ) -> bool {
-    match installer.download().await {
+    match installer.download(update).await {
         Ok(bytes) => check_artifact(update, bytes, &AwsLcSha256)
             .map_err(|error| log::warn!("update {} refused: {error}", update.version()))
-            .is_ok_and(|artifact| installer.install(artifact).is_ok()),
+            .is_ok_and(|artifact| installed(update, artifact, installer)),
         Err(error) => {
             log::warn!("update {} not downloaded: {error}", update.version());
             false
         }
     }
+}
+
+/// Installs `artifact` of `update` through `installer`; `true` when it was installed.
+fn installed<I: UpdateInstaller + Sync>(
+    update: &VerifiedUpdate,
+    artifact: CheckedArtifact,
+    installer: &I,
+) -> bool {
+    installer
+        .install(artifact)
+        .map_err(|error| log::warn!("update {} not installed: {error}", update.version()))
+        .is_ok()
 }

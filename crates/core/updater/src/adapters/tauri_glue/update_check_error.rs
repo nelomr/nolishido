@@ -7,7 +7,7 @@ use crate::domain::UpdaterError;
 /// Why one update check offered nothing; it is logged and the next check runs as usual.
 #[derive(Debug, thiserror::Error)]
 pub(super) enum UpdateCheckError {
-    /// The updater plugin could not check or rebuild the update.
+    /// The updater plugin could not build the update from the update response.
     #[error(transparent)]
     Plugin(#[from] tauri_plugin_updater::Error),
     /// The update was refused.
@@ -16,6 +16,9 @@ pub(super) enum UpdateCheckError {
     /// A blocking step of the check did not finish.
     #[error(transparent)]
     Task(#[from] tauri::Error),
+    /// The update response is not JSON.
+    #[error("the update response is not JSON")]
+    ResponseMalformed,
     /// The running platform has no updater target.
     #[error("the running platform has no updater target")]
     NoTarget,

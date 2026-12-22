@@ -76,7 +76,10 @@ struct RecordingInstaller {
 }
 
 impl UpdateInstaller for RecordingInstaller {
-    fn download(&self) -> impl Future<Output = Result<Vec<u8>, UpdateInstallError>> + Send {
+    fn download(
+        &self,
+        _update: &VerifiedUpdate,
+    ) -> impl Future<Output = Result<Vec<u8>, UpdateInstallError>> + Send {
         self.downloaded.store(true, Ordering::SeqCst);
         std::future::ready(Ok(Vec::new()))
     }

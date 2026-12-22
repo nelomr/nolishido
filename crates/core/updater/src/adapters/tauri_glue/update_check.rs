@@ -2,10 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! One update check: the plugin's own check, then the root chain walk and the verification of the
-//! release manifest and the timestamp off the async runtime, then the offer to the user and, if
-//! accepted, the download, the size and hash check and the install through a second updater that
-//! checks the artifact signature with the verified manifest's minisign key.
+//! One update check: the update response, from which the plugin selects the update; then the root
+//! chain walk and the verification of the release manifest and the timestamp off the async runtime;
+//! then the offer to the user and, if accepted, the download, the size and hash check and the
+//! install through a second updater that checks the artifact signature with the verified manifest's
+//! minisign key.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -15,19 +16,19 @@ use tauri::{AppHandle, Runtime, async_runtime};
 use tauri_plugin_updater::{Update, Updater, UpdaterExt};
 use url::Url;
 
-use super::super::file_root_chain_file::FileRootChainFile;
+use super::super::limited_http_client::LimitedHttpClient;
 use super::super::reqwest_release_source::ReqwestReleaseSource;
-use super::super::root_chain_json::chain_file_bytes;
-use super::super::{ReleaseCheck, verify_release, walk_root_chain};
-use super::glue_state::{ALGORITHMS, GlueState, TrustState};
+use super::super::{ReleaseCheck, verify_release};
+use super::artifact_download::ARTIFACT_TIMES;
+use super::glue_state::{ALGORITHMS, GlueState};
+use super::root_chain_keeping::walk_and_keep;
 use super::system_clock::SystemClock;
 use super::update_check_error::UpdateCheckError;
+use super::update_installer::PluginInstaller;
 use super::update_offer::offer_update;
-use crate::domain::{ReleaseVersion, UpdaterError, VerifiedUpdate};
-use crate::ports::{ReleaseSource, RootChainFile};
-
-/// The update response's path under the release location.
-const LATEST_PATH: &str = "app/latest.json";
+use super::update_response::{LATEST_PATH, update_response};
+use crate::domain::{ReleaseLocation, ReleaseVersion, UpdaterError, VerifiedUpdate};
+use crate::ports::ReleaseSource;
 
 /// The timestamp's path under the release location.
 const TIMESTAMP_PATH: &str = "app/timestamp.json";
@@ -52,7 +53,9 @@ pub(super) async fn check_once<R: Runtime>(
         .location
         .url(LATEST_PATH)
         .ok_or(UpdateCheckError::NoEndpoint)?;
-    let Some(offered) = plugin_updater(app, &endpoint, None)?.check().await? else {
+    let location = state.location.clone();
+    let fetched = async_runtime::spawn_blocking(move || fetched_response(location)).await??;
+    let Some(offered) = plugin_updater(app, &endpoint, None)?.restore_update(fetched)? else {
         return Ok(());
     };
     let response = offered.raw_json.clone();
@@ -73,6 +76,13 @@ pub(super) async fn check_once<R: Runtime>(
         app.restart();
     }
     Ok(())
+}
+
+/// The update response at `location`; call it only from a blocking thread, as the source requires.
+fn fetched_response(location: ReleaseLocation) -> Result<serde_json::Value, UpdateCheckError> {
+    let source =
+        ReqwestReleaseSource::new(location).map_err(|_| UpdaterError::ReleaseUnavailable)?;
+    update_response(&source)
 }
 
 /// An updater of the plugin for `endpoint`; with `pubkey` it checks the artifact signature with
@@ -104,7 +114,7 @@ fn verified_offer(
         .trust
         .lock()
         .map_err(|_| UpdateCheckError::TrustUnavailable)?;
-    walk_and_keep(&mut trust, &source, &state.chain_file)?;
+    walk_and_keep(&mut trust, &source, &state.chain_file, ALGORITHMS)?;
     let timestamp = source
         .fetch(TIMESTAMP_PATH)
         .map_err(|_| UpdaterError::ReleaseUnavailable)?;
@@ -126,36 +136,21 @@ fn verified_offer(
     )?)
 }
 
-/// Walks the root chain from the newest trusted root and appends the rotated envelopes to the kept
-/// chain; a chain file that cannot be written is logged and the rotation stays in memory.
-fn walk_and_keep(
-    trust: &mut TrustState,
-    source: &dyn ReleaseSource,
-    chain_file: &FileRootChainFile,
-) -> Result<(), UpdaterError> {
-    let (rotated, walked) = walk_root_chain(&mut trust.roots, source, ALGORITHMS, &AwsLcSha256);
-    if !rotated.is_empty() {
-        trust.chain.extend(rotated);
-        let written =
-            chain_file_bytes(&trust.chain).is_some_and(|bytes| chain_file.replace(&bytes).is_ok());
-        if !written {
-            log::warn!("root chain file not written; the rotated roots stay trusted in memory");
-        }
-    }
-    walked
-}
-
-/// Offers `verified` on a blocking thread, as the prompt blocks; `true` when it was installed.
+/// Offers `verified` on a blocking thread, as the prompt blocks; `true` when it was installed. The
+/// client of the artifact is built first, so the user is not asked when it cannot be built.
 async fn offer_off_runtime(
     state: &Arc<GlueState>,
     verified: VerifiedUpdate,
     update: Update,
     declined: &mut BTreeSet<ReleaseVersion>,
 ) -> Result<bool, UpdateCheckError> {
+    let client =
+        LimitedHttpClient::new(ARTIFACT_TIMES).map_err(|_| UpdaterError::ReleaseUnavailable)?;
+    let plugin = PluginInstaller { update, client };
     let state = Arc::clone(state);
     let mut versions = std::mem::take(declined);
     let (versions, installed) = async_runtime::spawn_blocking(move || {
-        let offer = offer_update(&verified, &mut versions, state.prompt.as_ref(), &update);
+        let offer = offer_update(&verified, &mut versions, state.prompt.as_ref(), &plugin);
         let installed = async_runtime::block_on(offer);
         (versions, installed)
     })

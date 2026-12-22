@@ -291,15 +291,15 @@ jobs:
           server_offset=$(server_lines)
           launch
           wait_for "keychain item written by 0.0.1" 120 app_log_has "$log_offset" "keychain probe: item written"
-          wait_for "refused download" 180 app_log_has "$log_offset" "update 0.0.2 not downloaded:"
+          wait_for "refused install" 180 app_log_has "$log_offset" "update 0.0.2 not installed:"
           stop_app
           server_log_has "$server_offset" "GET /$artifact_path 200" || fail "0.0.1 did not download the artifact"
-          ! app_log_has "$log_offset" "startup version=0.0.2 " || fail "0.0.2 started after the refused download"
-          installed_version_is 0.0.1 || fail "the installed version is $(installed_version) after the refused download"
+          ! app_log_has "$log_offset" "startup version=0.0.2 " || fail "0.0.2 started after the refused install"
+          installed_version_is 0.0.1 || fail "the installed version is $(installed_version) after the refused install"
           executable_after=$(shasum -a 256 "$install/$app_name/Contents/MacOS/$executable" | cut -d ' ' -f 1)
-          [ "$executable_before" = "$executable_after" ] || fail "the executable changed after the refused download"
+          [ "$executable_before" = "$executable_after" ] || fail "the executable changed after the refused install"
           summary "Refused run, keychain: \`$(first_line "$log_offset" "keychain probe: item written")\`" \
-            "Refused run, download: \`$(first_line "$log_offset" "update 0.0.2 not downloaded:")\`" \
+            "Refused run, install: \`$(first_line "$log_offset" "update 0.0.2 not installed:")\`" \
             "Refused run: artifact requested (\`GET /$artifact_path 200\`), installed version still 0.0.1, executable unchanged"
 
           echo "Update run: the artifact signed by the release manifest's minisign key"

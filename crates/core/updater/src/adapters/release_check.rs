@@ -6,7 +6,7 @@
 /// location.
 #[derive(Debug)]
 pub struct ReleaseCheck<'a> {
-    /// The updater plugin's raw response JSON.
+    /// The update response, as JSON.
     pub response: &'a serde_json::Value,
     /// The version the updater plugin offers.
     pub offered_version: &'a str,

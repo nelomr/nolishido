@@ -5,13 +5,18 @@
 //! The updater glue plugin: it checks for an update at setup and then every 24 hours, logs every
 //! failure, and exposes no command.
 
+mod artifact_download;
 mod glue_state;
+#[cfg(test)]
+mod recorded_warnings;
+mod root_chain_keeping;
 mod system_clock;
 mod update_check;
 mod update_check_error;
 mod update_install_error;
 mod update_installer;
 mod update_offer;
+mod update_response;
 mod updater_config;
 
 #[cfg(test)]

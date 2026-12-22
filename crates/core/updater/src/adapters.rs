@@ -6,6 +6,9 @@
 
 mod dialog_update_prompt;
 mod file_root_chain_file;
+mod limited_http_client;
+#[cfg(test)]
+mod loopback_server;
 mod primary_root_rotation;
 mod release_check;
 mod release_manifest_extraction;

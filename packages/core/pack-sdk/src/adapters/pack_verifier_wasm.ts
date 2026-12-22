@@ -3,12 +3,19 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import {
+  previewAnswer as wasmPreviewAnswer,
+  previewRequest as wasmPreviewRequest,
   validatePack as wasmValidatePack,
   verifySignature as wasmVerifySignature,
 } from "../../wasm/nolishido_pack.js";
-import { PackValidationError } from "../domain/pack_validation_error.ts";
+import type { AnswerArguments, RequestArguments } from "../domain/preview_arguments.ts";
 import type { PublisherKeyPair } from "../domain/publisher_key_pair.ts";
-import { wasmAnswerCode } from "../domain/wasm_answer_code.ts";
+import { packRefusal } from "../domain/wasm_answer_code.ts";
+import {
+  readAnswerPreview,
+  readRequestText,
+  type AnswerPreview,
+} from "../domain/wasm_preview_answer.ts";
 import type { Host } from "../ports/host.ts";
 
 /**
@@ -21,10 +28,21 @@ export function validatePackInWasm(
   threshold: number,
   host: Host,
 ): void {
-  const code = wasmAnswerCode(wasmValidatePack(envelope, [...publisherKeys], threshold, host));
-  if (code !== null) {
-    throw new PackValidationError(code);
+  const refusal = packRefusal(wasmValidatePack(envelope, [...publisherKeys], threshold, host));
+  if (refusal !== null) {
+    throw refusal;
   }
+}
+
+/** The answer preview of the wasm `previewAnswer` export. */
+export function previewAnswerInWasm(catalog: Uint8Array, checked: AnswerArguments): AnswerPreview {
+  const { type, language, inputs, response } = checked;
+  return readAnswerPreview(wasmPreviewAnswer(catalog, type, language, inputs, response));
+}
+
+/** The request text of the wasm `previewRequest` export. */
+export function previewRequestInWasm(catalog: Uint8Array, checked: RequestArguments): string {
+  return readRequestText(wasmPreviewRequest(catalog, checked.type, checked.inputs));
 }
 
 /** One signature check over the raw `message` through the wasm `verifySignature` export. */

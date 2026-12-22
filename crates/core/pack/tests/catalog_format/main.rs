@@ -6,7 +6,8 @@
 // `regex`, the reference for the hidden characters, is no dependency of the wasm32 build.
 
 //! Catalog format scenarios, driven through `parse_catalog`, `render_answer` and `build_request`: each
-//! catalog is the minimal catalog of a chain of branches with the change its scenario names; each
+//! catalog is the minimal catalog of a chain of branches, or the sample catalog of a library where a
+//! scenario names it, with the change its scenario names; each
 //! refusal of a catalog is compared by its code and its place, each answer by its lines or its code,
 //! and each request by its text or its refusal. One file per requirement, one test per scenario.
 
@@ -46,6 +47,7 @@ mod routes;
 mod rows;
 mod rows_left_out_are_data;
 mod safe_texts;
+mod sample_previews;
 mod second_path;
 mod split_values;
 mod values_cannot_change_the_route;

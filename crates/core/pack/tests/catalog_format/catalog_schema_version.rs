@@ -7,12 +7,13 @@
 
 use serde_json::json;
 
-use crate::minimal_catalog::{MINIMAL_CATALOG, minimal_catalog_with};
+use crate::minimal_catalog::minimal_catalog_with;
+use crate::sample_previews::SAMPLE_CATALOG;
 use crate::{refusal, refused};
 
 #[test]
 fn sample_catalog_is_accepted() {
-    assert_eq!(refusal(MINIMAL_CATALOG), None);
+    assert_eq!(refusal(SAMPLE_CATALOG), None);
 }
 
 #[test]

@@ -283,14 +283,15 @@ pub(crate) fn number_text(number: &ResponseNumber) -> String {
 /// The shortest plain decimal that reads back as `number`. Where several are as short, `Display` can
 /// give one that is not the nearest with an even last digit, as other languages print; writing the
 /// number again with as many decimals does. Beside a power of two that text can be another double, so
-/// it is kept only when it reads back the same.
+/// it is kept only when it reads back the same. `serde_json` reads it, not `str::parse`: the reader of the
+/// standard library links a large table into the wasm, and that of `serde_json` is there already.
 fn double_text(number: f64) -> String {
     let shortest = number.to_string();
     let Some((_, fraction)) = shortest.split_once('.') else {
         return shortest;
     };
     let nearest = format!("{number:.*}", fraction.len());
-    if nearest.parse() == Ok(number) {
+    if serde_json::from_slice(nearest.as_bytes()).ok() == Some(number) {
         nearest
     } else {
         shortest

@@ -7,53 +7,33 @@
 
 use serde_json::{Value, json};
 
-use crate::rendered_answers::{
-    catalog_answering, catalog_with, lines_of, lines_of_type, text_lines,
-};
+use crate::rendered_answers::{catalog_with, lines_of, lines_of_type};
+use crate::sample_previews::{sample_catalog, sample_previews};
 
 #[test]
 fn sample_answer() {
-    let catalog = catalog_answering(json!([
-        { "text": { "en": "Central branch:" } },
-        {
-            "text": { "en": "Desk {desk} on floor {floor}, open now: {open}" },
-            "values": {
-                "desk": { "path": "desk.name", "as": "text" },
-                "floor": { "path": "desk.floor", "as": "text" },
-                "open": { "path": "open", "as": "flag" }
-            }
-        },
-        {
-            "rows": "days",
-            "text": { "en": "{day}: from {opens}" },
-            "values": {
-                "day": { "path": "day", "as": "text" },
-                "opens": { "path": "opens", "as": "text" }
-            }
-        },
-        {
-            "text": { "en": "Next event: {event}" },
-            "values": { "event": { "path": "event", "as": "text" } }
-        }
-    ]))
-    .expect("the catalog is accepted");
-    let response = r#"{
-        "event": "Story hour",
-        "days": [{ "day": "Monday", "opens": "09:00" }, { "day": "Tuesday", "opens": "10:30" }],
-        "open": true,
-        "desk": { "name": "Main", "floor": 2 }
-    }"#;
+    let catalog = sample_catalog().expect("the sample catalog is accepted");
+    let cases = sample_previews().expect("the previews are read").answers;
 
-    assert_eq!(
-        lines_of(&catalog, response),
-        Ok(text_lines(&[
-            "Central branch:",
-            "Desk Main on floor 2, open now: yes",
-            "- Monday: from 09:00",
-            "- Tuesday: from 10:30",
-            "Next event: Story hour",
-        ]))
-    );
+    let answers: Vec<_> = cases
+        .iter()
+        .map(|case| {
+            let answer = case
+                .rendered(&catalog, &case.language)
+                .map(|answer| (answer.language, answer.refused, answer.lines))
+                .map_err(|error| error.code());
+            (&case.response, answer)
+        })
+        .collect();
+    let expected: Vec<_> = cases
+        .iter()
+        .map(|case| {
+            let answer = Ok((case.language.clone(), case.refused, case.lines()));
+            (&case.response, answer)
+        })
+        .collect();
+
+    assert_eq!(answers, expected);
 }
 
 #[test]

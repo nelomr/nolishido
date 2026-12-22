@@ -27,8 +27,8 @@ pub fn validate_pack_export(
     host: &Host,
 ) -> JsValue {
     match validate(envelope, publisher_keys, threshold, host) {
-        Ok(()) => answer("ok", &JsValue::TRUE),
-        Err(code) => answer("error", &JsValue::from_str(&code)),
+        Ok(()) => answer("ok", JsValue::TRUE),
+        Err(code) => answer("error", JsValue::from_str(&code)),
     }
 }
 
@@ -101,9 +101,16 @@ fn read_member(entry: &JsValue, name: &str) -> Option<Vec<u8>> {
 }
 
 /// A plain object with the one member `key`.
-fn answer(key: &str, value: &JsValue) -> JsValue {
+pub(super) fn answer(key: &str, value: JsValue) -> JsValue {
+    object(&[(key, value)])
+}
+
+/// A plain object with `members`.
+pub(super) fn object(members: &[(&str, JsValue)]) -> JsValue {
     let object = Object::new();
-    // Setting a member on a fresh ordinary object cannot fail.
-    drop(Reflect::set(&object, &JsValue::from_str(key), value));
+    for (name, value) in members {
+        // Setting a member on a fresh ordinary object cannot fail.
+        drop(Reflect::set(&object, &JsValue::from_str(name), value));
+    }
     object.into()
 }

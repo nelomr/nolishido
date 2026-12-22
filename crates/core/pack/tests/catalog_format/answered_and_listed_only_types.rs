@@ -8,6 +8,7 @@
 use serde_json::{Value, json};
 
 use crate::minimal_catalog::{Edit, append, minimal_catalog_with};
+use crate::sample_previews::sample_catalog_with;
 use crate::{refusal, refused};
 
 /// A listed-only question type with two routes to display, one with a placeholder.
@@ -27,8 +28,12 @@ fn listed_only_type() -> Value {
 
 #[test]
 fn listed_only_type_is_accepted() {
-    let catalog = minimal_catalog_with(|catalog| append(&mut catalog["types"], listed_only_type()))
-        .expect("the minimal catalog is JSON");
+    // The fourth type of the sample is the listed-only one, `room-booking`.
+    let catalog = sample_catalog_with(|catalog| {
+        let room_booking = catalog["types"][3].clone();
+        catalog["types"] = json!([room_booking]);
+    })
+    .expect("the sample catalog is JSON");
 
     assert_eq!(refusal(&catalog), None);
 }

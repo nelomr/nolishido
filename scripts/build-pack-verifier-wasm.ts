@@ -4,14 +4,17 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk`: `cargo rustc --locked --profile pack-wasm
-// -p nolishido-pack --target wasm32-unknown-unknown --lib --crate-type cdylib`, then `wasm-bindgen
-// --target experimental-nodejs-module --remove-name-section` into the gitignored
-// `packages/core/pack-sdk/wasm/`. The crate type is given on the command line because cargo passes no
-// LTO to a crate that is also an rlib. Refuses to go on unless the `wasm-bindgen` CLI is the
-// version `Cargo.lock` holds. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into
+// -p nolishido-pack --target wasm32-unknown-unknown --lib --crate-type cdylib`, then `wasm-bindgen --target
+// experimental-nodejs-module --remove-name-section` into the gitignored `packages/core/pack-sdk/wasm/`. The
+// crate type is given on the command line because cargo passes no LTO to a crate that is also an rlib. That
+// cargo command alone also gets `--remap-path-prefix`, added to the flags the environment holds, so the wasm
+// does not carry the path of the home folder. Refuses to go on unless the `wasm-bindgen` CLI is the version
+// `Cargo.lock` holds. The build ends with an error that names both numbers when the wasm it wrote is larger
+// than `SIZE_LIMIT`. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into
 // `packages/core/pack-sdk/dist/`.
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
@@ -19,11 +22,34 @@ const ROOT = new URL("../", import.meta.url);
 const WASM_DIR = new URL("packages/core/pack-sdk/wasm/", ROOT);
 const DIST_DIR = new URL("packages/core/pack-sdk/dist/", ROOT);
 const BINARY = "nolishido_pack_bg.wasm";
+/** The most bytes the wasm may take. Raising it is a reviewed change. */
+const SIZE_LIMIT = 414_000;
 const CARGO_OUTPUT = new URL("target/wasm32-unknown-unknown/pack-wasm/nolishido_pack.wasm", ROOT);
 
-const run = (command: string, args: string[]): void => {
-  execFileSync(command, args, { cwd: fileURLToPath(ROOT), stdio: "inherit" });
+const run = (command: string, args: string[], env = process.env): void => {
+  execFileSync(command, args, { cwd: fileURLToPath(ROOT), env, stdio: "inherit" });
 };
+
+/** What separates the flags of `CARGO_ENCODED_RUSTFLAGS`, so that a flag may hold spaces. */
+const FLAG_SEPARATOR = "\u{1f}";
+
+/** The compiler flags the environment holds, read as cargo reads them. */
+const inheritedFlags = (): string[] => {
+  const encoded = process.env.CARGO_ENCODED_RUSTFLAGS;
+  const flags =
+    encoded === undefined
+      ? (process.env.RUSTFLAGS ?? "").split(" ")
+      : encoded.split(FLAG_SEPARATOR);
+  return flags.filter((flag) => flag !== "");
+};
+
+/** The environment of the build: the home folder reads `home` in the paths the compiler writes. */
+const buildEnvironment = (): NodeJS.ProcessEnv => ({
+  ...process.env,
+  CARGO_ENCODED_RUSTFLAGS: [...inheritedFlags(), `--remap-path-prefix=${homedir()}=home`].join(
+    FLAG_SEPARATOR,
+  ),
+});
 
 /** The `wasm-bindgen` version `Cargo.lock` holds, which the CLI must match. */
 const lockedVersion = (): string => {
@@ -58,9 +84,16 @@ const requireMatchingCli = (): void => {
   }
 };
 
+const requireSizeWithinLimit = (): void => {
+  const size = statSync(new URL(BINARY, WASM_DIR)).size;
+  if (size > SIZE_LIMIT) {
+    throw new Error(`${BINARY} is ${size} bytes, over the limit of ${SIZE_LIMIT} bytes`);
+  }
+};
+
 const build = (): void => {
   requireMatchingCli();
-  run("cargo", [
+  const cargoArguments = [
     "rustc",
     "--locked",
     "--profile",
@@ -72,7 +105,8 @@ const build = (): void => {
     "--lib",
     "--crate-type",
     "cdylib",
-  ]);
+  ];
+  run("cargo", cargoArguments, buildEnvironment());
   run("wasm-bindgen", [
     "--target",
     "experimental-nodejs-module",
@@ -85,6 +119,7 @@ const build = (): void => {
   for (const file of readdirSync(WASM_DIR).sort()) {
     console.log(`  ${file}`);
   }
+  requireSizeWithinLimit();
 };
 
 const copyIntoDist = (): void => {

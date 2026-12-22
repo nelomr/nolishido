@@ -10,14 +10,16 @@
 The publisher's authoring tool for packs. It signs a pack, or any payload under a given payload type,
 into the signed envelope the Nolishido verifier reads, with one Ed25519 and one ML-DSA-65 signature per
 key, computes the key id each signature is listed under, and validates a signed pack with the Rust
-verifier compiled to wasm. See the pack architecture notes linked below.
+verifier compiled to wasm. It also previews a catalog: the answer and the request of a question type,
+with no network. See the pack architecture notes linked below.
 
 ## Status
 
-Versions are 0.x: the public API may break in a minor release. The package signs packs, computes key
-ids and validates signed packs with the Rust verifier compiled to wasm. `signPack` does not validate
-the pack manifest: the payload bytes are signed as given. Run `validatePack` on the result to check
-it. `signEnvelope` does not validate the payload type or the payload either: both are signed as given.
+Versions are 0.x: the public API may break in a minor release, and so may the catalog format. The
+package signs packs, computes key ids, validates signed packs and previews catalogs. `signPack` does
+not validate the pack manifest: the payload bytes are signed as given. Run `validatePack` on the
+result to check it. `signEnvelope` does not validate the payload type or the payload either: both
+are signed as given.
 
 ## Design
 
@@ -30,7 +32,7 @@ does, so TUF tools compute other key ids. The reasons and costs: [signatures.md]
 ## Install
 
 ```sh
-pnpm add @nolishido/pack-sdk@^0.1.0
+pnpm add @nolishido/pack-sdk
 ```
 
 ## Requirements
@@ -135,6 +137,104 @@ codes. A code is the error name, then `.` and its reason where it has one.
 A throw that is not a `PackValidationError` (a wasm trap, for example out of memory) means the
 verifier itself failed. The call fails closed but gives no typed refusal: treat the pack as refused.
 
+## Previews
+
+A catalog is a JSON file that lists question types. Each type says which inputs it takes, which request
+it sends and how its answer reads. Two functions let you try a catalog before you ship it. They run the
+app's own code, compiled to wasm. They send nothing over the network.
+
+- `previewRequest(catalog, { type, inputs })` gives the path and query of the request, with no host.
+- `previewAnswer(catalog, { type, language, inputs, response })` gives the answer to a response you
+  recorded.
+
+`catalog` and `response` are the bytes of the files (`Uint8Array`). `inputs` is a plain object with a
+string for each input. If the catalog does not declare `language`, the answer comes in its first
+language.
+
+In this example `catalog.json` has a question type `branch-loans` with the inputs `branch` and `most`.
+`response.json` is one response of its API. Use the names of your own catalog.
+
+```ts
+import { readFileSync } from "node:fs";
+
+import { PreviewError, previewAnswer, previewRequest } from "@nolishido/pack-sdk";
+
+const catalog = readFileSync("catalog.json");
+const inputs = { branch: "central", most: "10.00" };
+
+try {
+  console.log(previewRequest(catalog, { type: "branch-loans", inputs }));
+  const response = readFileSync("response.json");
+  console.log(previewAnswer(catalog, { type: "branch-loans", language: "en", inputs, response }));
+} catch (error) {
+  if (error instanceof PreviewError) {
+    console.error(error.code, error.at, error.input);
+  }
+  throw error;
+}
+```
+
+The answer has four members:
+
+- `language`: the language of the answer, as the catalog spells it.
+- `refused`: `true` when a refusal rule of the type gave the lines in place of the answer.
+- `lines`: each is `{ text }`, or `{ shown, total, from }` when not all rows of a list are shown. `from`
+  is `"start"` or `"end"`. It has no words, so you choose them.
+- `fields`: the paths of the response that the answer of the type reads. A member of an object is
+  `penalty.amount`, a member of each row of a list is `loans[].title`, and it is `[].title` when the
+  response itself is the list.
+
+### Refusals
+
+A refused preview throws a `PreviewError`. Its `code` is stable.
+
+`at` is there when the fault is in the catalog. It is one of two things:
+
+- A line and column, such as `line 3, column 14`. Only `Catalog.Shape` gives this. The column counts
+  bytes.
+- A JSON Pointer (RFC 6901), such as `/types/1/topic`. An empty string means the whole catalog, so test
+  `error.at !== undefined`. If a key cannot be shown safely, the pointer stops at the object that holds
+  it.
+
+`input` is there for `Input.Missing` and `Input.Value`. It is the name of the input. No error holds the
+value you gave.
+
+| Code                    | Meaning                                                                                                   |
+| ----------------------- | --------------------------------------------------------------------------------------------------------- |
+| `Catalog.UnknownSchema` | `catalog_schema` is a number this version does not know.                                                  |
+| `Catalog.Shape`         | Not a JSON object, or a member is unknown, missing, repeated, misplaced, of another type or out of range. |
+| `Catalog.Language`      | The languages are not a list of distinct tags, or a text does not have exactly them.                      |
+| `Catalog.Text`          | A text is empty, too long or has a character that is not allowed.                                         |
+| `Catalog.Placeholder`   | The placeholders of a text differ from the names of its values.                                           |
+| `Catalog.Id`            | An id or a name is malformed or repeated.                                                                 |
+| `Catalog.Reference`     | Something names what the catalog does not declare, or a fixed word is missing.                            |
+| `Catalog.Pattern`       | A pattern uses syntax that is not accepted, or is over its limits.                                        |
+| `Catalog.Kind`          | A kind does not agree with its own range, choices, example or aliases.                                    |
+| `Catalog.Route`         | A route is not safe, or its placeholders are not the path inputs.                                         |
+| `Catalog.Answer`        | A question type is neither answered nor listed only.                                                      |
+| `Catalog.Input`         | An input is not used, or is used where it has no meaning.                                                 |
+| `Catalog.Limit`         | The catalog is over a size limit.                                                                         |
+| `Preview.UnknownType`   | The catalog has no question type with this id.                                                            |
+| `Preview.ListedOnly`    | The question type only lists its routes. It has no request and no answer.                                 |
+| `Preview.Response`      | The response cannot be read as JSON, or repeats a name in an object.                                      |
+| `Preview.Limit`         | The response has too many values, or the answer is too long.                                              |
+| `Input.Missing`         | A required input was not given.                                                                           |
+| `Input.Unknown`         | A name is not an input of the question type. The error does not repeat it.                                |
+| `Input.Value`           | The value does not fit the input. A value with a lone surrogate never does.                               |
+
+A preview throws a `TypeError`, and not a `PreviewError`, when `catalog` or `response` is not a
+`Uint8Array`, when `type`, `language` or an input value is not a string, or when `inputs` is not a plain
+object. The message starts with the name of the argument. Any other error means the wasm itself failed.
+
+A preview reports the first fault only, in this order:
+
+1. The arguments (`TypeError`).
+2. The catalog (`Catalog.`).
+3. The question type (`Preview.UnknownType`, `Preview.ListedOnly`).
+4. The input names (`Input.Unknown`), then each input in the order of the type (`Input.Missing`,
+   `Input.Value`).
+5. The response and the answer (`Preview.Limit`, `Preview.Response`).
+
 ## API
 
 | Export                | Type                                                                                                                                         | Description                                                                                                                                                                                                                                  |
@@ -144,9 +244,15 @@ verifier itself failed. The call fails closed but gives no typed refusal: treat 
 | `computeKeyId`        | `(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array) => string`                                                                     | The key id of a key from its raw public keys (Ed25519 32 bytes, ML-DSA-65 1952 bytes): 64 lowercase hex characters.                                                                                                                          |
 | `SigningKey`          | `{ ed25519: KeyObject; mlDsa65: KeyObject }`                                                                                                 | One publisher key: its `node:crypto` Ed25519 and ML-DSA-65 private keys.                                                                                                                                                                     |
 | `validatePack`        | `(envelope: Uint8Array, publisherKeys: readonly PublisherKeyPair[], options?: { threshold?: number; host?: Host }) => void`                  | Validates a signed pack envelope with the Rust verifier compiled to wasm. Returns on acceptance, throws `PackValidationError` on refusal. `threshold` defaults to 1; `host` defaults to `nodeCryptoHost`, the Node `node:crypto` host.       |
-| `PackValidationError` | `class extends Error` with `readonly code: string`                                                                                           | The refusal `validatePack` throws; `code` is the stable error code (see Validation).                                                                                                                                                         |
+| `PackValidationError` | `class extends Error` with `readonly code: string` and `readonly at?: string`                                                                | The refusal `validatePack` throws; `code` is the stable error code (see Validation). `validatePack` does not set `at`.                                                                                                                       |
 | `Host`                | `{ verifyEd25519(publicKey, message, signature): boolean; verifyMlDsa65(publicKey, message, signature): boolean; sha256(data): Uint8Array }` | The synchronous cryptography the verifier calls back into. Only `true` is a valid signature and only a 32-byte `Uint8Array` is a digest; a host that throws or answers anything else fails closed.                                           |
 | `PublisherKeyPair`    | `{ ed25519: Uint8Array; mlDsa65: Uint8Array }`                                                                                               | The raw public keys of one publisher key (32-byte Ed25519, 1952-byte ML-DSA-65).                                                                                                                                                             |
+| `previewAnswer`       | `(catalog: Uint8Array, preview: AnswerRequest) => AnswerPreview`                                                                             | The answer of a question type to a recorded response (see Previews). Throws `PreviewError` on refusal.                                                                                                                                       |
+| `previewRequest`      | `(catalog: Uint8Array, request: Pick<AnswerRequest, "type" \| "inputs">) => string`                                                          | The path and query of the request of a question type. Throws `PreviewError` on refusal.                                                                                                                                                      |
+| `PreviewError`        | `class extends Error` with `readonly code: string`, `readonly at?: string`, `readonly input?: string`                                        | A refused preview. `at` and `input` are there only when there is one.                                                                                                                                                                        |
+| `AnswerRequest`       | `{ type: string; language: string; inputs: Readonly<Record<string, string>>; response: Uint8Array }`                                         | What an answer is previewed from, beside the catalog.                                                                                                                                                                                        |
+| `AnswerPreview`       | `{ language: string; refused: boolean; lines: readonly AnswerLine[]; fields: readonly string[] }`                                            | A previewed answer.                                                                                                                                                                                                                          |
+| `AnswerLine`          | `{ text: string } \| { shown: number; total: number; from: "start" \| "end" }`                                                               | One line of an answer.                                                                                                                                                                                                                       |
 
 ## Stability
 

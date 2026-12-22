@@ -6,10 +6,15 @@
 export class PackValidationError extends Error {
   /** The code, exactly as the wasm export answered it (for example `Trust.ThresholdNotMet`). */
   readonly code: string;
+  /** The place of a catalog fault; a member of the error only when there is one. */
+  declare readonly at?: string;
 
-  constructor(code: string) {
+  constructor(code: string, at?: string) {
     super(`pack refused: ${code}`);
     this.name = "PackValidationError";
     this.code = code;
+    if (at !== undefined) {
+      this.at = at;
+    }
   }
 }

@@ -16,6 +16,8 @@ mod unique_name_map;
 mod value_count;
 #[cfg(target_arch = "wasm32")]
 mod wasm_exports;
+#[cfg(target_arch = "wasm32")]
+mod wasm_preview_exports;
 
 pub use catalog_json::parse_catalog;
 pub use pack_installation::install;

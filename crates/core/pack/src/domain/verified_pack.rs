@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nolishido_trust::{PackId, PublisherId, Version};
+use nolishido_trust::{KeyId, PackId, PublisherId, Version};
 
 use super::{Catalog, Manifest};
 
@@ -12,11 +12,16 @@ use super::{Catalog, Manifest};
 pub struct VerifiedPack {
     manifest: Manifest,
     catalog: Catalog,
+    signing_keys: Vec<KeyId>,
 }
 
 impl VerifiedPack {
-    pub(crate) fn new(manifest: Manifest, catalog: Catalog) -> Self {
-        Self { manifest, catalog }
+    pub(crate) fn new(manifest: Manifest, catalog: Catalog, signing_keys: Vec<KeyId>) -> Self {
+        Self {
+            manifest,
+            catalog,
+            signing_keys,
+        }
     }
 
     /// The manifest's bare pack id.
@@ -41,6 +46,11 @@ impl VerifiedPack {
     #[must_use]
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
+    }
+
+    /// The distinct keys of the publisher that signed the pack.
+    pub(crate) fn signing_keys(&self) -> &[KeyId] {
+        &self.signing_keys
     }
 
     /// The verified manifest.

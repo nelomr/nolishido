@@ -15,29 +15,33 @@ use crate::update_check::UpdateCheck;
 fn rolled_back_manifest_is_refused() {
     let roles = NolishidoRoles::seeded();
     let pair = ReleasePair::valid(&roles);
-    // The running version is newer than the manifest's `0.4.0`, or one that does not parse or
-    // carries a pre-release suffix, each older than `0.4.0` once read leniently.
-    let running_versions = [
-        ("running 0.5.0", "0.5.0"),
-        ("running version that does not parse", "0.3"),
-        ("running pre-release version", "0.3.0-beta.1"),
-    ];
+    // The running version is newer than the manifest's `0.4.0`, which is a rollback, or one that does
+    // not parse or carries a pre-release suffix, each older than `0.4.0` once read leniently: no
+    // floor, and no release is newer than it.
+    let running_versions = ["0.5.0", "0.3", "0.3.0-beta.1"];
 
     let not_refused: Vec<_> = running_versions
         .into_iter()
-        .map(|(form, running_version)| {
+        .map(|running_version| {
             let check = UpdateCheck {
                 running_version: running_version.to_owned(),
                 ..UpdateCheck::of(&pair)
             };
-            (form, check.verified_at(&roles, NOW))
+            (running_version, check.verified_at(&roles, NOW))
         })
-        .filter(|(_, result)| !matches!(result, Err(UpdaterError::NotNewer)))
+        .filter(|(running_version, result)| {
+            !matches!(
+                (*running_version, result),
+                ("0.5.0", Err(UpdaterError::Rollback))
+                    | ("0.3" | "0.3.0-beta.1", Err(UpdaterError::NotNewer))
+            )
+        })
         .collect();
 
     assert!(
         not_refused.is_empty(),
-        "expected NotNewer for every form, got {not_refused:?}"
+        "expected Rollback when running 0.5.0 and NotNewer when the running version is not plain, \
+         got {not_refused:?}"
     );
 }
 
@@ -46,7 +50,6 @@ fn same_version_is_not_offered() {
     let roles = NolishidoRoles::seeded();
     let pair = ReleasePair::of_version(&roles, "0.5.0");
     let check = UpdateCheck {
-        offered_version: "0.5.0".to_owned(),
         running_version: "0.5.0".to_owned(),
         ..UpdateCheck::of(&pair)
     };

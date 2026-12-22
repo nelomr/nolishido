@@ -18,17 +18,25 @@
 //!   expiry judged at the update start time;
 //! - anti-rollback of metadata: rolled-back publishers list and registry index, an equal version,
 //!   the record only after every gate check, unreadable and unwritable seen versions, an acquired
-//!   version raising the floor, and a lower record leaving the highest seen unchanged;
+//!   version raising the floor, a lower record leaving the highest seen unchanged, and after a root
+//!   rotation: a version signed by a replaced key, the threshold of the current keys, the same keys
+//!   kept and the role dropped; the floor of a key listed twice and of too few keys with a version;
 //! - embedded minimum versions: a fresh install below the publishers list and the registry index
 //!   minimum, and both kinds between the minimum and a higher version seen and between the version
-//!   seen and a higher minimum;
+//!   seen and a higher minimum, and the minimum after the keys are replaced;
 //! - revocation by removal: a removed publisher looked up in the verified list, and the acquired
 //!   list looking up its publishers;
 //! - declared key ids match their keys: a publisher key declaring another key id;
 //! - verified metadata bound to its trust root: a publishers list and a registry index
 //!   verified against another root refused at acquisition, a registry index against a publishers
 //!   list acquired under another root, an acquired registry index paired with a publishers list of
-//!   another root, and a rotated root keeping its id.
+//!   another root, a rotated root keeping its id, and a publishers list whose signers were replaced
+//!   or still reach the threshold;
+//! - size of trust metadata is limited: a publishers list and a registry index over the limit and
+//!   at it, and the size judged before anything else;
+//! - signature of a list or an index comes before its content: a malformed publishers list, a
+//!   malformed registry index and a document of another type, each with a bad signature, and a role
+//!   that is not delegated.
 //!
 //! Every seeded key declares the key id computed from its public keys with the real `AwsLcSha256`.
 
@@ -49,12 +57,15 @@ mod publishers_list_payload;
 mod registry_index_payload;
 mod registry_index_pins_the_publishers_list;
 mod revocation_by_removal;
+mod signature_comes_before_the_content;
 mod signed_envelope;
 mod signing_key;
 mod signing_key_set;
+mod size_of_trust_metadata;
 mod trusted_root;
 mod unavailable_digest;
 mod unknown_trust_metadata_members;
 mod unreadable_seen_versions;
 mod unwritable_seen_versions;
 mod verified_metadata_bound_to_its_trust_root;
+mod versions_seen_by_key;

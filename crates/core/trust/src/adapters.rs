@@ -27,6 +27,7 @@ mod registry_index_json;
 mod registry_index_verification;
 mod root_metadata_json;
 mod root_verification;
+mod signed_metadata;
 mod third_party_import;
 mod trust_root_rotation;
 mod trust_root_verification;

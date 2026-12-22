@@ -23,3 +23,23 @@ pub(crate) fn require_newer(
         Err(UpdaterError::NotNewer)
     }
 }
+
+/// Refuses `version` below the higher of `kept` and `running_version`, the latter only when it is a
+/// plain version.
+///
+/// # Errors
+///
+/// [`UpdaterError::Rollback`] when `version` is lower than either.
+pub(crate) fn require_not_older(
+    version: &ReleaseVersion,
+    kept: Option<&ReleaseVersion>,
+    running_version: &str,
+) -> Result<(), UpdaterError> {
+    let running = ReleaseVersion::parse(running_version);
+    let floor = kept.max(running.as_ref());
+    if floor.is_some_and(|floor| version < floor) {
+        Err(UpdaterError::Rollback)
+    } else {
+        Ok(())
+    }
+}

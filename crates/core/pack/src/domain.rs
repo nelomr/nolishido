@@ -19,6 +19,7 @@ mod pack_payload_type;
 mod pack_rollback;
 mod recorded_publisher;
 mod registry_entry_check;
+mod seen_pack;
 mod shown_text;
 mod size_limits;
 mod verified_pack;
@@ -45,11 +46,12 @@ pub(crate) use manifest::{
 pub(crate) use module_policy::require_built_in_modules;
 pub use pack_error::{EntryField, MemberFault, Oversize, PackError, Section};
 pub(crate) use pack_payload_type::{PACK_PAYLOAD_TYPE, pack_payload};
-pub(crate) use pack_rollback::{pack_item, require_not_rolled_back};
+pub(crate) use pack_rollback::{pack_item, require_not_rolled_back, signed_pack_item};
 pub(crate) use recorded_publisher::require_recorded_publisher;
 pub(crate) use registry_entry_check::{
     require_entry, require_entry_size, require_manifest_matches, require_sha256,
 };
+pub(crate) use seen_pack::SeenPack;
 pub(crate) use size_limits::{
     MOST_MANIFEST_VALUES, require_asset_size, require_manifest_values, require_pack_size,
 };

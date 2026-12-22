@@ -43,13 +43,16 @@
 //! - required modules must be built in: a module the build does not include, at install and at load, a
 //!   load given no modules, a pack loaded with its module, and an earlier fault that keeps its code;
 //! - anti-rollback of packs: a rolled-back version, an equal version, an installed version raising
-//!   the floor, the version recorded only after every install check, and unavailable seen versions;
+//!   the floor, the version recorded only after every install check, unavailable seen versions, and
+//!   the floor when every key of the publisher is replaced and when some are kept, and an install cut
+//!   by the store that is tried again;
 //! - packs of a third-party root are not reviewed by Nolishido (with the third-party root switch):
 //!   a pack installed through an imported third-party root needs acceptance.
 //! - installed pack runs offline: a pack installed with current metadata loads after that metadata
 //!   has expired, when acquiring it again is refused;
 //! - refused documents (through rotation, acquisition and install): root rotations, publishers lists,
-//!   registry indexes and packs presented in every order;
+//!   registry indexes and packs presented in every order, with the keys that sign the lists and the
+//!   indexes replaced or kept;
 //! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
 //!   type, a manifest given as a JSON array, and an oversized envelope;
 //! - catalog of a loaded pack: the sample pack, loaded with its record;
@@ -57,8 +60,9 @@
 //!   an envelope cut short, and a digest that cannot be computed;
 //! - install reports what to record: the publisher and the SHA-256 of the installed envelope;
 //! - a pack keeps its publisher: a pack of another publisher, also below the highest version seen, an
-//!   update from the recorded publisher, and an update and a version already seen with no publisher
-//!   recorded.
+//!   update from the recorded publisher, and with no publisher recorded an update, a version already
+//!   seen, a lower one, a pack whose publisher replaced its keys, a version already seen of another
+//!   publisher and a floor below the highest version seen.
 
 // The fixtures compute key ids and pack hashes with `AwsLcSha256`, which wasm32 builds do not have.
 #![cfg(not(target_arch = "wasm32"))]
@@ -73,7 +77,9 @@ mod edited_sample_pack;
 mod fake_clock;
 mod fake_signature_algorithm;
 mod frozen_pack_manifest;
+mod holder_of_trust;
 mod ids_of_the_manifest;
+mod install_of_a_signed_version;
 mod install_reports_what_to_record;
 mod installed_pack_runs_offline;
 mod load_path_refuses_on_its_own;
@@ -87,6 +93,7 @@ mod packs_of_a_third_party_root_are_not_reviewed_by_nolishido;
 mod publisher_signature_and_registry_countersignature;
 mod publishers_list_payload;
 mod recorded_pack;
+mod recording_seen_versions;
 mod refused_documents_leave_no_trace;
 mod registry_index_payload;
 mod required_modules_must_be_built_in;
@@ -95,6 +102,7 @@ mod revocation_by_removal;
 mod revoked_pack_refused;
 mod rules_of_the_members_come_after_the_catalog;
 mod sample_pack;
+mod seen_versions_cut_after_a_write;
 mod sha256_hex;
 mod signed_envelope;
 mod signing_key;
@@ -110,3 +118,4 @@ mod valid_chain;
 mod values_of_the_manifest;
 mod verification_against_a_list_of_trust_roots;
 mod version_of_the_manifest;
+mod versions_seen_of_the_sample_pack;

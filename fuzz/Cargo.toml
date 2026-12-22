@@ -73,6 +73,13 @@ doc = false
 bench = false
 
 [[bin]]
+name = "update_record"
+path = "fuzz_targets/update_record.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
 name = "answer_response"
 path = "fuzz_targets/answer_response.rs"
 test = false

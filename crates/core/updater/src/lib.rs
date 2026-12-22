@@ -13,7 +13,7 @@ pub use adapters::{
 };
 pub use domain::{
     CheckedArtifact, ReleaseLocation, ReleaseManifest, ReleaseSourceError, ReleaseTarget,
-    ReleaseVersion, RootChainFileError, TargetKey, TimestampDocument, UpdaterError, VerifiedUpdate,
-    check_artifact,
+    ReleaseVersion, RootChainFileError, TargetKey, TimestampDocument, UpdateRecord, UpdaterError,
+    VerifiedRelease, VerifiedUpdate, check_artifact,
 };
 pub use ports::{ReleaseSource, RootChainFile, UpdatePrompt};

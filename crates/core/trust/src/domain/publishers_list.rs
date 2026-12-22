@@ -5,20 +5,10 @@
 use std::collections::HashMap;
 
 use super::{
-    ApiHost, PublisherId, Role, RoleKeys, SignedEnvelope, Timestamp, TrustError, TrustRootId,
-    VerifiedRoot, Version, by_unique_id, reserved_payload_type, threshold_reachable,
-    verify_signatures,
+    ApiHost, KeyId, PublisherId, RoleKeys, Timestamp, TrustError, TrustRootId, VerifiedEnvelope,
+    VerifiedRoot, Version, by_unique_id, threshold_reachable,
 };
-use crate::ports::{Digest, SignatureAlgorithm};
-
-/// The payload of `envelope`, which must carry a publishers list.
-///
-/// # Errors
-///
-/// [`TrustError::WrongPayloadType`] when the envelope carries another payload type.
-pub(crate) fn publishers_list_payload(envelope: &SignedEnvelope) -> Result<&[u8], TrustError> {
-    envelope.payload_of_type(reserved_payload_type(Role::Publishers))
-}
+use crate::ports::Digest;
 
 /// One publisher of the publishers list: its id, keys and threshold, and allowed API hosts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -56,17 +46,17 @@ impl Publisher {
     }
 }
 
-/// A well-formed publishers list whose every publisher can reach its threshold, not yet checked
-/// against the `publishers` keys of a trusted root.
+/// The well-formed content of a verified envelope that carries a publishers list, whose every
+/// publisher can reach its threshold.
 #[derive(Debug)]
-pub(crate) struct UnverifiedPublishersList {
+pub(crate) struct PublishersListContent {
     version: Version,
     expires_at: Timestamp,
     publishers: HashMap<PublisherId, Publisher>,
 }
 
-impl UnverifiedPublishersList {
-    /// A publishers list listing `publishers`, whose declared key ids are checked against the key
+impl PublishersListContent {
+    /// The content listing `publishers`, whose declared key ids are checked against the key
     /// ids computed through `digest` before the thresholds are counted.
     ///
     /// # Errors
@@ -101,29 +91,21 @@ impl UnverifiedPublishersList {
         }
     }
 
-    /// Trusts this publishers list when `envelope`, which carries it, is signed by a threshold of
-    /// the `publishers` keys of `root`.
-    ///
-    /// # Errors
-    ///
-    /// [`TrustError::RoleNotListed`] when `root` delegates no `publishers` role, and
-    /// [`TrustError::ThresholdNotMet`] when fewer distinct `publishers` keys signed than its
-    /// threshold.
-    pub(crate) fn verify(
+    /// The verified list with this content, read from `signed`, which `root` accepted.
+    pub(crate) fn verified(
         self,
-        envelope: SignedEnvelope,
+        signed: VerifiedEnvelope,
         root: &VerifiedRoot,
-        algorithms: &[&dyn SignatureAlgorithm],
-    ) -> Result<VerifiedPublishersList, TrustError> {
-        let role = root.require_role(Role::Publishers)?;
-        let signed_payload = verify_signatures(envelope, role, algorithms)?.into_payload();
-        Ok(VerifiedPublishersList {
+    ) -> VerifiedPublishersList {
+        let (signed_payload, signing_keys) = signed.into_parts();
+        VerifiedPublishersList {
             root: root.id().clone(),
             version: self.version,
             expires_at: self.expires_at,
             publishers: self.publishers,
             signed_payload,
-        })
+            signing_keys,
+        }
     }
 }
 
@@ -138,6 +120,8 @@ pub struct VerifiedPublishersList {
     publishers: HashMap<PublisherId, Publisher>,
     /// The exact signed payload bytes, which a registry index pins by their SHA-256.
     signed_payload: Vec<u8>,
+    /// The distinct `publishers` keys that signed this list.
+    signing_keys: Vec<KeyId>,
 }
 
 impl VerifiedPublishersList {
@@ -168,6 +152,11 @@ impl VerifiedPublishersList {
         self.publishers
             .get(id)
             .ok_or(TrustError::PublisherNotListed)
+    }
+
+    /// The distinct `publishers` keys that signed this publishers list.
+    pub(crate) fn signing_keys(&self) -> &[KeyId] {
+        &self.signing_keys
     }
 
     /// The exact signed payload bytes of this publishers list.

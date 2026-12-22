@@ -40,8 +40,8 @@ are both run over shared vectors. CI runs them with the commands above, and afte
 ## Fuzzing the readers of outside data
 
 The targets in `fuzz/` feed arbitrary bytes to the readers: `envelope`, `root_metadata`, `publishers_list`,
-`registry_index`, `release_manifest`, `timestamp`, `root_chain_file`, `pack_manifest` and `answer_response`.
-CI only checks that they compile; fuzzing is done by hand. Install the tool once with
+`registry_index`, `release_manifest`, `timestamp`, `root_chain_file`, `update_record`, `pack_manifest` and
+`answer_response`. CI only checks that they compile; fuzzing is done by hand. Install the tool once with
 `cargo install --locked cargo-fuzz --version 0.13.2`; the nightly of `fuzz/rust-toolchain.toml` is installed
 on first use. Then, from `fuzz/` (`cargo fuzz list` names the targets):
 
@@ -51,8 +51,8 @@ mkdir -p corpus/envelope
 cargo fuzz run envelope corpus/envelope seeds/envelope -- -max_total_time=600 -max_len=65536 -timeout=10
 ```
 
-For `release_manifest`, `timestamp` and `root_chain_file`, set `RUSTFLAGS="-Cllvm-args=-asan-globals=0"`, or
-they may not link.
+For `release_manifest`, `timestamp`, `root_chain_file` and `update_record`, set
+`RUSTFLAGS="-Cllvm-args=-asan-globals=0"`, or they may not link.
 
 ## Mutation testing
 

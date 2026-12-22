@@ -6,11 +6,16 @@
 
 mod dialog_update_prompt;
 mod file_root_chain_file;
+mod file_update_record;
+mod limited_http_client;
+#[cfg(test)]
+mod loopback_server;
 mod primary_root_rotation;
 mod release_check;
 mod release_manifest_extraction;
 mod release_manifest_json;
 mod release_verification;
+mod replaced_file;
 mod reqwest_release_source;
 mod root_chain_json;
 mod root_chain_loading;
@@ -18,6 +23,7 @@ mod root_chain_walk;
 mod tauri_glue;
 mod timestamp_json;
 mod unique_name_map;
+mod update_record_json;
 
 pub use release_check::ReleaseCheck;
 pub use release_verification::verify_release;

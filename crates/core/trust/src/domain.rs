@@ -57,12 +57,10 @@ pub use module_id::ModuleId;
 pub use pack_id::PackId;
 pub use pae::pre_authentication_encoding;
 pub use publisher_id::PublisherId;
+pub(crate) use publishers_list::PublishersListContent;
 pub use publishers_list::{Publisher, VerifiedPublishersList};
-pub(crate) use publishers_list::{UnverifiedPublishersList, publishers_list_payload};
 pub use registry_index::{PackEntry, VerifiedRegistryIndex};
-pub(crate) use registry_index::{
-    PublishersListPin, UnverifiedRegistryIndex, registry_index_payload,
-};
+pub(crate) use registry_index::{PublishersListPin, RegistryIndexContent};
 pub use review_policy::{Acceptance, AcceptedPack, Review, review};
 pub use role_keys::{RoleKey, RoleKeys};
 pub(crate) use role_payload_type::{of_reserved_payload_type, reserved_payload_type};

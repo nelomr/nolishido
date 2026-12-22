@@ -12,4 +12,10 @@ impl Timestamp {
     pub fn new(seconds: u64) -> Self {
         Self(seconds)
     }
+
+    /// The seconds since the Unix epoch, UTC.
+    #[must_use]
+    pub fn get(self) -> u64 {
+        self.0
+    }
 }

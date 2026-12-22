@@ -5,6 +5,7 @@
 //! Pure update rules: no I/O, no clock, no framework.
 
 mod artifact_check;
+mod check_run;
 mod checked_artifact;
 mod offer_match;
 mod release_expiry;
@@ -18,11 +19,14 @@ mod running_target;
 mod target_key;
 mod timestamp_binding;
 mod timestamp_document;
+mod update_record;
 mod updater_error;
+mod verified_release;
 mod verified_update;
 mod version_floor;
 
 pub use artifact_check::check_artifact;
+pub(crate) use check_run::{CheckRun, NextCheck};
 pub use checked_artifact::CheckedArtifact;
 pub(crate) use offer_match::require_offer_match;
 pub(crate) use release_expiry::{require_fresh, require_root_fresh};
@@ -36,6 +40,8 @@ pub(crate) use running_target::running_target;
 pub use target_key::TargetKey;
 pub(crate) use timestamp_binding::require_binding;
 pub use timestamp_document::TimestampDocument;
+pub use update_record::UpdateRecord;
 pub use updater_error::UpdaterError;
+pub use verified_release::VerifiedRelease;
 pub use verified_update::VerifiedUpdate;
-pub(crate) use version_floor::require_newer;
+pub(crate) use version_floor::{require_newer, require_not_older};

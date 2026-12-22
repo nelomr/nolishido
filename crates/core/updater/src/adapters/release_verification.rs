@@ -7,12 +7,18 @@ use nolishido_trust::{Clock, Digest, Role, SignatureAlgorithm, TrustRoot};
 use super::ReleaseCheck;
 use super::release_manifest_extraction::release_manifest_envelope;
 use crate::domain::{
-    ReleaseManifest, TimestampDocument, UpdaterError, VerifiedUpdate, require_binding,
-    require_fresh, require_newer, require_offer_match, require_root_fresh, running_target,
+    ReleaseManifest, ReleaseVersion, TimestampDocument, UpdaterError, VerifiedRelease,
+    VerifiedUpdate, require_binding, require_fresh, require_newer, require_not_older,
+    require_root_fresh, running_target,
 };
 
-/// Verifies the release manifest and timestamp of `check` against the trusted `primary` root and
-/// matches them with the running platform, the running version and the updater plugin's offer.
+/// Verifies the release manifest and timestamp of `check` against the trusted `primary` root,
+/// and that the release is not older than the running version or the kept one. The release carries
+/// the update it is for the running platform, if any.
+///
+/// It does not look at what the plugin offers: before installing, compare the url and the version
+/// offered with those of the [`VerifiedUpdate`].
+///
 /// The clock is read once: every expiry of the check is judged at that time.
 ///
 /// # Errors
@@ -24,7 +30,7 @@ pub fn verify_release(
     algorithms: &[&dyn SignatureAlgorithm],
     digest: &dyn Digest,
     clock: &dyn Clock,
-) -> Result<VerifiedUpdate, UpdaterError> {
+) -> Result<VerifiedRelease, UpdaterError> {
     let now = clock.now();
     require_root_fresh(primary.root(), now)?;
     let manifest_envelope = release_manifest_envelope(check.response)?;
@@ -35,13 +41,24 @@ pub fn verify_release(
     let timestamp = TimestampDocument::parse(timestamp_verified.payload())?;
     require_binding(manifest_verified.payload(), &manifest, &timestamp, digest)?;
     require_fresh(&manifest, &timestamp, now)?;
-    require_newer(manifest.version(), check.running_version)?;
-    let target = running_target(&manifest, check.running_target)?;
-    require_offer_match(
-        target,
-        manifest.version(),
-        check.offered_url,
-        check.offered_version,
-    )?;
-    Ok(VerifiedUpdate::new(&manifest, target))
+    let kept = kept_version(primary, check.kept_manifest, algorithms);
+    require_not_older(manifest.version(), kept.as_ref(), check.running_version)?;
+    let update = require_newer(manifest.version(), check.running_version)
+        .and_then(|()| running_target(&manifest, check.running_target))
+        .map(|target| VerifiedUpdate::new(&manifest, target));
+    Ok(VerifiedRelease::new(manifest_envelope, update))
+}
+
+/// The version of the release manifest that `kept_manifest` carries, `None` when there is none or
+/// the current `release` keys of `primary` do not verify it. Its expiry is not looked at.
+fn kept_version(
+    primary: &TrustRoot,
+    kept_manifest: Option<&[u8]>,
+    algorithms: &[&dyn SignatureAlgorithm],
+) -> Option<ReleaseVersion> {
+    let verified = primary
+        .verify_for(Role::Release, kept_manifest?, algorithms)
+        .ok()?;
+    let manifest = ReleaseManifest::parse(verified.payload()).ok()?;
+    Some(manifest.version().clone())
 }

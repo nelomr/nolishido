@@ -78,9 +78,9 @@ with a `Catalog.` code, when it is installed and each time it is loaded.
 An install gives the full id, the version, the publisher and the SHA-256 of the envelope. The app records
 them and gives them back: id, version and hash, with the keys of its publisher, to load the pack, and the
 publisher to install its next version. A pack that differs from its record is refused, and so is a pack of
-another publisher (`PublisherChanged`): a new author uses a new id. A newer version of a pack seen before
-needs the recorded publisher (`PublisherNotRecorded`). An id is not a file name: name a stored pack by its
-hash.
+another publisher (`PublisherChanged`): a new author uses a new id. With no recorded publisher, a pack
+seen before is accepted only at the highest version seen, and only if the current keys of its publisher have
+reached it (`PublisherNotRecorded`). An id is not a file name: name a stored pack by its hash.
 
 A load also takes the modules built into the app: a pack that requires a module that is not among them is
 refused (`ModuleNotBuiltIn`) after every other check, so an earlier fault keeps its code, and a load given no

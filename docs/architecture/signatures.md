@@ -48,15 +48,28 @@ The trust model is TUF's. These rules come from the TUF specification and keep t
 - **Expiry.** Every metadata document carries `expires_at`. It is refused when the current time is at
   or after it. The clock is read once per check, so every expiry of one check is judged at the same
   time, as TUF's fixed update start time.
-- **Anti-rollback.** The highest version seen is recorded per trust root and metadata kind, and per
-  pack; a lower version is refused. A build can also embed minimum versions. An update is offered only
-  when its version is newer than the running one.
+- **Size and order.** Root metadata has at most 1,048,576 bytes, and a publishers list or a registry
+  index 8,388,608. The signatures of a list, an index, a release manifest and a timestamp are checked
+  before their content is read. Of a pack, only the name of its publisher is read before, to find the
+  keys, once its SHA-256 matches the registry index. Root metadata names its own keys, so its content is
+  read first.
+- **Anti-rollback.** The version of each accepted document is recorded per trust root and metadata
+  kind, and per pack, under each key that signed it. The floor is the highest version that a threshold
+  of the current keys has reached; a lower version is refused and an equal one is accepted. Replacing
+  a key takes its versions out of the count. A build can also embed minimum versions, which always
+  hold. The updater keeps the newest release manifest it has verified and refuses an older one, as
+  long as the current `release` keys verify it; it also refuses a release older than the running one.
+  A list or an index that the current keys do not accept is refused when it is acquired, whenever it
+  was verified.
 - **Snapshot and targets.** The registry index pins the publishers list by version and by the SHA-256
   of its exact payload bytes, and lists each pack with its version, SHA-256 and size, as TUF's
   snapshot and targets metadata do.
 - **Freeze protection.** As in TUF, a separate `timestamp` role signs a small document that binds the
   current release manifest by the SHA-256 of its exact bytes and its version, and expires on its own.
-  An old manifest replayed with its old timestamp is refused once that timestamp has expired.
+  An old manifest replayed with its old timestamp is refused once that timestamp has expired. Every
+  update check verifies both, also when there is no newer version, and a newer version with a target
+  for the platform must be offered as the manifest says. TUF reports an expired timestamp at once; the
+  app tells the user when no check has been confirmed for 14 days and two in a row have failed.
 - **Revocation.** Revocation is new signed metadata that no longer lists the entry: root metadata for
   a role key, the publishers list for a publisher or a publisher key, the registry index for a pack.
   Expiry and anti-rollback stop an older document that still lists it from being served again.
@@ -68,17 +81,18 @@ The trust model is TUF's. These rules come from the TUF specification and keep t
 
 Compared with the TUF specification 1.0 (1.0.37 at the time of writing) and DSSE v1:
 
-| Topic               | TUF 1.0 / DSSE v1                                         | Here                                                                                                                                                                                                                     |
-| ------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| What is signed      | TUF: the canonical JSON form of the `signed` object       | The DSSE v1 pre-authentication encoding of the payload type and the exact payload bytes                                                                                                                                  |
-| Key id              | TUF: SHA-256 of the canonical JSON form of the key object | SHA-256 of a label and both raw public keys, each prefixed with its length                                                                                                                                               |
-| Public key encoding | TUF ML-DSA (TAP 21): PEM of DER `SubjectPublicKeyInfo`    | Raw bytes: Ed25519 32 bytes, ML-DSA-65 1952 bytes                                                                                                                                                                        |
-| Base64              | DSSE: verifiers must accept standard and URL-safe         | Standard alphabet with padding only, decoded strictly                                                                                                                                                                    |
-| Unknown members     | DSSE: ignored; TUF: preserved and included when hashing   | Refused, at every level, as are non-object values, duplicate members and `null` in place of an optional member; the contents of pack sections with no schema yet are not checked for `null`, repeated or unknown members |
-| Algorithm per entry | DSSE: no `alg` member                                     | `alg` on every `signatures` entry; an entry with an unknown `alg` is ignored and never counts                                                                                                                            |
-| Repeated signatures | TUF: a key id is unique in `signatures`                   | One entry per key id and algorithm, since each key signs with two; a repeated pair of a known algorithm is malformed                                                                                                     |
-| Expiry              | TUF: ISO 8601 string, `YYYY-MM-DDTHH:MM:SSZ`              | `expires_at`: Unix seconds, UTC, as a JSON integer                                                                                                                                                                       |
-| Hybrid signatures   | No way to require two algorithms per key                  | A key counts only when its Ed25519 and its ML-DSA-65 signatures both verify                                                                                                                                              |
+| Topic                   | TUF 1.0 / DSSE v1                                                              | Here                                                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| What is signed          | TUF: the canonical JSON form of the `signed` object                            | The DSSE v1 pre-authentication encoding of the payload type and the exact payload bytes                                                                                                                                  |
+| Key id                  | TUF: SHA-256 of the canonical JSON form of the key object                      | SHA-256 of a label and both raw public keys, each prefixed with its length                                                                                                                                               |
+| Public key encoding     | TUF ML-DSA (TAP 21): PEM of DER `SubjectPublicKeyInfo`                         | Raw bytes: Ed25519 32 bytes, ML-DSA-65 1952 bytes                                                                                                                                                                        |
+| Base64                  | DSSE: verifiers must accept standard and URL-safe                              | Standard alphabet with padding only, decoded strictly                                                                                                                                                                    |
+| Unknown members         | DSSE: ignored; TUF: preserved and included when hashing                        | Refused, at every level, as are non-object values, duplicate members and `null` in place of an optional member; the contents of pack sections with no schema yet are not checked for `null`, repeated or unknown members |
+| Algorithm per entry     | DSSE: no `alg` member                                                          | `alg` on every `signatures` entry; an entry with an unknown `alg` is ignored and never counts                                                                                                                            |
+| Repeated signatures     | TUF: a key id is unique in `signatures`                                        | One entry per key id and algorithm, since each key signs with two; a repeated pair of a known algorithm is malformed                                                                                                     |
+| Expiry                  | TUF: ISO 8601 string, `YYYY-MM-DDTHH:MM:SSZ`                                   | `expires_at`: Unix seconds, UTC, as a JSON integer                                                                                                                                                                       |
+| Hybrid signatures       | No way to require two algorithms per key                                       | A key counts only when its Ed25519 and its ML-DSA-65 signatures both verify                                                                                                                                              |
+| Rollback after new keys | TUF: the client deletes its timestamp and snapshot when their keys are rotated | Each version counts for the keys that signed it, and only the current ones count                                                                                                                                         |
 
 Why each difference, and what it costs:
 
@@ -96,8 +110,7 @@ Why each difference, and what it costs:
   project, `@nolishido/pack-sdk`, emits only the accepted form. The cost: a new member needs a client
   release that knows it before any document may carry it. An optional member is left out, never
   given as `null`. One exception to the duplicate rule: of a name repeated in the update endpoint's
-  response only the last value is read, since the updater plugin hands that response over parsed; that
-  value is the one verified.
+  response only the last value is read, and that value is the one verified.
 - **`alg` per entry.** It lets one envelope carry signatures of several algorithms for one key, and
   lets a client skip an algorithm it does not know (see "Crypto agility").
 - **Unix seconds.** Expiry is an integer comparison with no date parsing. The cost: it is less

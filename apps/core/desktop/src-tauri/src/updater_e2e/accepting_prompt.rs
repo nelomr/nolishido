@@ -11,4 +11,12 @@ impl UpdatePrompt for AcceptingPrompt {
     fn confirm(&self, _version: &ReleaseVersion, _notes: Option<&str>) -> bool {
         true
     }
+
+    fn warn_unconfirmed(&self, days: u64) {
+        log::info!("update prompt: no check confirmed in the last {days} days");
+    }
+
+    fn warn_not_installed(&self, version: &ReleaseVersion) {
+        log::info!("update prompt: accepted update {version} not installed");
+    }
 }

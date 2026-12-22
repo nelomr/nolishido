@@ -28,6 +28,7 @@
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@types/node": "catalog:",
+    "@vitejs/plugin-vue": "catalog:",
     "eslint-plugin-security": "catalog:",
     "vite-plus": "catalog:"
   },

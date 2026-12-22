@@ -3,3 +3,8 @@ Copyright 2026 nelomr
 
 Licensed under the Mozilla Public License 2.0 (see LICENSE).
 The name Nolishido and its logos are not licensed (see TRADEMARK.md).
+
+The fonts and the icons of @nolishido/ui are not under the Mozilla Public License:
+Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono are under the SIL Open Font
+License 1.1; the icons, from Lucide, are under the ISC License, and those derived from
+Feather under the MIT License (see packages/core/ui/THIRD-PARTY-NOTICES.md).

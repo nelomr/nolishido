@@ -19,6 +19,7 @@
     "tauri": "tauri"
   },
   "dependencies": {
+    "@nolishido/ui": "workspace:*",
     "@pinia/colada": "catalog:",
     "@tauri-apps/api": "catalog:",
     "pinia": "catalog:",

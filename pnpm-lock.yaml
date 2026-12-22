@@ -250,6 +250,9 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.1.2(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48)
       eslint-plugin-security:
         specifier: 'catalog:'
         version: 4.2.1
@@ -259,6 +262,9 @@ importers:
 
   apps/core/desktop:
     dependencies:
+      '@nolishido/ui':
+        specifier: workspace:*
+        version: link:../../../packages/core/ui
       '@pinia/colada':
         specifier: 'catalog:'
         version: 2.0.3(pinia@4.1.1(@vue/devtools-api@8.2.1)(vue@3.5.48))(vue@3.5.48)
@@ -296,9 +302,15 @@ importers:
 
   packages/core/ui:
     devDependencies:
+      '@vitejs/plugin-vue':
+        specifier: 'catalog:'
+        version: 6.1.2(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(jiti@2.7.0))(vue@3.5.48)
       vite-plus:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(jiti@2.7.0)
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.48
 
 packages:
 

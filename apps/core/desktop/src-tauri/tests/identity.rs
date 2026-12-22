@@ -2,14 +2,16 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Identity and data directory of the neutral shell, built from its real `tauri.conf.json`.
+//! Identity, data directory, oldest macOS and window of the neutral shell, read from its real
+//! `tauri.conf.json`.
 
 use std::error::Error;
 use std::fs;
 use std::path::Path;
 
-use tauri::Manager;
+use serde_json::Value;
 use tauri::test::{MockRuntime, mock_builder};
+use tauri::{Manager, Theme};
 
 type TestResult = Result<(), Box<dyn Error>>;
 
@@ -54,5 +56,33 @@ fn neutral_shell_data_directory_follows_its_identifier() -> TestResult {
         "data directory was {}",
         data_dir.display()
     );
+    Ok(())
+}
+
+/// Read from the file: the configuration embedded in the built app drops the macOS bundle settings.
+#[test]
+fn oldest_macos_of_the_neutral_shell() -> TestResult {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tauri.conf.json");
+    let config: Value = serde_json::from_str(&fs::read_to_string(path)?)?;
+
+    assert_eq!(
+        config["bundle"]["macOS"]["minimumSystemVersion"].as_str(),
+        Some("13.3")
+    );
+    Ok(())
+}
+
+#[test]
+fn window_of_each_app() -> TestResult {
+    let app = build_app()?;
+    let theme = app
+        .config()
+        .app
+        .windows
+        .iter()
+        .find(|window| window.label == "main")
+        .and_then(|window| window.theme);
+
+    assert_eq!(theme, Some(Theme::Light));
     Ok(())
 }

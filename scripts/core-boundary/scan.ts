@@ -20,6 +20,8 @@ export type BoundaryTerms = {
   readonly denylistSha256: readonly string[];
   readonly publishedCrates: readonly string[];
   readonly publishedPackages: readonly string[];
+  /** The licence expression of each published package that carries third-party works. */
+  readonly packageLicences: Readonly<Record<string, string>>;
   readonly repository: string;
   readonly headerExtensions: readonly string[];
   readonly termExcludedPaths: readonly string[];
@@ -58,6 +60,7 @@ export type Finding = {
   readonly line?: number;
   readonly rule: Rule;
   readonly term?: string;
+  readonly expected?: string;
 };
 
 const LINE_BREAK = /\r?\n/;
@@ -78,6 +81,8 @@ type Member = {
   /** The term reported when a member outside the published set is open. */
   readonly openTerm: "publish" | "private";
   readonly license: string | null;
+  /** The licence expression a published member must declare. */
+  readonly requiredLicence: string;
   readonly repository: string | null;
   readonly dir: string;
 };
@@ -87,15 +92,17 @@ const crateMember = (crate: ScanCrate): Member => ({
   open: crate.publishable,
   openTerm: "publish",
   license: crate.license,
+  requiredLicence: PUBLISHED_LICENCE,
   repository: crate.repository,
   dir: crate.dir,
 });
 
-const packageMember = (pkg: ScanPackage): Member => ({
+const packageMember = (pkg: ScanPackage, licences: ReadonlyMap<string, string>): Member => ({
   name: pkg.name,
   open: !pkg.private,
   openTerm: "private",
   license: pkg.license,
+  requiredLicence: licences.get(pkg.name) ?? PUBLISHED_LICENCE,
   repository: pkg.repositoryUrl,
   dir: pkg.dir,
 });
@@ -189,7 +196,7 @@ type MemberCheck = {
 
 const MEMBER_CHECKS: readonly MemberCheck[] = [
   { term: "membership", passes: (member) => member.open },
-  { term: "license", passes: (member) => member.license === PUBLISHED_LICENCE },
+  { term: "license", passes: (member) => member.license === member.requiredLicence },
   {
     term: "repository",
     passes: (member, repository) => normalizedRepository(member.repository) === repository,
@@ -206,9 +213,10 @@ const setFinding = (name: string, term: string): Finding => ({
 const setNameFindings = (name: string, member: Member | undefined, repository: string): Finding[] =>
   member === undefined
     ? [setFinding(name, "membership")]
-    : MEMBER_CHECKS.filter((check) => !check.passes(member, repository)).map((check) =>
-        setFinding(name, check.term),
-      );
+    : MEMBER_CHECKS.filter((check) => !check.passes(member, repository)).map((check) => ({
+        ...setFinding(name, check.term),
+        ...(check.term === "license" ? { expected: member.requiredLicence } : {}),
+      }));
 
 /** Open members outside the set, then the checks of every name of the set. */
 const publishedSetFindings = (
@@ -265,7 +273,8 @@ const uniqueSorted = (findings: readonly Finding[]): Finding[] =>
 export function scan(input: ScanInput): Finding[] {
   const { terms } = input;
   const crates = input.crates.map(crateMember);
-  const packages = input.packages.map(packageMember);
+  const licences: ReadonlyMap<string, string> = new Map(Object.entries(terms.packageLicences));
+  const packages = input.packages.map((pkg) => packageMember(pkg, licences));
   const denylist: ReadonlySet<string> = new Set(terms.denylistSha256);
   const published = [
     ...setMembers(crates, terms.publishedCrates),

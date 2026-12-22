@@ -4,6 +4,8 @@
 
 use nolishido_trust::{MalformedReason, TrustError};
 
+use super::CatalogError;
+
 /// Why a pack was refused.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
@@ -23,6 +25,9 @@ pub enum PackError {
     /// The pack, or one of its assets, exceeds its size limit.
     #[error("pack refused: the {0:?} size limit is exceeded")]
     Oversized(Oversize),
+    /// The catalog of the pack breaks the catalog format.
+    #[error(transparent)]
+    Catalog(#[from] CatalogError),
     /// The registry index has no entry for the requested pack id.
     #[error("pack refused: revoked, no registry entry")]
     Revoked,
@@ -42,9 +47,10 @@ pub enum PackError {
 
 impl PackError {
     /// The stable code of this refusal, as it crosses the wasm boundary: `Trust.` followed by the
-    /// trust code for a trust refusal, else the variant name, then `.` and the reason variant name
-    /// for a variant that carries one. A malformed reason this build does not name is still the
-    /// `Malformed` refusal, coded by the variant name alone.
+    /// trust code for a trust refusal, the code of the catalog error for a catalog refusal, else the
+    /// variant name, then `.` and the reason variant name for a variant that carries one. A
+    /// malformed reason this build does not name is still the `Malformed` refusal, coded by the variant
+    /// name alone.
     #[must_use]
     pub fn code(&self) -> String {
         let code = match self {
@@ -59,6 +65,7 @@ impl PackError {
             Self::MissingSection(Section::Disclaimer) => "MissingSection.Disclaimer",
             Self::Oversized(Oversize::Pack) => "Oversized.Pack",
             Self::Oversized(Oversize::Asset) => "Oversized.Asset",
+            Self::Catalog(error) => error.code(),
             Self::Revoked => "Revoked",
             Self::EntryMismatch(EntryField::Id) => "EntryMismatch.Id",
             Self::EntryMismatch(EntryField::Version) => "EntryMismatch.Version",

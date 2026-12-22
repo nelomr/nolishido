@@ -15,11 +15,11 @@ with no network. See the pack architecture notes linked below.
 
 ## Status
 
-Versions are 0.x: the public API may break in a minor release, and so may the catalog format. The
-package signs packs, computes key ids, validates signed packs and previews catalogs. `signPack` does
-not validate the pack manifest: the payload bytes are signed as given. Run `validatePack` on the
-result to check it. `signEnvelope` does not validate the payload type or the payload either: both
-are signed as given.
+Versions are 0.x: the public API may break in a minor release. The format of `catalog_schema` 1 does
+not change, and a new one gets a new number. The package signs packs, computes key ids, validates
+signed packs and previews catalogs. `signPack` does not validate the pack manifest: the payload bytes
+are signed as given. Run `validatePack` on the result to check it. `signEnvelope` does not validate
+the payload type or the payload either: both are signed as given.
 
 ## Design
 
@@ -71,7 +71,7 @@ try {
   validatePack(envelope, publisherKeys); // returns on acceptance, throws on refusal
 } catch (error) {
   if (error instanceof PackValidationError) {
-    console.error(error.code); // for example "Trust.ThresholdNotMet"
+    console.error(error.code, error.at); // for example "Catalog.Shape line 9, column 11"
   }
   throw error;
 }
@@ -133,6 +133,13 @@ codes. A code is the error name, then `.` and its reason where it has one.
   `MissingSection.<Section>`, `Oversized.Pack`, `Oversized.Asset`, `Revoked`,
   `EntryMismatch.<EntryField>`, `Rollback`, `ApiHostNotAllowed`, `ModuleNotBuiltIn`. `<Section>` is
   `Identity`, `Catalog`, `Api` or `Disclaimer`; `<EntryField>` is `Id`, `Version`, `Size` or `Sha256`.
+- Catalog codes: `Catalog.<Fault>`, for a fault in the `catalog` of the pack. The `Catalog.` codes are
+  in the table under [Refusals](#refusals).
+
+With a `Catalog.` code, `at` says where the fault is. It is a line and column, such as
+`line 9, column 11`, counted in the pack manifest you signed, not in the catalog alone. The column
+counts bytes. Or it is a JSON Pointer that starts at the catalog, such as `/types/1/topic`. An empty
+string means the whole catalog, so test `error.at !== undefined`. The other refusals have no `at`.
 
 A throw that is not a `PackValidationError` (a wasm trap, for example out of memory) means the
 verifier itself failed. The call fails closed but gives no typed refusal: treat the pack as refused.
@@ -244,7 +251,7 @@ A preview reports the first fault only, in this order:
 | `computeKeyId`        | `(ed25519PublicKey: Uint8Array, mlDsa65PublicKey: Uint8Array) => string`                                                                     | The key id of a key from its raw public keys (Ed25519 32 bytes, ML-DSA-65 1952 bytes): 64 lowercase hex characters.                                                                                                                          |
 | `SigningKey`          | `{ ed25519: KeyObject; mlDsa65: KeyObject }`                                                                                                 | One publisher key: its `node:crypto` Ed25519 and ML-DSA-65 private keys.                                                                                                                                                                     |
 | `validatePack`        | `(envelope: Uint8Array, publisherKeys: readonly PublisherKeyPair[], options?: { threshold?: number; host?: Host }) => void`                  | Validates a signed pack envelope with the Rust verifier compiled to wasm. Returns on acceptance, throws `PackValidationError` on refusal. `threshold` defaults to 1; `host` defaults to `nodeCryptoHost`, the Node `node:crypto` host.       |
-| `PackValidationError` | `class extends Error` with `readonly code: string` and `readonly at?: string`                                                                | The refusal `validatePack` throws; `code` is the stable error code (see Validation). `validatePack` does not set `at`.                                                                                                                       |
+| `PackValidationError` | `class extends Error` with `readonly code: string` and `readonly at?: string`                                                                | The refusal `validatePack` throws; `code` is the stable error code and `at` the place of a fault in the catalog (see Validation).                                                                                                            |
 | `Host`                | `{ verifyEd25519(publicKey, message, signature): boolean; verifyMlDsa65(publicKey, message, signature): boolean; sha256(data): Uint8Array }` | The synchronous cryptography the verifier calls back into. Only `true` is a valid signature and only a 32-byte `Uint8Array` is a digest; a host that throws or answers anything else fails closed.                                           |
 | `PublisherKeyPair`    | `{ ed25519: Uint8Array; mlDsa65: Uint8Array }`                                                                                               | The raw public keys of one publisher key (32-byte Ed25519, 1952-byte ML-DSA-65).                                                                                                                                                             |
 | `previewAnswer`       | `(catalog: Uint8Array, preview: AnswerRequest) => AnswerPreview`                                                                             | The answer of a question type to a recorded response (see Previews). Throws `PreviewError` on refusal.                                                                                                                                       |

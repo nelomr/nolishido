@@ -20,7 +20,7 @@ use crate::lowercase_hex::bytes_from_hex;
 const REFUSAL_VECTORS: &str = include_str!("../golden/refusals.json");
 
 /// The refusal cases of the golden vectors, `threshold-zero` included.
-const REFUSAL_CASE_IDS: [&str; 9] = [
+const REFUSAL_CASE_IDS: [&str; 10] = [
     "envelope-unknown-member",
     "envelope-payload-not-base64",
     "payload-byte-altered",
@@ -29,6 +29,7 @@ const REFUSAL_CASE_IDS: [&str; 9] = [
     "asset-data-not-base64",
     "unknown-format-version",
     "missing-disclaimer",
+    "catalog-without-schema",
     "threshold-zero",
 ];
 

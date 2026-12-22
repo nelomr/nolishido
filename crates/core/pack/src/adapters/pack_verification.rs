@@ -10,7 +10,7 @@ use crate::domain::{PackError, VerifiedPack, pack_payload, require_pack_size};
 /// Verifies a pack envelope against the publisher's keys, with no registry or publishers metadata,
 /// no clock and no network: the load path of an installed pack. The total size is checked first,
 /// then the checks follow the DSSE order: the signature before the payload is parsed, then the
-/// payload type, then the manifest.
+/// payload type, then the manifest, its catalog last.
 ///
 /// # Errors
 ///
@@ -18,7 +18,7 @@ use crate::domain::{PackError, VerifiedPack, pack_payload, require_pack_size};
 /// [`PackError::Trust`] when the envelope is malformed, the publisher's signature threshold is not
 /// met or the payload type is not the pack payload type; [`PackError::Malformed`],
 /// [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`] when the manifest breaks
-/// the frozen pack manifest.
+/// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format.
 pub fn verify_pack(
     envelope: &[u8],
     publisher: &RoleKeys,

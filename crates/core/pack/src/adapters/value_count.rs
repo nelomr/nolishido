@@ -17,7 +17,33 @@ use serde::de::{DeserializeSeed, Error, IgnoredAny, MapAccess, SeqAccess, Visito
 ///
 /// The error of `serde_json` when the text is not JSON up to where the reading stops.
 pub(super) fn holds_more_values(text: &[u8], most: usize) -> serde_json::Result<bool> {
-    let mut counter = ValueCounter { left: Some(most) };
+    runs_over(
+        text,
+        ValueCounter {
+            left: Some(most),
+            only: None,
+        },
+    )
+}
+
+/// As [`holds_more_values`], for the value of the member `name` of the object `text` alone: that object,
+/// its names and its other members are read and not counted.
+pub(super) fn member_holds_more_values(
+    text: &[u8],
+    name: &'static str,
+    most: usize,
+) -> serde_json::Result<bool> {
+    runs_over(
+        text,
+        ValueCounter {
+            left: Some(most),
+            only: Some(name),
+        },
+    )
+}
+
+/// Whether `counter` finds one value too many in `text`.
+fn runs_over(text: &[u8], mut counter: ValueCounter) -> serde_json::Result<bool> {
     let mut deserializer = serde_json::Deserializer::from_slice(text);
     let read = counter
         .deserialize(&mut deserializer)
@@ -31,6 +57,9 @@ pub(super) fn holds_more_values(text: &[u8], most: usize) -> serde_json::Result<
 struct ValueCounter {
     /// How many more values the text may hold; nothing once it holds one too many.
     left: Option<usize>,
+    /// The only member of the outermost object to count; taken when that object is reached, so that no
+    /// object inside it is filtered.
+    only: Option<&'static str>,
 }
 
 impl ValueCounter {
@@ -41,6 +70,22 @@ impl ValueCounter {
             Some(_) => Ok(()),
             None => Err(E::custom("too many values")),
         }
+    }
+
+    /// Counts the values of the member `name` of `object` and skips the other members.
+    fn count_member<'de, A: MapAccess<'de>>(
+        &mut self,
+        name: &str,
+        mut object: A,
+    ) -> Result<(), A::Error> {
+        while let Some(member) = object.next_key::<String>()? {
+            if member == name {
+                object.next_value_seed(&mut *self)?;
+            } else {
+                object.next_value::<IgnoredAny>()?;
+            }
+        }
+        Ok(())
     }
 }
 
@@ -91,6 +136,9 @@ impl<'de> Visitor<'de> for &mut ValueCounter {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<(), A::Error> {
+        if let Some(name) = self.only.take() {
+            return self.count_member(name, object);
+        }
         self.count_one()?;
         while object.next_key::<IgnoredAny>()?.is_some() {
             object.next_value_seed(&mut *self)?;

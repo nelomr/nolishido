@@ -2,6 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import { ownBytes } from "./own_bytes.ts";
+
 /** What a preview is made from, beside the catalog. */
 export type AnswerRequest = {
   /** The id of the question type. */
@@ -20,16 +22,12 @@ export type AnswerArguments = Omit<AnswerRequest, "inputs"> & { readonly inputs:
 /** The arguments of a request preview, checked. */
 export type RequestArguments = Pick<AnswerArguments, "type" | "inputs">;
 
-/**
- * A copy of `value`, when it is bytes. The wasm glue trusts the `length` member of what it is handed,
- * which an object may define for itself; a copy has only its real length. The text of the error names
- * the argument and holds no value.
- */
+/** A copy of `value`, when it is bytes. The text of the error names the argument and holds no value. */
 function bytesArgument(argument: "catalog" | "response", value: unknown): Uint8Array {
   if (!(value instanceof Uint8Array)) {
     throw new TypeError(`${argument} must be a Uint8Array`);
   }
-  return new Uint8Array(value);
+  return ownBytes(value);
 }
 
 /** `value`, when it is a text. */

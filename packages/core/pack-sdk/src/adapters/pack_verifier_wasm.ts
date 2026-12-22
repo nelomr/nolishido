@@ -8,6 +8,7 @@ import {
   validatePack as wasmValidatePack,
   verifySignature as wasmVerifySignature,
 } from "../../wasm/nolishido_pack.js";
+import { ownBytes } from "../domain/own_bytes.ts";
 import type { AnswerArguments, RequestArguments } from "../domain/preview_arguments.ts";
 import type { PublisherKeyPair } from "../domain/publisher_key_pair.ts";
 import { packRefusal } from "../domain/wasm_answer_code.ts";
@@ -19,8 +20,24 @@ import {
 import type { Host } from "../ports/host.ts";
 
 /**
+ * `pair` with a copy of each key that is bytes. A key is read only when the verifier asks for it, so an
+ * entry that is no key pair, `null` included, still gets the verifier's own refusal.
+ */
+function withOwnKeys(pair: PublisherKeyPair): PublisherKeyPair {
+  return {
+    get ed25519() {
+      return ownBytes(pair.ed25519);
+    },
+    get mlDsa65() {
+      return ownBytes(pair.mlDsa65);
+    },
+  };
+}
+
+/**
  * Validates `envelope` with the wasm verifier's `validatePack` export: returns on `{ ok: true }`,
- * throws `PackValidationError` on any other answer.
+ * throws `PackValidationError` on any other answer. The verifier gets its own copy of the bytes; what is
+ * no `Uint8Array` reaches it as it is.
  */
 export function validatePackInWasm(
   envelope: Uint8Array,
@@ -28,7 +45,8 @@ export function validatePackInWasm(
   threshold: number,
   host: Host,
 ): void {
-  const refusal = packRefusal(wasmValidatePack(envelope, [...publisherKeys], threshold, host));
+  const keys = [...publisherKeys].map(withOwnKeys);
+  const refusal = packRefusal(wasmValidatePack(ownBytes(envelope), keys, threshold, host));
   if (refusal !== null) {
     throw refusal;
   }

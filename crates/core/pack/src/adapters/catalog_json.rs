@@ -7,20 +7,22 @@
 //! Two parses, as the manifest: a non-strict probe reads `catalog_schema` first, so an unknown
 //! schema is reported as such and never as an unknown member; then the strict schema-1 DTOs refuse
 //! unknown members, `null`, values of another type and repeated names at every level. Between them the
-//! values are only counted, so a text with too many is refused before any of them is built.
+//! values are only counted, so a text with too many is refused before any of them is built. The catalog of
+//! a pack is read in the same way from the text of its manifest, where only the member `catalog` counts.
 //!
 //! An object with a variant (`is`, `as`) is one DTO with every member optional: a serde
 //! enum tagged by that member gives no line and column for a fault inside it, and can accept a member
 //! of another variant. `catalog_members` checks which members each variant takes.
 
 use nolishido_trust::JsonObject;
+use serde::Deserialize;
 use serde::de::IgnoredAny;
-use serde::{Deserialize, Deserializer};
 use serde_json::Number;
 
 use super::catalog_members::catalog_parts;
+use super::present_member::present;
 use super::unique_name_map::UniqueNameMap;
-use super::value_count::holds_more_values;
+use super::value_count::{holds_more_values, member_holds_more_values};
 use crate::domain::{
     Catalog, CatalogError, CatalogFault, MOST_VALUES, MemberPointer, require_bounded_values,
 };
@@ -32,6 +34,12 @@ const KNOWN_CATALOG_SCHEMA: u64 = 1;
 #[derive(Deserialize)]
 struct CatalogSchemaProbe {
     catalog_schema: Number,
+}
+
+/// The member `catalog` of a pack manifest, read as `T`; every other member is ignored.
+#[derive(Deserialize)]
+struct CatalogMember<T> {
+    catalog: JsonObject<T>,
 }
 
 /// One text in each language.
@@ -224,11 +232,25 @@ pub fn parse_catalog(catalog: &[u8]) -> Result<Catalog, CatalogError> {
     Catalog::new(catalog_parts(dto)?)
 }
 
-/// Parses `catalog` as a JSON object of `T`.
-fn parse_object<'de, T: Deserialize<'de>>(
-    catalog: &'de [u8],
-) -> Result<JsonObject<T>, CatalogError> {
-    serde_json::from_slice(catalog).map_err(|error| unreadable(&error))
+/// As [`parse_catalog`], for the member `catalog` of the pack manifest `manifest`. A line and column are
+/// those of the manifest; a pointer starts at the catalog.
+///
+/// # Errors
+///
+/// Those of [`parse_catalog`].
+pub(super) fn parse_catalog_member(manifest: &[u8]) -> Result<Catalog, CatalogError> {
+    let JsonObject(probe) = parse_object::<CatalogMember<CatalogSchemaProbe>>(manifest)?;
+    require_known_schema(&probe.catalog.0.catalog_schema)?;
+    let is_over_limit = member_holds_more_values(manifest, "catalog", MOST_VALUES)
+        .map_err(|error| unreadable(&error))?;
+    require_bounded_values(is_over_limit)?;
+    let JsonObject(dto) = parse_object::<CatalogMember<CatalogDto>>(manifest)?;
+    Catalog::new(catalog_parts(dto.catalog.0)?)
+}
+
+/// Parses `text` as a JSON object of `T`.
+fn parse_object<'de, T: Deserialize<'de>>(text: &'de [u8]) -> Result<JsonObject<T>, CatalogError> {
+    serde_json::from_slice(text).map_err(|error| unreadable(&error))
 }
 
 /// The refusal of a text `serde_json` cannot read. The text of `error` is dropped, since it repeats
@@ -252,12 +274,4 @@ fn require_known_schema(schema: &Number) -> Result<(), CatalogError> {
         fault,
         &MemberPointer::Catalog.member("catalog_schema"),
     ))
-}
-
-/// The value of an optional member that is there: `null` is refused as any other value of another
-/// type, where `Option` alone reads it as a member left out.
-fn present<'de, D: Deserializer<'de>, T: Deserialize<'de>>(
-    deserializer: D,
-) -> Result<Option<T>, D::Error> {
-    T::deserialize(deserializer).map(Some)
 }

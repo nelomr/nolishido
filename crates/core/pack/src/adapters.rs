@@ -10,6 +10,7 @@ mod manifest_json;
 mod pack_installation;
 mod pack_validation;
 mod pack_verification;
+mod present_member;
 mod publisher_peek;
 mod response_json;
 mod unique_name_map;

@@ -12,10 +12,9 @@ use wasm_bindgen::prelude::*;
 
 use super::catalog_json::parse_catalog;
 use super::response_json::render_answer;
-use super::wasm_exports::{answer, object};
+use super::wasm_exports::{answer, catalog_refusal, object};
 use crate::domain::{
-    Answer, AnswerLine, AnswerRequest, CatalogError, PreviewError, RowsFrom, answer_fields,
-    build_request,
+    Answer, AnswerLine, AnswerRequest, PreviewError, RowsFrom, answer_fields, build_request,
 };
 
 /// Renders the answer of the question type `type_id` in `language` from a response body: answers
@@ -78,14 +77,6 @@ fn input_map(flat: Vec<String>) -> BTreeMap<String, String> {
         inputs.insert(name, value);
     }
     inputs
-}
-
-/// `{ error, at }` of a refused catalog.
-fn catalog_refusal(error: &CatalogError) -> JsValue {
-    object(&[
-        ("error", JsValue::from_str(error.code())),
-        ("at", JsValue::from_str(&error.at())),
-    ])
 }
 
 /// `{ error }` of a refused preview, with `input` when the refusal names one.

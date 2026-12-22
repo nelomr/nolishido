@@ -15,6 +15,8 @@
 //!   `catalog` section given as JSON arrays, a section given as `null`;
 //! - names unique in the manifest: a repeated asset name and a repeated language key;
 //! - required sections: a pack without a disclaimer, and one with only the required sections;
+//! - catalog checked with the pack: an empty catalog, an unknown catalog schema and too many values in
+//!   the catalog, an earlier fault that keeps its code, and as many values outside the catalog;
 //! - size limits: an envelope and an asset each of exactly the limit and of the limit plus one byte,
 //!   and an oversized envelope that the registry index does not list;
 //! - publisher signature and registry countersignature: the signed sample pack installed with its
@@ -44,6 +46,7 @@
 mod acquired_chain;
 mod anti_rollback_of_packs;
 mod api_hosts_within_the_publishers_allowed_hosts;
+mod catalog_checked_with_the_pack;
 mod computed_key_id;
 mod edited_sample_pack;
 mod fake_clock;

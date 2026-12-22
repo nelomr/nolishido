@@ -26,9 +26,10 @@ use crate::domain::{
 /// registry index does not list the requested pack id; [`PackError::EntryMismatch`] when the
 /// envelope or its manifest differs from the registry entry; [`PackError::Malformed`],
 /// [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`] when the manifest breaks
-/// the frozen pack manifest; [`PackError::Rollback`] when the version is lower than the highest
-/// seen; [`PackError::ApiHostNotAllowed`] and [`PackError::ModuleNotBuiltIn`] when the manifest
-/// names a host its publisher does not allow or a module that is not built in.
+/// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format;
+/// [`PackError::Rollback`] when the version is lower than the highest seen;
+/// [`PackError::ApiHostNotAllowed`] and [`PackError::ModuleNotBuiltIn`] when the manifest names a
+/// host its publisher does not allow or a module that is not built in.
 pub fn install(
     request: &InstallRequest<'_>,
     metadata: &InstallMetadata<'_>,

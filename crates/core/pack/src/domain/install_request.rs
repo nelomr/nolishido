@@ -6,33 +6,39 @@ use std::collections::BTreeSet;
 
 use nolishido_trust::{
     AcceptedPack, AcquiredPublishersList, AcquiredRegistryIndex, Digest, ModuleId, PackId,
-    SeenVersions, SignatureAlgorithm, TrustRoots,
+    PublisherId, SeenVersions, SignatureAlgorithm, TrustRoots,
 };
 
 /// What the caller asks to install: the requested pack id, its envelope bytes, the modules built
-/// into this build and the user's accepted record for the pack, if any.
+/// into this build, the user's accepted record for the pack, if any, and the publisher recorded for
+/// it, if any.
 pub struct InstallRequest<'a> {
     pack: PackId,
     envelope: &'a [u8],
     built_in_modules: &'a BTreeSet<ModuleId>,
     accepted: Option<&'a AcceptedPack>,
+    recorded_publisher: Option<&'a PublisherId>,
 }
 
 impl<'a> InstallRequest<'a> {
-    /// The request to install the pack `pack` from `envelope`, given the `built_in_modules` and
-    /// the `accepted` record.
+    /// The request to install the pack `pack` from `envelope`, given the `built_in_modules`,
+    /// the `accepted` record and the `recorded_publisher`: the publisher recorded for this full pack
+    /// id, and `None` only when there is no record. Two trust roots may list the same pack id, and
+    /// those are two packs.
     #[must_use]
     pub fn new(
         pack: PackId,
         envelope: &'a [u8],
         built_in_modules: &'a BTreeSet<ModuleId>,
         accepted: Option<&'a AcceptedPack>,
+        recorded_publisher: Option<&'a PublisherId>,
     ) -> Self {
         Self {
             pack,
             envelope,
             built_in_modules,
             accepted,
+            recorded_publisher,
         }
     }
 
@@ -54,6 +60,11 @@ impl<'a> InstallRequest<'a> {
     /// The user's accepted record for the pack, if any.
     pub(crate) fn accepted(&self) -> Option<&'a AcceptedPack> {
         self.accepted
+    }
+
+    /// The publisher recorded for the full pack id, if any.
+    pub(crate) fn recorded_publisher(&self) -> Option<&'a PublisherId> {
+        self.recorded_publisher
     }
 }
 

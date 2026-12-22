@@ -34,6 +34,23 @@ When an optional section is absent the core uses its neutral default and never f
 members are refused at the top level, inside `identity`, `api`, `disclaimer` and each `assets` entry, and
 everywhere in `catalog`, so any new member needs a format change.
 
+## Rules of the members
+
+| Member                                                         | Rule                                                                                                                                                                                  | Code                                                                         |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `id`, `publisher`, each of `required_modules`, each asset name | An [id](catalog-format.md#shapes) of 1 to 64 characters                                                                                                                               | `Member.Id`, `Member.Publisher`, `Member.RequiredModule`, `Member.AssetName` |
+| `version`                                                      | An integer from 1 to 9007199254740991                                                                                                                                                 | `Member.Version`                                                             |
+| `identity.name`                                                | Up to 100 characters per language, a [safe text](catalog-format.md#safe-texts) with at least one letter or digit                                                                      | `Member.Name`                                                                |
+| `api.hosts`                                                    | Lower-case DNS host names of two labels or more, up to 253 characters, the last label starting with a letter; no port, address or final dot; an international name in its `xn--` form | `Member.ApiHost`                                                             |
+| `disclaimer.text`                                              | Up to 20,000 characters per language, those of a [safe text](catalog-format.md#safe-texts) and line feeds, with at least one letter or digit                                          | `Member.Disclaimer`                                                          |
+| `identity.name`, `disclaimer.text`                             | Exactly the languages of the catalog                                                                                                                                                  | `Member.NameLanguages`, `Member.DisclaimerLanguages`                         |
+| `media_type` of an asset                                       | `image/png`, `image/jpeg`, `image/webp` or `image/svg+xml`                                                                                                                            | `Member.AssetMediaType`                                                      |
+
+They are judged after the catalog. U+115F, U+1160, U+3164, U+FFA0, U+13441 and U+13442 show nothing and do
+not count as letters; a later version of the app may also leave out a blank letter that Unicode adds. A
+module or a host listed twice counts once. Show the legal text in a box of its own that scrolls, and cut the
+height of the line of a name.
+
 ## Catalog format
 
 The format of `catalog`, its limits, the codes it is refused with and how its answers and requests are
@@ -53,11 +70,13 @@ with a `Catalog.` code, when it is installed and each time it is loaded.
 - Assets live inside the signed pack, in the `assets` map: each name maps to `media_type` and `data`,
   where `data` is strict standard base64 (padded; anything else is refused as malformed).
 - Size limits: 5 MiB per asset (5_242_880 bytes) and 25 MiB per pack (26_214_400 bytes), MiB = 2^20. The
-  pack total is measured on the envelope bytes given to install, before any parse; each asset is
-  measured on its decoded bytes. A value strictly greater than its limit is refused; exactly the limit
-  is accepted.
-- SVG is rendered only through `<img>` (no script execution); raster images are allowed; animations
-  only as Lottie JSON validated as data.
+  pack total is measured on the envelope bytes, before any parse; each asset is measured on its decoded
+  bytes. A value strictly greater than its limit is refused; exactly the limit is accepted.
+- A manifest holds at most 200,000 JSON values, itself included and `catalog` left out; more is
+  `Oversized.Values`. The catalog has a [limit of its own](catalog-format.md#limits).
+- An asset is an image and is shown only through `<img>`, where an SVG runs no script. The media type is
+  not compared with the bytes. An asset may be animated by its own format, and the app decides whether it
+  plays. Lottie needs a new media type.
 - Patterns of a pack (input kinds, validators) are evaluated only with the Rust `regex-lite` crate (native
   or wasm; linear time, so no ReDoS), never with JS `RegExp` or in TS code.
 - The HTTP executor allows HTTPS only, the pack's allowed hosts only, no redirects outside them, no
@@ -67,3 +86,12 @@ with a `Catalog.` code, when it is installed and each time it is loaded.
 - Rust is the only runtime verifier. `@nolishido/pack-sdk` is the publisher's authoring tool and validates
   packs with the same Rust verifier compiled to wasm, which holds the rules; its signature checks use
   the host's crypto (Node 26 `node:crypto`) through the signature port. Both share golden test vectors.
+
+## Loading an installed pack
+
+An install gives the full id, the version, the publisher and the SHA-256 of the envelope. The app records
+them and gives them back: id, version and hash, with the keys of its publisher, to load the pack, and the
+publisher to install its next version. A pack that differs from its record is refused, and so is a pack of
+another publisher (`PublisherChanged`): a new author uses a new id. A newer version of a pack seen before
+needs the recorded publisher (`PublisherNotRecorded`). An id is not a file name: name a stored pack by its
+hash.

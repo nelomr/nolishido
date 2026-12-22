@@ -9,6 +9,7 @@ use serde_json::{Value, json};
 
 use crate::rendered_answers::{catalog_with, lines_of, lines_of_type};
 use crate::sample_previews::{sample_catalog, sample_previews};
+use crate::seen_line::seen_lines;
 
 #[test]
 fn sample_answer() {
@@ -20,7 +21,7 @@ fn sample_answer() {
         .map(|case| {
             let answer = case
                 .rendered(&catalog, &case.language)
-                .map(|answer| (answer.language, answer.refused, answer.lines))
+                .map(|answer| (answer.language, answer.refused, seen_lines(answer.lines)))
                 .map_err(|error| error.code());
             (&case.response, answer)
         })

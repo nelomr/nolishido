@@ -5,19 +5,20 @@
 //! Scenarios "Golden signed envelope verifies in Rust" (which also realizes "Pack signed by the SDK
 //! is accepted by the Rust verifier") and "Golden tampered envelope is refused in Rust": each case
 //! of `signed_packs.json` is verified by `verify_pack` against its publisher keys (the golden's
-//! public keys under its key ids, with its threshold) with the real `AwsLcEd25519` and
-//! `AwsLcMlDsa65`. The refused case is checked to be the accepted case with one payload byte altered:
-//! the same keys and signatures, and decoded payloads of equal length that differ in one byte.
+//! public keys under its key ids, with its threshold) and the record of its own envelope, with the
+//! real `AwsLcSha256`, `AwsLcEd25519` and `AwsLcMlDsa65`. The refused case is checked to be the
+//! accepted case with one payload byte altered: the same keys and signatures, and decoded payloads of
+//! equal length that differ in one byte.
 
 use std::collections::HashSet;
 use std::num::NonZeroU32;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_pack::{PackError, verify_pack};
+use nolishido_pack::{LoadRequest, PackError, verify_pack};
 use nolishido_trust::{
-    AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, KeyId, PackId, RoleKey, RoleKeys, SignatureAlgorithm,
-    TrustError, Version,
+    AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, Digest as _, KeyId, PackId, RoleKey, RoleKeys,
+    SignatureAlgorithm, TrustError, Version,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -109,7 +110,7 @@ fn role_key(key: &GoldenKey) -> Result<RoleKey, String> {
     Ok(RoleKey::new(id, ed25519, ml_dsa_65))
 }
 
-/// What `verify_pack` takes for `case`: its publisher keys with its threshold, and its envelope
+/// What a load of `case` is given: its publisher keys with its threshold, and its envelope
 /// object serialized to bytes.
 fn verification_inputs(case: &SignedPackCase) -> Result<(RoleKeys, Vec<u8>), String> {
     let keys = case
@@ -121,6 +122,26 @@ fn verification_inputs(case: &SignedPackCase) -> Result<(RoleKeys, Vec<u8>), Str
     let envelope = serde_json::to_vec(&case.envelope)
         .map_err(|error| format!("case {}: envelope {error}", case.id))?;
     Ok((RoleKeys::new(keys, case.threshold), envelope))
+}
+
+/// The request to load `envelope` with the keys of `publisher`, recorded with the id and version of
+/// the sample pack and the SHA-256 of `envelope`.
+fn load_request<'a>(
+    envelope: &'a [u8],
+    publisher: &'a RoleKeys,
+) -> Result<LoadRequest<'a>, String> {
+    let sample: SamplePackIdentity =
+        serde_json::from_str(SAMPLE_PACK).map_err(|error| format!("sample_pack.json: {error}"))?;
+    let sha256 = AwsLcSha256
+        .sha256(envelope)
+        .map_err(|error| format!("SHA-256 of the envelope: {error:?}"))?;
+    Ok(LoadRequest::new(
+        PackId::new(sample.id),
+        Version::new(sample.version),
+        sha256,
+        envelope,
+        publisher,
+    ))
 }
 
 /// The bytes of `case`'s envelope `payload`, decoded from standard padded base64.
@@ -142,8 +163,9 @@ fn golden_signed_envelope_verifies_in_rust() {
     let (publisher, envelope) =
         verification_inputs(&case).unwrap_or_else(|error| panic!("{error}"));
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&AwsLcEd25519, &AwsLcMlDsa65];
+    let request = load_request(&envelope, &publisher).unwrap_or_else(|error| panic!("{error}"));
 
-    let verified = verify_pack(&envelope, &publisher, &algorithms)
+    let verified = verify_pack(&request, &AwsLcSha256, &algorithms)
         .expect("the golden envelope signed by the SDK is accepted");
 
     let sample: SamplePackIdentity =
@@ -189,8 +211,9 @@ fn golden_tampered_envelope_is_refused_in_rust() {
     let (publisher, envelope) =
         verification_inputs(&case).unwrap_or_else(|error| panic!("{error}"));
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&AwsLcEd25519, &AwsLcMlDsa65];
+    let request = load_request(&envelope, &publisher).unwrap_or_else(|error| panic!("{error}"));
 
-    let result = verify_pack(&envelope, &publisher, &algorithms);
+    let result = verify_pack(&request, &AwsLcSha256, &algorithms);
 
     assert!(
         matches!(result, Err(PackError::Trust(TrustError::ThresholdNotMet))),

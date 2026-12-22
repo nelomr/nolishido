@@ -6,7 +6,6 @@
 //! only, so a pack installed with metadata acquired while it was current keeps loading through
 //! `verify_pack`, which takes no clock and no network port, after that metadata has expired.
 
-use nolishido_pack::verify_pack;
 use nolishido_trust::{
     AcquisitionContext, AwsLcSha256, InMemorySeenVersions, MetadataKind, MinimumVersions,
     PublisherId, RoleKeys, TrustError, verify_publishers_list,
@@ -15,6 +14,7 @@ use nolishido_trust::{
 use crate::edited_sample_pack::signed_sample_pack_with;
 use crate::fake_clock::FakeClock;
 use crate::publishers_list_payload::publishers_list_text;
+use crate::recorded_pack::{load, sample_record};
 use crate::sample_pack::SAMPLE_PUBLISHER_ID;
 use crate::signed_envelope::{PUBLISHERS_LIST_PAYLOAD_TYPE, signed_text_by, with_fake_algorithms};
 use crate::trusted_root::{METADATA_EXPIRES_AT, NolishidoRoles};
@@ -58,12 +58,11 @@ fn installed_pack_loads_offline_after_expiry() {
         .expect("the pack installs with current metadata");
 
     // WHEN, at `expires_at`, acquiring that metadata again is refused, and the installed envelope is
-    // loaded with the publisher's keys, no clock and no network port.
+    // loaded with its record, the publisher's keys, no clock and no network port.
     let (reacquired, publisher_keys) =
         reacquire_at_expiry().expect("the valid chain's publishers list verifies again");
-    let loaded = with_fake_algorithms(|algorithms| {
-        verify_pack(envelope.as_bytes(), &publisher_keys, algorithms)
-    });
+    let record = sample_record(&envelope).expect("the SHA-256 of the envelope is available");
+    let loaded = load(&record, &envelope, &publisher_keys, &AwsLcSha256);
 
     // THEN the acquisition is refused as expired (the Nolishido root shares that `expires_at` and is
     // checked first by the gate) and the pack loads as the one installed.

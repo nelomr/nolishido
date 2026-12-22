@@ -4,32 +4,31 @@
 
 use std::collections::BTreeSet;
 
-use nolishido_trust::{ApiHost, FullPackId, ModuleId, Review, Version};
+use nolishido_trust::{ApiHost, FullPackId, ModuleId, PublisherId, Review, Version};
+
+use super::Manifest;
 
 /// A pack that passed every install check; built only by `install`.
 #[derive(Debug)]
 pub struct InstalledPack {
     full_id: FullPackId,
-    version: Version,
+    sha256: [u8; 32],
     review: Review,
-    api_hosts: BTreeSet<ApiHost>,
-    modules: BTreeSet<ModuleId>,
+    manifest: Manifest,
 }
 
 impl InstalledPack {
     pub(crate) fn new(
         full_id: FullPackId,
-        version: Version,
+        sha256: [u8; 32],
         review: Review,
-        api_hosts: BTreeSet<ApiHost>,
-        modules: BTreeSet<ModuleId>,
+        manifest: Manifest,
     ) -> Self {
         Self {
             full_id,
-            version,
+            sha256,
             review,
-            api_hosts,
-            modules,
+            manifest,
         }
     }
 
@@ -42,7 +41,19 @@ impl InstalledPack {
     /// The installed pack version.
     #[must_use]
     pub fn version(&self) -> Version {
-        self.version
+        self.manifest.version()
+    }
+
+    /// The publisher the manifest names.
+    #[must_use]
+    pub fn publisher(&self) -> &PublisherId {
+        self.manifest.publisher()
+    }
+
+    /// The SHA-256 of the installed envelope.
+    #[must_use]
+    pub fn sha256(&self) -> [u8; 32] {
+        self.sha256
     }
 
     /// The review status of the installed version.
@@ -54,12 +65,12 @@ impl InstalledPack {
     /// The manifest's API hosts, empty when the manifest names none.
     #[must_use]
     pub fn api_hosts(&self) -> &BTreeSet<ApiHost> {
-        &self.api_hosts
+        self.manifest.api_hosts()
     }
 
     /// The manifest's required modules, empty when the manifest names none.
     #[must_use]
     pub fn modules(&self) -> &BTreeSet<ModuleId> {
-        &self.modules
+        self.manifest.modules()
     }
 }

@@ -18,9 +18,9 @@ use std::fmt::Debug;
 use nolishido_pack::{InstallMetadata, InstallPorts, InstallRequest, install};
 use nolishido_trust::{
     AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext, AwsLcSha256,
-    InMemorySeenVersions, MetadataKind, MinimumVersions, ModuleId, PackId, Role, RoleKeys,
-    SeenVersions as _, Timestamp, TrustError, TrustRootId, TrustRoots, VerifiedRoot, Version,
-    VersionedItem, verify_publishers_list, verify_registry_index,
+    InMemorySeenVersions, MetadataKind, MinimumVersions, ModuleId, PackId, PublisherId, Role,
+    RoleKeys, SeenVersions as _, Timestamp, TrustError, TrustRootId, TrustRoots, VerifiedRoot,
+    Version, VersionedItem, verify_publishers_list, verify_registry_index,
 };
 use serde_json::{Value, json};
 
@@ -29,7 +29,7 @@ use crate::edited_sample_pack::signed_sample_pack_with;
 use crate::fake_clock::FakeClock;
 use crate::publishers_list_payload::publishers_list_text;
 use crate::registry_index_payload::{ListedPack, registry_index_text};
-use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID};
+use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID, SAMPLE_PUBLISHER_ID};
 use crate::signed_envelope::{
     PUBLISHERS_LIST_PAYLOAD_TYPE, REGISTRY_INDEX_PAYLOAD_TYPE, ROOT_PAYLOAD_TYPE, signed_text_by,
     with_fake_algorithms,
@@ -519,12 +519,15 @@ impl Holder {
         Some(true)
     }
 
+    /// Installs the pack of `envelope`, with the sample publisher recorded once a pack was accepted.
     fn present_pack(&self, envelope: &[u8]) -> Option<bool> {
         let (_, list) = self.list.as_ref()?;
         let (_, index) = self.index.as_ref()?;
         let built_in_modules = BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())]);
         let pack = PackId::new(SAMPLE_PACK_ID.to_owned());
-        let request = InstallRequest::new(pack, envelope, &built_in_modules, None);
+        let publisher = PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned());
+        let recorded = self.accepted.pack.is_some().then_some(&publisher);
+        let request = InstallRequest::new(pack, envelope, &built_in_modules, None, recorded);
         let metadata = InstallMetadata::new(&self.trust_roots, list, index);
         let installed = with_fake_algorithms(|algorithms| {
             let ports = InstallPorts::new(algorithms, &AwsLcSha256, &self.seen);

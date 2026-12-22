@@ -4,10 +4,11 @@ Read when: writing the catalog of a pack, or changing what a catalog may hold or
 
 The catalog is the `catalog` member of a [pack manifest](pack.md). It lists question types: which inputs
 each takes, which request it sends and how its answer reads. It is data only. `validatePack` checks it,
-and so does the app each time it installs or loads a pack: after the manifest members, the required
-sections and the assets, so a pack with an earlier fault keeps that fault's code. The
-[pack SDK](../../packages/core/pack-sdk/README.md) previews the answer and the request of a type from the
-catalog on its own, as a JSON file.
+and so does the app each time it installs or loads a pack: after the number of values, the shape, the
+required sections and the assets of the manifest, and before the
+[rules of its members](pack.md#rules-of-the-members), so a pack with an earlier fault keeps that fault's
+code. The [pack SDK](../../packages/core/pack-sdk/README.md) previews the answer and the request of a type
+from the catalog on its own, as a JSON file.
 
 The examples come from a sample catalog of a library:
 [sample_catalog.json](../../crates/core/pack/tests/golden/sample_catalog.json), with its expected
@@ -345,7 +346,7 @@ an array as a list; anything else as `not_available`. An empty array prints `non
 A `rows` block prints `- ` and its template for at most ten items: the first ten, or with `from: "end"` the
 last ten in the received order. An empty array gives the line `none`. A member that is not an array gives
 `unavailable`, else `not_available`. When rows are left out, the answer holds an entry after them with the
-number shown, the total and the end, and no words, so each app words it.
+number shown, the number of rows received and the end, and no words, so each app words it.
 
 ### Text from the response
 
@@ -390,9 +391,10 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | Bytes of UTF-8 in the lines of an answer, the `- ` of rows and the pack's words included  | 1,048,576             | `Preview.Limit`         |
 | Rows a block shows                                                                        | 10                    | none: they are left out |
 
-In a pack, the 100,000 values are those of `catalog` alone. The response is counted before anything is built
-from it, and printing stops where a limit of the answer is passed. The length of a response in bytes and of
-all the values given is up to the program that reads them.
+In a pack, the 100,000 values are those of `catalog` alone; the rest of the manifest has a
+[limit of its own](pack.md#assets-and-safety). The response is counted before anything is built from it, and
+printing stops where a limit of the answer is passed. The length of a response in bytes and of all the
+values given is up to the program that reads them.
 
 ## Rules and codes
 
@@ -420,10 +422,11 @@ all the values given is up to the program that reads them.
 ## Order of checks
 
 Checking stops at the first fault. Two orders are promised: `catalog_schema` before all else, and the
-catalog after the rest of a manifest. Inside the catalog, each check covers all of it before the next:
-version, number of values, the strict reading (`Shape`), the other shape rules, the other limits, `Language`,
-`Text`, `Id`, `Reference`, `Placeholder`, `Answer`, `Route`, `Input`, `Pattern`, `Kind`. The list of
-`languages` is judged before any text, and all limits before any pattern is compiled or matched.
+catalog after the number of values, the shape, the sections and the assets of a manifest. Inside the
+catalog, each check covers all of it before the next: version, number of values, the strict reading
+(`Shape`), the other shape rules, the other limits, `Language`, `Text`, `Id`, `Reference`, `Placeholder`,
+`Answer`, `Route`, `Input`, `Pattern`, `Kind`. The list of `languages` is judged before any text, and all
+limits before any pattern is compiled or matched.
 
 ## Places
 

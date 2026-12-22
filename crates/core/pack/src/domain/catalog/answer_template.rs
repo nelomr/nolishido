@@ -27,6 +27,7 @@ pub(crate) struct BlockRows {
 
 /// The end of a list that the rows of an answer come from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum RowsFrom {
     /// The first rows, as received.
     Start,

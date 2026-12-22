@@ -6,7 +6,8 @@ use nolishido_trust::{PackId, PublisherId, Version};
 
 use super::Manifest;
 
-/// A pack whose signature, payload type and manifest were verified; built only by `verify_pack`.
+/// A pack whose signature, payload type and manifest were verified; built only by
+/// verifying its envelope.
 #[derive(Debug)]
 pub struct VerifiedPack {
     manifest: Manifest,
@@ -38,5 +39,10 @@ impl VerifiedPack {
     /// The verified manifest.
     pub(crate) fn manifest(&self) -> &Manifest {
         &self.manifest
+    }
+
+    /// The verified manifest, taken out of the pack.
+    pub(crate) fn into_manifest(self) -> Manifest {
+        self.manifest
     }
 }

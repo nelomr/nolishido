@@ -148,7 +148,7 @@ pub(crate) fn names_in<'a>(names: impl Iterator<Item = &'a str>) -> BTreeSet<&'a
 }
 
 /// Whether `id` is a lower-case letter or a digit, then any of those, `.`, `_` and `-`.
-fn is_id(id: &str) -> bool {
+pub(crate) fn is_id(id: &str) -> bool {
     let is_lower_alphanumeric = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
     id.len() <= LONGEST_NAME
         && id.bytes().next().is_some_and(is_lower_alphanumeric)

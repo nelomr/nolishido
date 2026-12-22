@@ -8,20 +8,19 @@
 use std::collections::BTreeMap;
 use std::error::Error;
 
-use nolishido_pack::{
-    Answer, AnswerLine, AnswerRequest, Catalog, PreviewError, parse_catalog, render_answer,
-};
+use nolishido_pack::{Answer, AnswerRequest, Catalog, PreviewError, parse_catalog, render_answer};
 use serde_json::Value;
 
 use crate::built_requests::{Refusal, refusal_parts};
 use crate::minimal_catalog::minimal_catalog_with;
+use crate::seen_line::{SeenLine, seen_lines};
 
 /// The input the question type of the minimal catalog requires, and a value it takes. It is given to every
 /// answer rendered for its lines.
 const REQUIRED_INPUT: (&str, &str) = ("branch", "central");
 
 /// The lines of an answer, or the code of its refusal.
-pub type Lines = Result<Vec<AnswerLine>, &'static str>;
+pub type Lines = Result<Vec<SeenLine>, &'static str>;
 
 /// The minimal catalog changed by `edit`, parsed.
 pub fn catalog_with(edit: impl FnOnce(&mut Value)) -> Result<Catalog, Box<dyn Error>> {
@@ -42,7 +41,7 @@ pub fn lines_of(catalog: &Catalog, response: &str) -> Lines {
 /// As `lines_of`, for the question type `type_id`.
 pub fn lines_of_type(catalog: &Catalog, type_id: &str, response: &str) -> Lines {
     rendered(catalog, type_id, "en", &[REQUIRED_INPUT], response)
-        .map(|answer| answer.lines)
+        .map(|answer| seen_lines(answer.lines))
         .map_err(|error| error.code())
 }
 
@@ -51,7 +50,7 @@ pub fn answer_in(
     catalog: &Catalog,
     language: &str,
     response: &str,
-) -> Result<(String, Vec<AnswerLine>), &'static str> {
+) -> Result<(String, Vec<SeenLine>), &'static str> {
     rendered(
         catalog,
         "branch-hours",
@@ -59,7 +58,7 @@ pub fn answer_in(
         &[REQUIRED_INPUT],
         response,
     )
-    .map(|answer| (answer.language, answer.lines))
+    .map(|answer| (answer.language, seen_lines(answer.lines)))
     .map_err(|error| error.code())
 }
 
@@ -69,10 +68,10 @@ pub fn answer_to_inputs(
     catalog: &Catalog,
     inputs: &[(&str, &str)],
     response: &str,
-) -> Result<(bool, Vec<AnswerLine>), &'static str> {
+) -> Result<(bool, Vec<SeenLine>), &'static str> {
     let inputs = [inputs, &[REQUIRED_INPUT]].concat();
     rendered(catalog, "branch-hours", "en", &inputs, response)
-        .map(|answer| (answer.refused, answer.lines))
+        .map(|answer| (answer.refused, seen_lines(answer.lines)))
         .map_err(|error| error.code())
 }
 
@@ -114,9 +113,9 @@ fn rendered(
 }
 
 /// The lines a scenario expects, each a text.
-pub fn text_lines(texts: &[&str]) -> Vec<AnswerLine> {
+pub fn text_lines(texts: &[&str]) -> Vec<SeenLine> {
     texts
         .iter()
-        .map(|text| AnswerLine::Text((*text).to_owned()))
+        .map(|text| SeenLine::Text((*text).to_owned()))
         .collect()
 }

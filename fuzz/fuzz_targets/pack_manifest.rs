@@ -7,14 +7,26 @@
 #![no_main]
 
 use libfuzzer_sys::fuzz_target;
-use nolishido_fuzz::{PACK_PAYLOAD_TYPE, test_role, with_accept_all, wrapped};
-use nolishido_pack::{PackError, VerifiedPack, verify_pack};
+use nolishido_fuzz::{LastByteDigest, PACK_PAYLOAD_TYPE, test_role, with_accept_all, wrapped};
+use nolishido_pack::{LoadRequest, PackError, VerifiedPack, verify_pack};
+use nolishido_trust::{Digest as _, PackId, TrustError, Version};
 
 const SEED: &[u8] = include_bytes!("../seeds/pack_manifest/valid");
 
 fn call(input: &[u8]) -> Result<VerifiedPack, PackError> {
     let envelope = wrapped(PACK_PAYLOAD_TYPE, input);
-    with_accept_all(|algorithms| verify_pack(&envelope, &test_role(), algorithms))
+    let sha256 = LastByteDigest
+        .sha256(&envelope)
+        .map_err(|_| TrustError::DigestUnavailable)?;
+    let publisher_keys = test_role();
+    let request = LoadRequest::new(
+        PackId::new("sample-pack".to_owned()),
+        Version::new(1),
+        sha256,
+        &envelope,
+        &publisher_keys,
+    );
+    with_accept_all(|algorithms| verify_pack(&request, &LastByteDigest, algorithms))
 }
 
 fn require_accepted_seed() {

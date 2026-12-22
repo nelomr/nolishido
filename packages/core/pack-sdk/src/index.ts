@@ -42,7 +42,8 @@ const PACK_PAYLOAD_TYPE = "application/vnd.nolishido.pack+json";
 
 /**
  * The signed pack envelope of `payload` (the caller's manifest bytes, signed as given and not
- * validated): `signEnvelope` under the payload type `application/vnd.nolishido.pack+json`.
+ * validated): `signEnvelope` under the payload type `application/vnd.nolishido.pack+json`. Throws a
+ * `TypeError` when a signature is repeated, as when a key is given twice.
  */
 export function signPack(
   payload: Uint8Array,
@@ -56,7 +57,8 @@ export function signPack(
  * UTF-8 JSON with `payloadType`, `payload` and `signatures[{alg, keyid, sig}]` (standard padded
  * base64), exactly as the Rust verifier reads it. Per key, one Ed25519 then one ML-DSA-65 signature
  * over the DSSE v1 pre-authentication encoding, under the key id computed from the key's raw public
- * keys (`computeKeyId`), assembled by `assembleEnvelope`.
+ * keys (`computeKeyId`), assembled by `assembleEnvelope`. Throws a `TypeError` when a signature is
+ * repeated, as when a key is given twice.
  */
 export function signEnvelope(
   payloadType: string,

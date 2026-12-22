@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! The publisher peek (install step 4): the publisher a pack manifest names, read before the
-//! signature is checked, only to find the publisher's keys that `verify_pack` checks it against.
+//! signature is checked, only to find the publisher's keys that `verified_pack` checks it against.
 
 use nolishido_trust::{JsonObject, MalformedReason, PublisherId, parse_envelope};
 use serde::Deserialize;

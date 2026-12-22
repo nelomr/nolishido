@@ -19,7 +19,7 @@ const ASSET_BYTE: u8 = 0x5a;
 const FULL_FILLER_ASSET_LEN: usize = 5_242_880;
 
 /// The decoded length of the third filler asset: with the two full ones it brings the sample
-/// pack's envelope about a hundred bytes under 25 MiB.
+/// pack's envelope about 150 bytes under 25 MiB.
 const LAST_FILLER_ASSET_LEN: usize = 4_256_000;
 
 /// The sample pack whose only asset, `logo`, decodes to `decoded_len` bytes, signed by the sample
@@ -65,7 +65,7 @@ pub fn decoded_asset_len(envelope: &str, name: &str) -> Option<usize> {
 /// An asset entry whose `data` is `decoded_len` bytes in standard base64.
 fn asset_of(decoded_len: usize) -> Value {
     json!({
-        "media_type": "application/octet-stream",
+        "media_type": "image/png",
         "data": STANDARD.encode(vec![ASSET_BYTE; decoded_len]),
     })
 }

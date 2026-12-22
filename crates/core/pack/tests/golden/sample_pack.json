@@ -389,5 +389,10 @@
   "entity_kinds": {},
   "onboarding": {},
   "required_modules": ["sample-module"],
-  "assets": { "logo": { "media_type": "text/plain", "data": "U2FtcGxlIGFzc2V0Lg==" } }
+  "assets": {
+    "logo": {
+      "media_type": "image/svg+xml",
+      "data": "PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4="
+    }
+  }
 }

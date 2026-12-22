@@ -7,6 +7,8 @@
 // with the `vp pack` step of its own `build` script into a temporary directory; the module
 // specifiers of the import and export statements of `envelope.mjs`, `envelope.d.mts` and every
 // chunk they import are checked, not their raw text (a doc comment may name `node:*`).
+// Requirement "Repeated signature is not assembled" (pack-authoring): `assembleEnvelope` refuses two
+// signatures with the same algorithm and key id.
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -17,6 +19,8 @@ import { fileURLToPath } from "node:url";
 
 import { parseSync } from "vite-plus";
 import { describe, expect, it } from "vite-plus/test";
+
+import { assembleEnvelope, type EnvelopeSignature } from "../src/envelope.ts";
 
 const PACKAGE_DIR = new URL("../", import.meta.url);
 const PACKAGE_JSON = new URL("../package.json", import.meta.url);
@@ -122,5 +126,27 @@ describe("Pack SDK envelope subpath assembles an envelope on any host", () => {
     } finally {
       rmSync(outDir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("Repeated signature is not assembled", () => {
+  it("Envelope with a repeated signature is not assembled", () => {
+    const keyid = "21".repeat(32);
+    const ed25519: EnvelopeSignature = { alg: "ed25519", keyid, sig: new Uint8Array(64) };
+    const mlDsa65: EnvelopeSignature = { alg: "ml-dsa-65", keyid, sig: new Uint8Array(3309) };
+    const anotherEd25519: EnvelopeSignature = { ...ed25519, sig: new Uint8Array(64).fill(1) };
+    const payload = new TextEncoder().encode("test payload");
+
+    const assemble = (): Uint8Array =>
+      assembleEnvelope("application/vnd.nolishido.pack+json", payload, [
+        ed25519,
+        mlDsa65,
+        anotherEd25519,
+      ]);
+
+    expect(assemble).toThrow(TypeError);
+    expect(assemble).toThrow(/^signatures\b/u);
+    expect(assemble).toThrow("ed25519");
+    expect(assemble).toThrow(keyid);
   });
 });

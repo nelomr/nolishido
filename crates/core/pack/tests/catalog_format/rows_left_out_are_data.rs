@@ -5,10 +5,11 @@
 //! Requirement "Rows left out are data": an answer says how many rows it leaves out in an entry of its
 //! own, with no wording.
 
-use nolishido_pack::{AnswerLine, RowsFrom};
+use nolishido_pack::RowsFrom;
 use serde_json::json;
 
 use crate::rendered_answers::{catalog_answering, lines_of, text_lines};
+use crate::seen_line::SeenLine;
 
 #[test]
 fn count_of_rows_left_out() {
@@ -27,12 +28,12 @@ fn count_of_rows_left_out() {
         "- 3", "- 4", "- 5", "- 6", "- 7", "- 8", "- 9", "- 10", "- 11", "- 12",
     ]);
     last_ten_of_twelve.extend([
-        AnswerLine::RowsLeftOut {
+        SeenLine::RowsLeftOut {
             shown: 10,
             total: 12,
             from: RowsFrom::End,
         },
-        AnswerLine::Text("Ask at the desk for more".to_owned()),
+        SeenLine::Text("Ask at the desk for more".to_owned()),
     ]);
     assert_eq!(
         [

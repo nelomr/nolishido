@@ -5,8 +5,8 @@
 //! The acquired trust metadata of one install, built from the parts an install pipeline scenario
 //! changes (the list of trust roots, the acquired publishers list and the acquired registry index),
 //! by default the valid chain whose registry index lists a given entry; the install of an
-//! envelope against it with a given seen-versions store; and the Nolishido root id, computed on its
-//! own.
+//! envelope against it with a given seen-versions store and recorded publisher; and the Nolishido
+//! root id, computed on its own.
 
 use std::collections::BTreeSet;
 
@@ -14,13 +14,15 @@ use nolishido_pack::{
     InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, install,
 };
 use nolishido_trust::{
-    AcquiredPublishersList, AcquiredRegistryIndex, AwsLcSha256, ModuleId, PackId, SeenVersions,
-    TrustError, TrustRootId, TrustRoots,
+    AcquiredPublishersList, AcquiredRegistryIndex, AwsLcSha256, InMemorySeenVersions, ModuleId,
+    PackId, PublisherId, SeenVersions, TrustError, TrustRootId, TrustRoots,
 };
 
-use crate::publishers_list_payload::{acquired_list, publishers_list_text};
+use crate::publishers_list_payload::{
+    acquired_list, publishers_list_text, publishers_list_text_of,
+};
 use crate::registry_index_payload::{ListedPack, acquired_index, registry_index_text};
-use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID};
+use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID, SAMPLE_PACK_VERSION};
 use crate::signed_envelope::with_fake_algorithms;
 use crate::trusted_root::NolishidoRoles;
 
@@ -75,11 +77,22 @@ impl AcquiredChain {
     }
 
     /// Installs `envelope` requested as the sample pack id, with the sample module built in, no
-    /// accepted record, both fake algorithms, the real SHA-256 and `seen_versions`.
+    /// accepted record, no publisher recorded, both fake algorithms, the real SHA-256 and
+    /// `seen_versions`.
     pub fn install(
         &self,
         envelope: &str,
         seen_versions: &dyn SeenVersions,
+    ) -> Result<InstalledPack, PackError> {
+        self.install_recorded(envelope, seen_versions, None)
+    }
+
+    /// Installs `envelope` as `install` does, with the publisher recorded for the sample pack.
+    pub fn install_recorded(
+        &self,
+        envelope: &str,
+        seen_versions: &dyn SeenVersions,
+        recorded_publisher: Option<&PublisherId>,
     ) -> Result<InstalledPack, PackError> {
         let built_in_modules = BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())]);
         let request = InstallRequest::new(
@@ -87,6 +100,7 @@ impl AcquiredChain {
             envelope.as_bytes(),
             &built_in_modules,
             None,
+            recorded_publisher,
         );
         let metadata = InstallMetadata::new(
             &self.trust_roots,
@@ -98,6 +112,27 @@ impl AcquiredChain {
             install(&request, &metadata, &ports)
         })
     }
+}
+
+/// The code of the refusal when `envelope`, listed as the sample pack, is installed and the only
+/// publisher listed is `publisher`, with the keys of the sample publisher and `api_host` as its only
+/// allowed API host; `Ok` when it is accepted. The outer error is a fixture failure.
+pub fn installed_from(
+    publisher: &str,
+    api_host: &str,
+    envelope: &str,
+) -> Result<Result<(), String>, TrustError> {
+    let pack = ListedPack {
+        id: SAMPLE_PACK_ID,
+        version: SAMPLE_PACK_VERSION,
+        envelope,
+    };
+    let list_text = publishers_list_text_of(publisher, api_host);
+    let chain = AcquiredChain::nolishido(&list_text, |text| registry_index_text(text, &pack))?;
+    Ok(chain
+        .install(envelope, &InMemorySeenVersions::default())
+        .map(|_| ())
+        .map_err(|error| error.code()))
 }
 
 /// The trust root id of the Nolishido root of the scenarios, from its root metadata verified on

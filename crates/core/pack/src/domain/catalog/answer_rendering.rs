@@ -35,6 +35,7 @@ pub struct AnswerRequest<'a> {
 
 /// The answer to a question: the template of its type, filled with the values of one response.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Answer {
     /// The language of the answer, as the catalog spells it.
     pub language: String,
@@ -46,10 +47,12 @@ pub struct Answer {
 
 /// A line of an answer.
 #[derive(Debug, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AnswerLine {
     /// The text of the line.
     Text(String),
     /// The rows before this entry are not all there are. It has no wording, so each app gives its own.
+    #[non_exhaustive]
     RowsLeftOut {
         /// How many rows the answer shows.
         shown: usize,

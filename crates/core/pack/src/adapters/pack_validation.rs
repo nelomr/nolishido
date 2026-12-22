@@ -8,7 +8,7 @@ use nolishido_trust::{
     Digest, KeyId, MalformedReason, RoleKey, RoleKeys, SignatureAlgorithm, TrustError,
 };
 
-use super::pack_verification::verify_pack;
+use super::pack_verification::verified_pack;
 use crate::domain::PackError;
 
 /// The raw public keys of one publisher key: named fields, since the two keys have the same type
@@ -23,14 +23,15 @@ pub struct PublisherKeyPair<'a> {
 
 /// Validates a pack envelope against the publisher's raw public keys, with no registry or
 /// publishers metadata: each key id is computed through the `Digest` port, then the keys and the
-/// threshold become the publisher's `RoleKeys` and `verify_pack` runs. The wasm export and the
-/// native golden refusal runner call this one function, so both sides run the same checks.
+/// threshold become the publisher's `RoleKeys` and the envelope is verified against them, with no
+/// record to compare. The wasm export and the native golden refusal runner call this one function, so
+/// both sides run the same checks.
 ///
 /// # Errors
 ///
 /// [`PackError::Trust`] with [`TrustError::Malformed`] (`Shape`) when `threshold` is 0, with
 /// [`TrustError::DigestUnavailable`] when a key id cannot be computed; otherwise the errors of
-/// [`verify_pack`].
+/// [`verify_pack`](super::verify_pack) that need no record.
 pub fn validate_pack(
     envelope: &[u8],
     publisher_keys: &[PublisherKeyPair<'_>],
@@ -45,7 +46,7 @@ pub fn validate_pack(
         .iter()
         .map(|pair| role_key(pair, digest))
         .collect::<Result<Vec<_>, _>>()?;
-    verify_pack(envelope, &RoleKeys::new(keys, threshold), algorithms).map(|_| ())
+    verified_pack(envelope, &RoleKeys::new(keys, threshold), algorithms).map(|_| ())
 }
 
 /// The role key of a raw pair, its key id computed through `digest`.

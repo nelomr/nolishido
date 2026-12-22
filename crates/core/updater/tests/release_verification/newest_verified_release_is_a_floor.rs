@@ -116,10 +116,13 @@ fn kept_manifest_stays_a_floor_when_the_root_is_renewed_with_the_same_keys() {
     );
 
     let result = release_after_walk(&mut roots, &source, &check, NOW);
-    let root_version = primary_version(&roots);
 
     assert!(
-        matches!((root_version, &result), (2, Err(UpdaterError::Rollback))),
-        "expected root version 2 and Rollback, got version {root_version} and {result:?}"
+        primary_version(&roots) == 2,
+        "the renewed root must be trusted"
+    );
+    assert!(
+        matches!(result, Err(UpdaterError::Rollback)),
+        "expected Rollback, got {result:?}"
     );
 }

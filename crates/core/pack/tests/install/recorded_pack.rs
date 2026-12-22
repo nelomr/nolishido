@@ -63,3 +63,11 @@ pub fn load(
     );
     with_fake_algorithms(|algorithms| verify_pack(&request, digest, algorithms))
 }
+
+/// The code of the refusal when `envelope` is loaded as an installed pack, with its own record; `Ok` when
+/// it is accepted. The outer error is a fixture failure.
+pub fn loaded(envelope: &str) -> Result<Result<(), String>, TrustError> {
+    let keys = listed_publisher_keys()?;
+    let result = load(&sample_record(envelope)?, envelope, &keys, &AwsLcSha256);
+    Ok(result.map(|_| ()).map_err(|error| error.code()))
+}

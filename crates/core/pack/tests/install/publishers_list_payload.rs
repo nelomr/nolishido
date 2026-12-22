@@ -30,9 +30,15 @@ pub fn sample_publisher_keys() -> SigningKeySet {
 /// The payload text of the publishers list listing only the sample publisher, whose allowed API
 /// hosts are the sample API host.
 pub fn publishers_list_text() -> String {
+    publishers_list_text_of(SAMPLE_PUBLISHER_ID, SAMPLE_API_HOST)
+}
+
+/// The payload text of the publishers list listing only the publisher `id`, with the keys of the
+/// sample publisher and `api_host` as its only allowed API host.
+pub fn publishers_list_text_of(id: &str, api_host: &str) -> String {
     let mut publisher = sample_publisher_keys().listed();
-    publisher.insert("id".to_owned(), json!(SAMPLE_PUBLISHER_ID));
-    publisher.insert("api_hosts".to_owned(), json!([SAMPLE_API_HOST]));
+    publisher.insert("id".to_owned(), json!(id));
+    publisher.insert("api_hosts".to_owned(), json!([api_host]));
     json!({
         "version": LIST_VERSION,
         "expires_at": METADATA_EXPIRES_AT,

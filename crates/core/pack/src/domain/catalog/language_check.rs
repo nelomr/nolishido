@@ -72,7 +72,7 @@ fn is_language_tag(tag: &str) -> bool {
 }
 
 /// Whether the tags of `texts` are the distinct `languages`, spelled the same.
-fn holds_exactly<T>(texts: &BTreeMap<String, T>, languages: &[String]) -> bool {
+pub(crate) fn holds_exactly<T>(texts: &BTreeMap<String, T>, languages: &[String]) -> bool {
     texts.len() == languages.len()
         && languages
             .iter()

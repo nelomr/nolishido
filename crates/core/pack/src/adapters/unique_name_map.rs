@@ -29,11 +29,6 @@ impl<V> UniqueNameMap<V> {
     pub(super) fn into_map(self) -> BTreeMap<String, V> {
         self.0
     }
-
-    /// The values, in name order.
-    pub(super) fn into_values(self) -> impl Iterator<Item = V> {
-        self.0.into_values()
-    }
 }
 
 impl<'de, V: Deserialize<'de>> Deserialize<'de> for UniqueNameMap<V> {

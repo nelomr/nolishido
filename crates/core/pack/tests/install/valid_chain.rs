@@ -58,7 +58,16 @@ impl ValidChain {
     /// accepted record, no publisher recorded, both fake algorithms, the real SHA-256 and no pack
     /// version seen.
     pub fn install(&self, envelope: &str) -> Result<InstalledPack, PackError> {
-        let built_in_modules = BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())]);
+        self.install_built_with(SAMPLE_MODULE, envelope)
+    }
+
+    /// Installs `envelope` as `install` does, with `module` as the only module built in.
+    pub fn install_built_with(
+        &self,
+        module: &str,
+        envelope: &str,
+    ) -> Result<InstalledPack, PackError> {
+        let built_in_modules = BTreeSet::from([ModuleId::new(module.to_owned())]);
         let request = InstallRequest::new(
             PackId::new(SAMPLE_PACK_ID.to_owned()),
             envelope.as_bytes(),
@@ -77,4 +86,14 @@ impl ValidChain {
             install(&request, &metadata, &ports)
         })
     }
+}
+
+/// The code of the refusal when `envelope`, listed in the valid chain, is installed; `Ok` when it is
+/// accepted. The outer error is a fixture failure.
+pub fn installed(envelope: &str) -> Result<Result<(), String>, TrustError> {
+    let chain = ValidChain::listing(envelope)?;
+    Ok(chain
+        .install(envelope)
+        .map(|_| ())
+        .map_err(|error| error.code()))
 }

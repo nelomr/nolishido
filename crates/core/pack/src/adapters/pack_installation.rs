@@ -14,12 +14,13 @@ use crate::domain::{
 };
 
 /// Installs the requested pack: checks its envelope bytes against the acquired trust metadata and
-/// the publisher's keys, in the install order, each stage fail
-/// closed, then records the version seen and returns the installed pack.
+/// the publisher's keys, in the install order, the rules of the members of its manifest after its
+/// catalog, each stage fail closed, then records the version seen and returns the installed pack.
 ///
 /// # Errors
 ///
-/// [`PackError::Oversized`] when the envelope or an asset exceeds its size limit;
+/// [`PackError::Oversized`] when the envelope, an asset or the number of values of the manifest exceeds
+/// its limit;
 /// [`PackError::Trust`] for envelope, trust and port failures (a trust root that is not listed, a
 /// publishers list the registry index does not pin, a publisher that is not listed, a signature
 /// threshold not met, unavailable digest or seen versions); [`PackError::Revoked`] when the
@@ -27,6 +28,7 @@ use crate::domain::{
 /// envelope or its manifest differs from the registry entry; [`PackError::Malformed`],
 /// [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`] when the manifest breaks
 /// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format;
+/// [`PackError::Member`] when one of its members breaks its rule;
 /// [`PackError::PublisherChanged`] when the publisher is not the recorded one;
 /// [`PackError::PublisherNotRecorded`] when none is recorded and the highest version seen is lower
 /// than this one;

@@ -6,10 +6,18 @@ use std::collections::BTreeSet;
 
 use nolishido_trust::{ApiHost, ModuleId, PackId, PublisherId, Version};
 
-use super::{PackError, Section};
+use super::catalog::{holds_exactly, is_id};
+use super::host_name::is_host_name;
+use super::media_type::is_asset_media_type;
+use super::shown_text::{is_legal_text, is_pack_name};
+use super::{Catalog, LanguageText, MemberFault, PackError, Section};
 
 /// The only `format_version` this build knows.
 const KNOWN_FORMAT_VERSION: u64 = 1;
+
+/// The highest version of a pack: 2^53 - 1, the last integer every JSON reader keeps exact (RFC 7493
+/// section 2.2).
+const HIGHEST_VERSION: u64 = 9_007_199_254_740_991;
 
 /// The required sections, in the order their presence is checked.
 const REQUIRED_SECTIONS: [Section; 4] = [
@@ -45,6 +53,20 @@ pub(crate) fn require_sections(is_present: impl Fn(Section) -> bool) -> Result<(
         .map_or(Ok(()), |section| Err(PackError::MissingSection(section)))
 }
 
+/// The members of a pack manifest that have a rule, as read and not checked yet.
+#[derive(Debug)]
+pub(crate) struct ManifestParts {
+    pub(crate) id: String,
+    pub(crate) publisher: String,
+    pub(crate) version: u64,
+    pub(crate) name: LanguageText,
+    pub(crate) api_hosts: Vec<String>,
+    pub(crate) disclaimer: LanguageText,
+    pub(crate) required_modules: Vec<String>,
+    /// The name and the media type of each asset, in name order.
+    pub(crate) assets: Vec<(String, String)>,
+}
+
 /// The members of a pack manifest the install reads: its bare ids, its version, the API hosts it
 /// names and the modules it requires.
 #[derive(Debug)]
@@ -57,20 +79,21 @@ pub(crate) struct Manifest {
 }
 
 impl Manifest {
-    pub(crate) fn new(
-        id: PackId,
-        publisher: PublisherId,
-        version: Version,
-        api_hosts: BTreeSet<ApiHost>,
-        modules: BTreeSet<ModuleId>,
-    ) -> Self {
-        Self {
-            id,
-            publisher,
-            version,
-            api_hosts,
-            modules,
-        }
+    /// The manifest of `parts`, each checked against its rule. The name and the legal text have the
+    /// languages of `catalog`, the catalog of the same pack.
+    ///
+    /// # Errors
+    ///
+    /// [`PackError::Member`] with a rule that is broken.
+    pub(crate) fn new(parts: ManifestParts, catalog: &Catalog) -> Result<Self, PackError> {
+        require_member_rules(&parts, &catalog.parts().languages)?;
+        Ok(Self {
+            id: PackId::new(parts.id),
+            publisher: PublisherId::new(parts.publisher),
+            version: Version::new(parts.version),
+            api_hosts: set_of(parts.api_hosts, ApiHost::new),
+            modules: set_of(parts.required_modules, ModuleId::new),
+        })
     }
 
     /// The bare pack id.
@@ -97,4 +120,72 @@ impl Manifest {
     pub(crate) fn modules(&self) -> &BTreeSet<ModuleId> {
         &self.modules
     }
+}
+
+/// Accepts `parts` when every member follows its rule, with texts in exactly `languages`.
+///
+/// # Errors
+///
+/// [`PackError::Member`] with a rule that is broken.
+fn require_member_rules(parts: &ManifestParts, languages: &[String]) -> Result<(), PackError> {
+    let is_in_range = (1..=HIGHEST_VERSION).contains(&parts.version);
+    require_rule(is_id(&parts.id), MemberFault::Id)?;
+    require_rule(is_id(&parts.publisher), MemberFault::Publisher)?;
+    require_rule(is_in_range, MemberFault::Version)?;
+    require_rule(
+        holds_exactly(&parts.name, languages),
+        MemberFault::NameLanguages,
+    )?;
+    require_rule(
+        parts.name.values().all(|name| is_pack_name(name)),
+        MemberFault::Name,
+    )?;
+    require_rule(
+        parts.api_hosts.iter().all(|host| is_host_name(host)),
+        MemberFault::ApiHost,
+    )?;
+    require_rule(
+        holds_exactly(&parts.disclaimer, languages),
+        MemberFault::DisclaimerLanguages,
+    )?;
+    require_rule(
+        parts.disclaimer.values().all(|text| is_legal_text(text)),
+        MemberFault::Disclaimer,
+    )?;
+    require_rule(
+        parts.required_modules.iter().all(|module| is_id(module)),
+        MemberFault::RequiredModule,
+    )?;
+    require_rule(
+        parts.assets.iter().all(|(name, _)| is_id(name)),
+        MemberFault::AssetName,
+    )?;
+    require_rule(
+        parts
+            .assets
+            .iter()
+            .all(|(_, media_type)| is_asset_media_type(media_type)),
+        MemberFault::AssetMediaType,
+    )
+}
+
+/// Accepts a member whose rule `holds`.
+///
+/// # Errors
+///
+/// [`PackError::Member`] with `fault` when it does not.
+fn require_rule(holds: bool, fault: MemberFault) -> Result<(), PackError> {
+    if holds {
+        Ok(())
+    } else {
+        Err(PackError::Member(fault))
+    }
+}
+
+/// The set of `texts`, each mapped by `value`. It is extended from empty: `collect` into a `BTreeSet`
+/// sorts first, and that sort makes the wasm larger.
+fn set_of<T: Ord>(texts: Vec<String>, value: fn(String) -> T) -> BTreeSet<T> {
+    let mut set = BTreeSet::new();
+    set.extend(texts.into_iter().map(value));
+    set
 }

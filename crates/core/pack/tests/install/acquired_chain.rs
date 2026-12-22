@@ -14,13 +14,15 @@ use nolishido_pack::{
     InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, install,
 };
 use nolishido_trust::{
-    AcquiredPublishersList, AcquiredRegistryIndex, AwsLcSha256, ModuleId, PackId, PublisherId,
-    SeenVersions, TrustError, TrustRootId, TrustRoots,
+    AcquiredPublishersList, AcquiredRegistryIndex, AwsLcSha256, InMemorySeenVersions, ModuleId,
+    PackId, PublisherId, SeenVersions, TrustError, TrustRootId, TrustRoots,
 };
 
-use crate::publishers_list_payload::{acquired_list, publishers_list_text};
+use crate::publishers_list_payload::{
+    acquired_list, publishers_list_text, publishers_list_text_of,
+};
 use crate::registry_index_payload::{ListedPack, acquired_index, registry_index_text};
-use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID};
+use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID, SAMPLE_PACK_VERSION};
 use crate::signed_envelope::with_fake_algorithms;
 use crate::trusted_root::NolishidoRoles;
 
@@ -110,6 +112,27 @@ impl AcquiredChain {
             install(&request, &metadata, &ports)
         })
     }
+}
+
+/// The code of the refusal when `envelope`, listed as the sample pack, is installed and the only
+/// publisher listed is `publisher`, with the keys of the sample publisher and `api_host` as its only
+/// allowed API host; `Ok` when it is accepted. The outer error is a fixture failure.
+pub fn installed_from(
+    publisher: &str,
+    api_host: &str,
+    envelope: &str,
+) -> Result<Result<(), String>, TrustError> {
+    let pack = ListedPack {
+        id: SAMPLE_PACK_ID,
+        version: SAMPLE_PACK_VERSION,
+        envelope,
+    };
+    let list_text = publishers_list_text_of(publisher, api_host);
+    let chain = AcquiredChain::nolishido(&list_text, |text| registry_index_text(text, &pack))?;
+    Ok(chain
+        .install(envelope, &InMemorySeenVersions::default())
+        .map(|_| ())
+        .map_err(|error| error.code()))
 }
 
 /// The trust root id of the Nolishido root of the scenarios, from its root metadata verified on

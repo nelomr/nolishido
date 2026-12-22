@@ -16,7 +16,19 @@
 //! - names unique in the manifest: a repeated asset name and a repeated language key;
 //! - required sections: a pack without a disclaimer, and one with only the required sections;
 //! - catalog checked with the pack: an empty catalog, an unknown catalog schema and too many values in
-//!   the catalog, an earlier fault that keeps its code, and as many values outside the catalog;
+//!   the catalog, an earlier fault that keeps its code, as many values outside the catalog, and a catalog
+//!   that cannot be read, alone, with an unknown schema and without a disclaimer;
+//! - values of the manifest are limited: exactly the limit and one value more, and one value more with a
+//!   later and with an earlier fault;
+//! - ids and asset names of the manifest: a malformed id in each member, and a module id of the longest;
+//! - version of the manifest: a version below and above its range, and the highest one;
+//! - API hosts are host names: texts that are no host name, a host and a label at and over their limits,
+//!   and an internationalised name;
+//! - name of a pack and legal text are safe to show: unsafe texts, and the longest ones;
+//! - name and legal text in every declared language: a missing, an undeclared and a misspelled language;
+//! - media types of assets: types that are not listed, and every listed one;
+//! - rules of the members come after the catalog: an earlier fault with a malformed id, and a pack that
+//!   breaks a rule at load;
 //! - size limits: an envelope and an asset each of exactly the limit and of the limit plus one byte,
 //!   and an oversized envelope that the registry index does not list;
 //! - publisher signature and registry countersignature: the signed sample pack installed with its
@@ -51,6 +63,7 @@
 
 mod acquired_chain;
 mod anti_rollback_of_packs;
+mod api_hosts_are_host_names;
 mod api_hosts_within_the_publishers_allowed_hosts;
 mod catalog_checked_with_the_pack;
 mod computed_key_id;
@@ -58,10 +71,13 @@ mod edited_sample_pack;
 mod fake_clock;
 mod fake_signature_algorithm;
 mod frozen_pack_manifest;
+mod ids_of_the_manifest;
 mod install_reports_what_to_record;
 mod installed_pack_runs_offline;
 mod load_path_refuses_on_its_own;
 mod loaded_pack_is_the_one_recorded;
+mod media_types_of_assets;
+mod names_and_legal_texts;
 mod names_unique_in_the_manifest;
 mod other_root;
 mod pack_keeps_its_publisher;
@@ -75,6 +91,7 @@ mod required_modules_must_be_built_in;
 mod required_sections;
 mod revocation_by_removal;
 mod revoked_pack_refused;
+mod rules_of_the_members_come_after_the_catalog;
 mod sample_pack;
 mod sha256_hex;
 mod signed_envelope;
@@ -82,9 +99,12 @@ mod signing_key;
 mod signing_key_set;
 mod size_limits;
 mod sized_pack;
+mod texts_in_every_declared_language;
 mod trusted_root;
 mod unknown_members_refused;
 mod unreadable_seen_versions;
 mod unwritable_seen_versions;
 mod valid_chain;
+mod values_of_the_manifest;
 mod verification_against_a_list_of_trust_roots;
+mod version_of_the_manifest;

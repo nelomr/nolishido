@@ -21,7 +21,7 @@ pub(super) fn holds_more_values(text: &[u8], most: usize) -> serde_json::Result<
         text,
         ValueCounter {
             left: Some(most),
-            only: None,
+            members: None,
         },
     )
 }
@@ -37,7 +37,23 @@ pub(super) fn member_holds_more_values(
         text,
         ValueCounter {
             left: Some(most),
-            only: Some(name),
+            members: Some(Members::Only(name)),
+        },
+    )
+}
+
+/// As [`holds_more_values`], without the value of the member `name` of the object `text`: that value is
+/// skipped without decoding it.
+pub(super) fn other_members_hold_more_values(
+    text: &[u8],
+    name: &'static str,
+    most: usize,
+) -> serde_json::Result<bool> {
+    runs_over(
+        text,
+        ValueCounter {
+            left: Some(most),
+            members: Some(Members::AllBut(name)),
         },
     )
 }
@@ -54,12 +70,30 @@ fn runs_over(text: &[u8], mut counter: ValueCounter) -> serde_json::Result<bool>
     read.map(|()| false)
 }
 
+/// The members of an object that are counted.
+enum Members {
+    /// The one of this name; the object is not counted.
+    Only(&'static str),
+    /// Every one but those of this name; the object is one more value.
+    AllBut(&'static str),
+}
+
+impl Members {
+    /// Whether the values of the member `name` are counted.
+    fn include(&self, name: &str) -> bool {
+        match self {
+            Self::Only(only) => name == *only,
+            Self::AllBut(other) => name != *other,
+        }
+    }
+}
+
 struct ValueCounter {
     /// How many more values the text may hold; nothing once it holds one too many.
     left: Option<usize>,
-    /// The only member of the outermost object to count; taken when that object is reached, so that no
+    /// The members of the outermost object to count; taken when that object is reached, so that no
     /// object inside it is filtered.
-    only: Option<&'static str>,
+    members: Option<Members>,
 }
 
 impl ValueCounter {
@@ -72,14 +106,17 @@ impl ValueCounter {
         }
     }
 
-    /// Counts the values of the member `name` of `object` and skips the other members.
-    fn count_member<'de, A: MapAccess<'de>>(
+    /// Counts the values of the `members` of `object` and skips the other members.
+    fn count_members<'de, A: MapAccess<'de>>(
         &mut self,
-        name: &str,
+        members: &Members,
         mut object: A,
     ) -> Result<(), A::Error> {
-        while let Some(member) = object.next_key::<String>()? {
-            if member == name {
+        if let Members::AllBut(_) = members {
+            self.count_one()?;
+        }
+        while let Some(name) = object.next_key::<String>()? {
+            if members.include(&name) {
                 object.next_value_seed(&mut *self)?;
             } else {
                 object.next_value::<IgnoredAny>()?;
@@ -136,8 +173,8 @@ impl<'de> Visitor<'de> for &mut ValueCounter {
     }
 
     fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<(), A::Error> {
-        if let Some(name) = self.only.take() {
-            return self.count_member(name, object);
+        if let Some(members) = self.members.take() {
+            return self.count_members(&members, object);
         }
         self.count_one()?;
         while object.next_key::<IgnoredAny>()?.is_some() {

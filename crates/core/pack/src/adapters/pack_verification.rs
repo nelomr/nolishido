@@ -13,17 +13,19 @@ use crate::domain::{
 /// Loads an installed pack: verifies the envelope of `request` against what was recorded at install
 /// and the publisher's keys, with no registry or publishers metadata, no clock and no network. The
 /// total size is checked first, then the SHA-256 against the record, then the envelope and its
-/// manifest, and last the id and the version against the record.
+/// manifest, its catalog and after it the rules of its members, and last the id and the version against
+/// the record.
 ///
 /// # Errors
 ///
-/// [`PackError::Oversized`] when the envelope or an asset exceeds its size limit;
+/// [`PackError::Oversized`] when the envelope, an asset or the number of values of the manifest exceeds
+/// its limit;
 /// [`PackError::EntryMismatch`] when the SHA-256, the id or the version differs from the record;
 /// [`PackError::Trust`] when the digest is unavailable, the envelope is malformed, the publisher's
 /// signature threshold is not met or the payload type is not the pack payload type;
 /// [`PackError::Malformed`], [`PackError::UnknownFormatVersion`] and [`PackError::MissingSection`]
 /// when the manifest breaks the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks
-/// the catalog format.
+/// the catalog format; [`PackError::Member`] when one of its members breaks its rule.
 pub fn verify_pack(
     request: &LoadRequest<'_>,
     digest: &dyn Digest,
@@ -38,7 +40,7 @@ pub fn verify_pack(
 
 /// Verifies a pack envelope against the publisher's keys. The total size is checked first, then the
 /// checks follow the DSSE order: the signature before the payload is parsed, then the payload type,
-/// then the manifest, its catalog last.
+/// then the manifest, with its catalog and after it the rules of its members.
 ///
 /// # Errors
 ///

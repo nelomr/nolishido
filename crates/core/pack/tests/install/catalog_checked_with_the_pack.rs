@@ -2,35 +2,33 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Catalog checked with the pack": a catalog that its format refuses, after every other
-//! check of the pack, and the values counted in the catalog alone; each pack signed by the sample
+//! Requirement "Catalog checked with the pack": a catalog that its format refuses, judged after the
+//! values of the manifest, its shape, its sections and its assets, and before the rules of its members; the
+//! values counted in the catalog alone; and a catalog that cannot be read. Each pack is signed by the sample
 //! publisher and listed in the valid chain.
 
-use nolishido_trust::{AwsLcSha256, TrustError};
-use serde_json::{Value, json};
+use nolishido_pack::PackError;
+use serde_json::{Map, Value, json};
 
 use crate::edited_sample_pack::signed_sample_pack_with;
-use crate::recorded_pack::{listed_publisher_keys, load, sample_record};
-use crate::valid_chain::ValidChain;
+use crate::recorded_pack::loaded;
+use crate::sample_pack::{sample_manifest, signed_pack};
+use crate::valid_chain::{ValidChain, installed};
 
 const SAMPLE_CATALOG: &str = include_str!("../golden/sample_catalog.json");
 
-/// The code of the refusal when `envelope`, listed in the valid chain, is installed; `Ok` when it is
-/// accepted. The outer error is a fixture failure.
-fn installed(envelope: &str) -> Result<Result<(), String>, TrustError> {
-    let chain = ValidChain::listing(envelope)?;
-    Ok(chain
-        .install(envelope)
-        .map(|_| ())
-        .map_err(|error| error.code()))
-}
+/// The JSON escape of half a surrogate pair, which no text can hold.
+const LONE_SURROGATE: &str = r"\ud800";
 
-/// The code of the refusal when `envelope` is loaded as an installed pack; `Ok` when it is accepted. The
-/// outer error is a fixture failure.
-fn loaded(envelope: &str) -> Result<Result<(), String>, TrustError> {
-    let keys = listed_publisher_keys()?;
-    let result = load(&sample_record(envelope)?, envelope, &keys, &AwsLcSha256);
-    Ok(result.map(|_| ()).map_err(|error| error.code()))
+/// The sample manifest, changed by `edit`, whose catalog holds a lone surrogate in the place of a word.
+fn manifest_with_an_unreadable_catalog(
+    edit: impl FnOnce(&mut Map<String, Value>),
+) -> Result<String, serde_json::Error> {
+    let mut manifest = sample_manifest()?;
+    edit(&mut manifest);
+    Ok(Value::Object(manifest)
+        .to_string()
+        .replace("On loan", LONE_SURROGATE))
 }
 
 #[test]
@@ -110,4 +108,57 @@ fn values_outside_the_catalog_are_not_counted() {
     let install = installed(&envelope).expect("the valid chain lists the pack");
 
     assert_eq!(install, Ok(()));
+}
+
+#[test]
+fn catalog_that_cannot_be_read_is_refused_by_its_own_format() {
+    let manifest =
+        manifest_with_an_unreadable_catalog(|_| {}).expect("the sample manifest is a JSON object");
+    // The manifest is one line, and the reader stops at the character after the escape.
+    let column = manifest
+        .find(LONE_SURROGATE)
+        .map(|start| start + LONE_SURROGATE.len() + 1)
+        .expect("the catalog holds the lone surrogate");
+    let envelope = signed_pack(&manifest);
+    let chain = ValidChain::listing(&envelope).expect("the valid chain lists the pack");
+
+    let refusal = chain.install(&envelope).map(|_| ()).map_err(|error| {
+        let place = match &error {
+            PackError::Catalog(catalog) => catalog.at(),
+            _ => "no place in the catalog".to_owned(),
+        };
+        (error.code(), place)
+    });
+
+    assert_eq!(
+        refusal,
+        Err((
+            "Catalog.Shape".to_owned(),
+            format!("line 1, column {column}")
+        ))
+    );
+}
+
+#[test]
+fn unknown_schema_wins_over_a_catalog_that_cannot_be_read() {
+    let manifest = manifest_with_an_unreadable_catalog(|manifest| {
+        manifest["catalog"]["catalog_schema"] = json!(2);
+    })
+    .expect("the sample manifest is a JSON object");
+
+    let install = installed(&signed_pack(&manifest)).expect("the valid chain lists the pack");
+
+    assert_eq!(install, Err("Catalog.UnknownSchema".to_owned()));
+}
+
+#[test]
+fn missing_section_wins_over_a_catalog_that_cannot_be_read() {
+    let manifest = manifest_with_an_unreadable_catalog(|manifest| {
+        manifest.remove("disclaimer");
+    })
+    .expect("the sample manifest is a JSON object");
+
+    let install = installed(&signed_pack(&manifest)).expect("the valid chain lists the pack");
+
+    assert_eq!(install, Err("MissingSection.Disclaimer".to_owned()));
 }

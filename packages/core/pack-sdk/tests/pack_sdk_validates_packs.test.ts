@@ -5,6 +5,8 @@
 // Requirement "Pack SDK validates packs without registry metadata" (pack-authoring, Gap A): `validatePack` runs the wasm verifier's checks that need no registry or publishers metadata
 // (the publisher signature against the caller's raw public keys, `format_version`, unknown members,
 // required sections, size limits, the catalog) and refuses with `PackValidationError` carrying the code.
+// Requirement "Pack SDK applies the rules of the manifest": so do the number of values of a manifest and
+// the rules of its members.
 
 import { generateKeyPairSync, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -35,6 +37,10 @@ const ASSET_LIMIT = 5_242_880;
 
 /** Decoded size of each asset of the oversized pack: under the asset limit, 4 MiB. */
 const WITHIN_LIMIT_ASSET_SIZE = 4_194_304;
+
+/** The zeros in a list of the theme that bring the sample manifest to 200,001 JSON values outside its
+ * catalog: the sample holds 25 of them, and the list is one more. */
+const ZEROS_OVER_THE_LIMIT = 199_975;
 
 /** A test publisher key generated in memory: what the SDK signs with and its raw public keys. */
 interface TestPublisher {
@@ -160,6 +166,27 @@ function countingHost(): { host: Host; calls: () => number } {
   };
   return { host, calls: () => calls };
 }
+
+describe("Pack SDK applies the rules of the manifest", () => {
+  it("Member that breaks its rule is refused by the SDK", () => {
+    const publisher = testPublisher();
+    const api = { hosts: ["API.example.org"] };
+    const envelope = signedEnvelope({ ...sampleManifest(), api }, publisher);
+
+    expect(codeAndPlace(envelope, publisher)).toStrictEqual({
+      code: "Member.ApiHost",
+      at: undefined,
+    });
+  });
+
+  it("Manifest with too many values is refused by the SDK", () => {
+    const publisher = testPublisher();
+    const theme = { zeros: Array.from({ length: ZEROS_OVER_THE_LIMIT }, () => 0) };
+    const envelope = signedEnvelope({ ...sampleManifest(), theme }, publisher);
+
+    expect(validationOutcome(envelope, publisher)).toBe("Oversized.Values");
+  });
+});
 
 describe("Pack SDK validates packs without registry metadata", () => {
   it("Pack signed by the SDK passes SDK validation", () => {

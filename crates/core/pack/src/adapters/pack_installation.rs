@@ -2,20 +2,22 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nolishido_trust::{FullPackId, PackEntry, Publisher, RootKind, TrustError, review};
+use nolishido_trust::{FullPackId, PackEntry, Publisher, RootKind, review};
 
 use super::pack_verification::{sha256_of, verified_pack};
 use super::publisher_peek::peek_publisher;
+use super::seen_pack_versions::{record_pack, seen_pack};
 use crate::domain::{
     InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, VerifiedPack,
-    listed_trust_root, pack_item, require_allowed_hosts, require_built_in_modules, require_entry,
+    listed_trust_root, require_allowed_hosts, require_built_in_modules, require_entry,
     require_entry_size, require_manifest_matches, require_not_rolled_back, require_pack_size,
     require_recorded_publisher, require_sha256,
 };
 
 /// Installs the requested pack: checks its envelope bytes against the acquired trust metadata and
 /// the publisher's keys, in the install order, the rules of the members of its manifest after its
-/// catalog, each stage fail closed, then records the version seen and returns the installed pack.
+/// catalog, each stage fail closed, then records the version seen, under each key that signed the pack
+/// and whoever signed it, and returns the installed pack.
 ///
 /// # Errors
 ///
@@ -30,9 +32,11 @@ use crate::domain::{
 /// the frozen pack manifest; [`PackError::Catalog`] when its catalog breaks the catalog format;
 /// [`PackError::Member`] when one of its members breaks its rule;
 /// [`PackError::PublisherChanged`] when the publisher is not the recorded one;
-/// [`PackError::PublisherNotRecorded`] when none is recorded and the highest version seen is lower
-/// than this one;
-/// [`PackError::Rollback`] when the version is lower than the highest seen;
+/// [`PackError::PublisherNotRecorded`] when none is recorded and the pack was seen before, unless its
+/// version is the highest seen and the highest that a threshold of the publisher's current keys have
+/// reached;
+/// [`PackError::Rollback`] when the version is lower than the highest that a threshold of those keys
+/// have reached;
 /// [`PackError::ApiHostNotAllowed`] and [`PackError::ModuleNotBuiltIn`] when the manifest names a
 /// host its publisher does not allow or a module that is not built in.
 pub fn install(
@@ -49,25 +53,23 @@ pub fn install(
     let verified = verified_pack(request.envelope(), publisher.keys(), ports.algorithms())?;
     require_manifest_matches(request.pack(), entry.version(), &verified)?;
     let full_id = metadata.registry_index().full_id(request.pack());
-    let item = pack_item(&full_id);
-    let highest = ports
-        .seen_versions()
-        .highest(&item)
-        .map_err(TrustError::from)?;
+    let seen = seen_pack(&full_id, publisher.keys(), ports.seen_versions())?;
     require_recorded_publisher(
         request.recorded_publisher(),
         verified.publisher(),
         verified.version(),
-        highest,
+        &seen,
     )?;
-    require_not_rolled_back(verified.version(), highest)?;
+    require_not_rolled_back(verified.version(), seen.floor)?;
     require_manifest_policies(request, publisher, &verified)?;
-    let installed = installed_pack(request, full_id, entry.sha256(), kind, verified);
-    ports
-        .seen_versions()
-        .record(&item, installed.version())
-        .map_err(TrustError::from)?;
-    Ok(installed)
+    record_pack(&full_id, &verified, ports.seen_versions())?;
+    Ok(installed_pack(
+        request,
+        full_id,
+        entry.sha256(),
+        kind,
+        verified,
+    ))
 }
 
 /// Steps 1a and 1b: the trust root listed for the registry index's trust root id, then the

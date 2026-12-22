@@ -2,9 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::collections::HashSet;
 use std::num::NonZeroU32;
 
-use super::{AlgorithmId, KeyId, TrustError};
+use super::{AlgorithmId, KeyId, TrustError, Version};
 use crate::ports::Digest;
 
 /// The keys of one role and how many distinct keys must sign.
@@ -45,6 +46,43 @@ impl RoleKeys {
     pub(crate) fn threshold_met(&self, distinct_signing_keys: usize) -> bool {
         usize::try_from(self.threshold.get())
             .is_ok_and(|threshold| distinct_signing_keys >= threshold)
+    }
+
+    /// Whether the distinct keys of the role that are in `signing_keys` reach its threshold.
+    pub(crate) fn threshold_met_by(&self, signing_keys: &[KeyId]) -> bool {
+        let signed = self
+            .distinct_key_ids()
+            .into_iter()
+            .filter(|id| signing_keys.contains(id))
+            .count();
+        self.threshold_met(signed)
+    }
+
+    /// The highest version that at least the threshold of these keys have reached, `highest` giving
+    /// the one of each key; `None` when fewer keys have one. A key listed twice counts once.
+    ///
+    /// # Errors
+    ///
+    /// The error of `highest`, as it is.
+    pub fn version_floor<E>(
+        &self,
+        highest: impl Fn(&KeyId) -> Result<Option<Version>, E>,
+    ) -> Result<Option<Version>, E> {
+        let mut versions = self
+            .distinct_key_ids()
+            .into_iter()
+            .filter_map(|id| highest(id).transpose())
+            .collect::<Result<Vec<_>, _>>()?;
+        versions.sort_unstable_by(|one, other| other.cmp(one));
+        let floor = usize::try_from(self.threshold.get() - 1)
+            .ok()
+            .and_then(|above| versions.get(above).copied());
+        Ok(floor)
+    }
+
+    /// The key ids of the role, each once.
+    pub(crate) fn distinct_key_ids(&self) -> HashSet<&KeyId> {
+        self.keys.iter().map(RoleKey::id).collect()
     }
 }
 

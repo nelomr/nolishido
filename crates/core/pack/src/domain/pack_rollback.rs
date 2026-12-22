@@ -2,14 +2,14 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Pack anti-rollback: the floor is the highest version seen of the full pack id, with no
-//! embedded minimum.
+//! Pack anti-rollback: the floor is the highest version of the full pack id that at least the
+//! threshold of its publisher's current keys have reached, with no embedded minimum.
 
-use nolishido_trust::{FullPackId, Version, VersionedItem};
+use nolishido_trust::{FullPackId, KeyId, Version, VersionedItem};
 
 use super::PackError;
 
-/// The seen-versions key of the full pack id `full_id`.
+/// The seen-versions key of the full pack id `full_id`, whoever signed the pack.
 pub(crate) fn pack_item(full_id: &FullPackId) -> VersionedItem {
     VersionedItem::Pack {
         root: full_id.root().clone(),
@@ -17,17 +17,26 @@ pub(crate) fn pack_item(full_id: &FullPackId) -> VersionedItem {
     }
 }
 
-/// Accepts `version` unless it is lower than the `highest` version seen; an equal version and a
-/// pack never seen are accepted.
+/// The seen-versions key of the full pack id `full_id` for the packs signed by `key`.
+pub(crate) fn signed_pack_item(full_id: &FullPackId, key: &KeyId) -> VersionedItem {
+    VersionedItem::SignedPack {
+        root: full_id.root().clone(),
+        pack: full_id.id().clone(),
+        key: key.clone(),
+    }
+}
+
+/// Accepts `version` unless it is lower than `floor`; an equal version and a pack with no floor are
+/// accepted.
 ///
 /// # Errors
 ///
-/// [`PackError::Rollback`] when `version` is lower than `highest`.
+/// [`PackError::Rollback`] when `version` is lower than `floor`.
 pub(crate) fn require_not_rolled_back(
     version: Version,
-    highest: Option<Version>,
+    floor: Option<Version>,
 ) -> Result<(), PackError> {
-    if highest.is_some_and(|floor| version < floor) {
+    if floor.is_some_and(|floor| version < floor) {
         Err(PackError::Rollback)
     } else {
         Ok(())

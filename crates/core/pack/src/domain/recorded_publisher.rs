@@ -7,26 +7,31 @@
 
 use nolishido_trust::{PublisherId, Version};
 
-use super::PackError;
+use super::{PackError, SeenPack};
 
 /// Accepts `publisher` when it is the `recorded` one, letter by letter. With none recorded, accepts
-/// it unless `highest`, the highest version seen, is lower than `version`: a pack seen before has a
-/// record.
+/// a pack never `seen`, and one seen before only when `version` is both the highest version seen and
+/// the floor of the current keys of `publisher`.
 ///
 /// # Errors
 ///
 /// [`PackError::PublisherChanged`] when `recorded` is another publisher;
-/// [`PackError::PublisherNotRecorded`] when none is recorded and `highest` is lower than `version`.
+/// [`PackError::PublisherNotRecorded`] when none is recorded and the pack was seen before, unless
+/// `version` is the highest version seen and that floor.
 pub(crate) fn require_recorded_publisher(
     recorded: Option<&PublisherId>,
     publisher: &PublisherId,
     version: Version,
-    highest: Option<Version>,
+    seen: &SeenPack,
 ) -> Result<(), PackError> {
     match recorded {
         Some(recorded) if recorded == publisher => Ok(()),
         Some(_) => Err(PackError::PublisherChanged),
-        None if highest.is_some_and(|seen| seen < version) => Err(PackError::PublisherNotRecorded),
+        None if seen.highest.is_some()
+            && (seen.highest, seen.floor) != (Some(version), Some(version)) =>
+        {
+            Err(PackError::PublisherNotRecorded)
+        }
         None => Ok(()),
     }
 }

@@ -191,6 +191,12 @@ pub fn signed_text_by(signers: &[&RootRole], payload_type: &str, payload: &str) 
     .to_string()
 }
 
+/// `envelope` followed by the spaces that bring it to `length` bytes.
+pub fn with_spaces_to(length: usize, envelope: String) -> String {
+    let spaces = " ".repeat(length - envelope.len());
+    envelope + &spaces
+}
+
 /// Verifies `envelope` as initial root metadata with both fake algorithms.
 pub fn verify(envelope: &str) -> Result<VerifiedRoot, TrustError> {
     with_fake_algorithms(|algorithms| verify_root(envelope.as_bytes(), algorithms, &AwsLcSha256))

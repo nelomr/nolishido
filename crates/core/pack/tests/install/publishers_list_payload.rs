@@ -36,7 +36,19 @@ pub fn publishers_list_text() -> String {
 /// The payload text of the publishers list listing only the publisher `id`, with the keys of the
 /// sample publisher and `api_host` as its only allowed API host.
 pub fn publishers_list_text_of(id: &str, api_host: &str) -> String {
-    let mut publisher = sample_publisher_keys().listed();
+    list_text_of(id, &sample_publisher_keys(), api_host)
+}
+
+/// The payload text of the publishers list listing only the sample publisher, with the keys and
+/// threshold of `keys` and the sample API host.
+pub fn publishers_list_text_with_keys(keys: &SigningKeySet) -> String {
+    list_text_of(SAMPLE_PUBLISHER_ID, keys, SAMPLE_API_HOST)
+}
+
+/// The payload text of the publishers list listing only the publisher `id`, with the keys and
+/// threshold of `keys` and `api_host` as its only allowed API host.
+fn list_text_of(id: &str, keys: &SigningKeySet, api_host: &str) -> String {
+    let mut publisher = keys.listed();
     publisher.insert("id".to_owned(), json!(id));
     publisher.insert("api_hosts".to_owned(), json!([api_host]));
     json!({

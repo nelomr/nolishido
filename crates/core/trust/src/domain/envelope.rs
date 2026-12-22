@@ -95,13 +95,15 @@ fn require_distinct_signatures(signatures: &[EnvelopeSignature]) -> Result<(), T
 pub struct VerifiedEnvelope {
     payload_type: String,
     payload: Vec<u8>,
+    signing_keys: Vec<KeyId>,
 }
 
 impl VerifiedEnvelope {
-    pub(crate) fn new(payload_type: String, payload: Vec<u8>) -> Self {
+    pub(crate) fn new(payload_type: String, payload: Vec<u8>, signing_keys: Vec<KeyId>) -> Self {
         Self {
             payload_type,
             payload,
+            signing_keys,
         }
     }
 
@@ -117,9 +119,15 @@ impl VerifiedEnvelope {
         &self.payload
     }
 
-    /// The verified payload bytes, taken out of the envelope.
-    pub(crate) fn into_payload(self) -> Vec<u8> {
-        self.payload
+    /// The distinct keys of the role that signed, in no order; at least its threshold.
+    #[must_use]
+    pub fn signing_keys(&self) -> &[KeyId] {
+        &self.signing_keys
+    }
+
+    /// The verified payload bytes and the keys that signed them, taken out of the envelope.
+    pub(crate) fn into_parts(self) -> (Vec<u8>, Vec<KeyId>) {
+        (self.payload, self.signing_keys)
     }
 }
 
@@ -140,9 +148,11 @@ pub(crate) fn verify_signatures(
     let message = pre_authentication_encoding(&envelope.payload_type, &envelope.payload);
     let signing_keys = signing_key_ids(&envelope.signatures, role, algorithms, &message);
     if role.threshold_met(signing_keys.len()) {
+        let signing_keys = signing_keys.into_iter().cloned().collect();
         Ok(VerifiedEnvelope::new(
             envelope.payload_type,
             envelope.payload,
+            signing_keys,
         ))
     } else {
         Err(TrustError::ThresholdNotMet)

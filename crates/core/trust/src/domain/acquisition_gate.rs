@@ -3,9 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::{
-    FullPackId, FullPublisherId, MetadataKind, MinimumVersions, PackEntry, PackId, Publisher,
-    PublisherId, Timestamp, TrustError, TrustRootId, VerifiedPublishersList, VerifiedRegistryIndex,
-    VerifiedRoot, Version, VersionedItem,
+    FullPackId, FullPublisherId, KeyId, MetadataKind, MinimumVersions, PackEntry, PackId,
+    Publisher, PublisherId, Timestamp, TrustError, TrustRootId, VerifiedPublishersList,
+    VerifiedRegistryIndex, VerifiedRoot, Version, VersionedItem,
 };
 use crate::ports::{Clock, Digest, SeenVersions};
 
@@ -33,26 +33,33 @@ impl<'a> AcquisitionContext<'a> {
         }
     }
 
-    /// Runs the gate for `kind` metadata at `version` expiring at `expires_at`, in this order: the
-    /// trusted root's expiry, the anti-rollback floor, the artefact's expiry, then the record.
-    fn admit(
-        &self,
-        root: &VerifiedRoot,
-        kind: MetadataKind,
-        version: Version,
-        expires_at: Timestamp,
-    ) -> Result<(), TrustError> {
+    /// Runs the gate for `candidate` under the trusted `root`, in this order: the root's expiry, the
+    /// role of the candidate, the threshold of its current keys among those that signed, the
+    /// anti-rollback floor, the candidate's expiry, then the record under each key that signed.
+    fn admit(&self, root: &VerifiedRoot, candidate: &Candidate<'_>) -> Result<(), TrustError> {
+        let kind = candidate.kind;
         refuse_expired(root.expires_at(), self.started_at, MetadataKind::Root)?;
-        let item = VersionedItem::Metadata {
+        let role = root.require_role(kind.role())?;
+        if !role.threshold_met_by(candidate.signing_keys) {
+            return Err(TrustError::ThresholdNotMet);
+        }
+        let item = |key: &KeyId| VersionedItem::Metadata {
             root: root.id().clone(),
             kind,
+            key: key.clone(),
         };
-        let floor = self.minimum(kind).max(self.seen_versions.highest(&item)?);
-        if floor.is_some_and(|floor| version < floor) {
+        let floor = role.version_floor(|key| self.seen_versions.highest(&item(key)))?;
+        if self
+            .minimum(kind)
+            .max(floor)
+            .is_some_and(|floor| candidate.version < floor)
+        {
             return Err(TrustError::Rollback(kind));
         }
-        refuse_expired(expires_at, self.started_at, kind)?;
-        self.seen_versions.record(&item, version)?;
+        refuse_expired(candidate.expires_at, self.started_at, kind)?;
+        for key in candidate.signing_keys {
+            self.seen_versions.record(&item(key), candidate.version)?;
+        }
         Ok(())
     }
 
@@ -64,6 +71,15 @@ impl<'a> AcquisitionContext<'a> {
             MetadataKind::RegistryIndex => self.minimums.registry_index(),
         }
     }
+}
+
+/// A verified list or index as the gate judges it: its kind, version and expiry, and the distinct keys
+/// that signed it.
+struct Candidate<'a> {
+    kind: MetadataKind,
+    version: Version,
+    expires_at: Timestamp,
+    signing_keys: &'a [KeyId],
 }
 
 /// A verified publishers list that passed the acquisition gate; built only by the gate.
@@ -150,7 +166,10 @@ impl VerifiedPublishersList {
     ///
     /// [`TrustError::RootMismatch`] when this list was verified against another trust root than
     /// `root`, [`TrustError::Expired`] when `root` or this list is expired,
-    /// [`TrustError::Rollback`] when its version is below the highest seen or the embedded minimum,
+    /// [`TrustError::RoleNotListed`] when `root` delegates no `publishers` role,
+    /// [`TrustError::ThresholdNotMet`] when fewer of the `publishers` keys of `root` signed this list
+    /// than their threshold, [`TrustError::Rollback`] when its version is below the embedded minimum
+    /// or the highest one that a threshold of those keys has reached,
     /// and [`TrustError::SeenVersionsUnavailable`] when the seen versions cannot be read or written.
     pub fn acquire(
         self,
@@ -160,9 +179,12 @@ impl VerifiedPublishersList {
         self.root_id().require_same(root.id())?;
         context.admit(
             root,
-            MetadataKind::PublishersList,
-            self.version(),
-            self.expires_at(),
+            &Candidate {
+                kind: MetadataKind::PublishersList,
+                version: self.version(),
+                expires_at: self.expires_at(),
+                signing_keys: self.signing_keys(),
+            },
         )?;
         Ok(AcquiredPublishersList(self))
     }
@@ -175,7 +197,10 @@ impl VerifiedRegistryIndex {
     ///
     /// [`TrustError::RootMismatch`] when this index was verified against another trust root than
     /// `root`, [`TrustError::Expired`] when `root` or this index is expired,
-    /// [`TrustError::Rollback`] when its version is below the highest seen or the embedded minimum,
+    /// [`TrustError::RoleNotListed`] when `root` delegates no `registry` role,
+    /// [`TrustError::ThresholdNotMet`] when fewer of the `registry` keys of `root` signed this index
+    /// than their threshold, [`TrustError::Rollback`] when its version is below the embedded minimum
+    /// or the highest one that a threshold of those keys has reached,
     /// and [`TrustError::SeenVersionsUnavailable`] when the seen versions cannot be read or written.
     pub fn acquire(
         self,
@@ -185,9 +210,12 @@ impl VerifiedRegistryIndex {
         self.root_id().require_same(root.id())?;
         context.admit(
             root,
-            MetadataKind::RegistryIndex,
-            self.version(),
-            self.expires_at(),
+            &Candidate {
+                kind: MetadataKind::RegistryIndex,
+                version: self.version(),
+                expires_at: self.expires_at(),
+                signing_keys: self.signing_keys(),
+            },
         )?;
         Ok(AcquiredRegistryIndex(self))
     }

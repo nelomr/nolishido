@@ -38,6 +38,9 @@ pub enum TrustError {
     /// The metadata's `expires_at` is at or before the current time.
     #[error("metadata refused: {0:?} metadata is expired")]
     Expired(MetadataKind),
+    /// The envelope of the metadata has more bytes than its kind may have.
+    #[error("{0:?} metadata refused: it is over its size limit")]
+    Oversized(MetadataKind),
     /// The metadata's version is below the floor of the versions already seen, the embedded minimum included.
     #[error("metadata refused: {0:?} metadata version is below the seen floor")]
     Rollback(MetadataKind),
@@ -104,6 +107,9 @@ impl TrustError {
             Self::Expired(MetadataKind::Root) => "Expired.Root",
             Self::Expired(MetadataKind::PublishersList) => "Expired.PublishersList",
             Self::Expired(MetadataKind::RegistryIndex) => "Expired.RegistryIndex",
+            Self::Oversized(MetadataKind::Root) => "Oversized.Root",
+            Self::Oversized(MetadataKind::PublishersList) => "Oversized.PublishersList",
+            Self::Oversized(MetadataKind::RegistryIndex) => "Oversized.RegistryIndex",
             Self::Rollback(MetadataKind::Root) => "Rollback.Root",
             Self::Rollback(MetadataKind::PublishersList) => "Rollback.PublishersList",
             Self::Rollback(MetadataKind::RegistryIndex) => "Rollback.RegistryIndex",

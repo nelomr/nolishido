@@ -13,6 +13,7 @@ mod pack_verification;
 mod present_member;
 mod publisher_peek;
 mod response_json;
+mod seen_pack_versions;
 mod unique_name_map;
 mod value_count;
 #[cfg(target_arch = "wasm32")]

@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use super::{
-    HttpsUrl, KeyId, RoleKey, RoleKeys, SignedEnvelope, Timestamp, TrustError, TrustRootId,
-    Version, reserved_payload_type, verify_signatures,
+    HttpsUrl, KeyId, RoleKeys, SignedEnvelope, Timestamp, TrustError, TrustRootId, Version,
+    reserved_payload_type, verify_signatures,
 };
 use crate::ports::{Digest, SignatureAlgorithm};
 
@@ -169,8 +169,7 @@ impl UnverifiedRoot {
 /// Whether `role` (a role of root metadata or a publisher) lists at least its threshold of
 /// distinct key ids.
 pub(crate) fn threshold_reachable(role: &RoleKeys) -> bool {
-    let distinct_key_ids: HashSet<_> = role.keys().iter().map(RoleKey::id).collect();
-    role.threshold_met(distinct_key_ids.len())
+    role.threshold_met(role.distinct_key_ids().len())
 }
 
 /// Root metadata signed by a threshold of its own `root` keys; built only by the verifier.

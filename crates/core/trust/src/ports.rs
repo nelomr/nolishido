@@ -15,8 +15,10 @@ pub trait Clock {
     fn now(&self) -> Timestamp;
 }
 
-/// Record of the highest version seen per trust root, of each metadata kind and of each full pack id;
-/// the acquisition gate reads it for the anti-rollback floor and writes it once it accepts.
+/// Record of the highest version seen per trust root: of each metadata kind under each key that signed
+/// it, and of each full pack id, whoever signed the pack and under each key that signed it. The
+/// acquisition gate and the install of a pack read the versions of the current keys of a role or
+/// publisher for the anti-rollback floor and, once they accept, write one for each key that signed.
 pub trait SeenVersions {
     /// The highest version recorded for `item`, `None` when none was seen.
     ///

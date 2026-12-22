@@ -3,16 +3,18 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Changed envelope never verifies as another document": a small envelope, correctly
-//! signed by the one key of its role with both fake algorithms, is verified after every edit of one
-//! byte: each byte replaced by each other value, each byte removed, and each value inserted at each
-//! position. The keys are 32 bytes because the fake signature repeats the key, and the number of
-//! edits grows with the length of the envelope.
+//! signed by the one key of its role with both fake algorithms, is verified as signed, then after
+//! every edit of one byte: each byte replaced by each other value, each byte removed, and each
+//! value inserted at each position. The keys are 32 bytes because the fake signature repeats the
+//! key, and the number of edits grows with the length of the envelope.
 
 use std::num::NonZeroU32;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_trust::{KeyId, RoleKey, RoleKeys, SignatureAlgorithm, verify_envelope};
+use nolishido_trust::{
+    KeyId, RoleKey, RoleKeys, SignatureAlgorithm, TrustError, VerifiedEnvelope, verify_envelope,
+};
 use serde_json::{Value, json};
 
 use crate::dsse_pae::dsse_v1_pae;
@@ -101,15 +103,17 @@ fn signed_envelope() -> Vec<u8> {
     .into_bytes()
 }
 
-/// Whether verifying `envelope` against `role` refuses it or returns exactly the signed payload
-/// type and payload.
-fn refused_or_unchanged(envelope: &[u8], role: &RoleKeys) -> bool {
+/// Verifies `envelope` against `role` with both fake algorithms.
+fn verified(envelope: &[u8], role: &RoleKeys) -> Result<VerifiedEnvelope, TrustError> {
     let ed25519 = FakeSignatureAlgorithm::ed25519();
     let ml_dsa_65 = FakeSignatureAlgorithm::ml_dsa_65();
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&ed25519, &ml_dsa_65];
-    verify_envelope(envelope, role, &algorithms).map_or(true, |verified| {
-        verified.payload_type() == PACK_PAYLOAD_TYPE && verified.payload() == PAYLOAD
-    })
+    verify_envelope(envelope, role, &algorithms)
+}
+
+/// Whether `envelope` carries exactly the signed payload type and payload.
+fn has_the_signed_content(envelope: &VerifiedEnvelope) -> bool {
+    envelope.payload_type() == PACK_PAYLOAD_TYPE && envelope.payload() == PAYLOAD
 }
 
 #[test]
@@ -117,11 +121,19 @@ fn envelope_with_one_byte_changed_is_refused_or_keeps_its_content() {
     let envelope = signed_envelope();
     let role = role();
 
+    let as_signed = verified(&envelope, &role);
     let found = replacements(&envelope)
         .chain(removals(&envelope))
         .chain(insertions(&envelope))
-        .find(|edit| !refused_or_unchanged(&edit.applied_to(&envelope), &role));
+        .find(|edit| {
+            verified(&edit.applied_to(&envelope), &role)
+                .is_ok_and(|edited| !has_the_signed_content(&edited))
+        });
 
+    assert!(
+        as_signed.as_ref().is_ok_and(has_the_signed_content),
+        "the envelope as signed was not accepted with its content: {as_signed:?}"
+    );
     assert!(
         found.is_none(),
         "an edited envelope verified as another document: {found:?}"

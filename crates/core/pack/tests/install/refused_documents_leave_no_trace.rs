@@ -9,16 +9,18 @@
 //! The orders are walked breadth first over the states they reach: every document is presented in
 //! every state, and a state not met before is walked in turn, so the walk ends with every order
 //! covered and a violation is reported with a shortest order that leads to it. A state is reached
-//! again by presenting its documents to a new holder.
+//! again by presenting its documents to a new holder. The state holds everything the trusted root
+//! shows, its keys included, because they decide who signs the next document.
 
 use std::collections::{BTreeSet, HashSet, VecDeque};
+use std::fmt::Debug;
 
 use nolishido_pack::{InstallMetadata, InstallPorts, InstallRequest, install};
 use nolishido_trust::{
     AcquiredPublishersList, AcquiredRegistryIndex, AcquisitionContext, AwsLcSha256,
-    InMemorySeenVersions, MetadataKind, MinimumVersions, ModuleId, PackId, SeenVersions as _,
-    TrustError, TrustRootId, TrustRoots, Version, VersionedItem, verify_publishers_list,
-    verify_registry_index,
+    InMemorySeenVersions, MetadataKind, MinimumVersions, ModuleId, PackId, Role, RoleKeys,
+    SeenVersions as _, Timestamp, TrustError, TrustRootId, TrustRoots, VerifiedRoot, Version,
+    VersionedItem, verify_publishers_list, verify_registry_index,
 };
 use serde_json::{Value, json};
 
@@ -38,10 +40,24 @@ use crate::trusted_root::{METADATA_EXPIRES_AT, NolishidoRoles};
 /// The update start time of every presentation: one second before the valid metadata expires.
 const NOW: u64 = METADATA_EXPIRES_AT - 1;
 
+/// The expiry of the root metadata every rotation must refuse, one second after that of the valid
+/// roots, so a holder that takes it from a refused root shows it.
+const REFUSED_ROOT_EXPIRES_AT: u64 = METADATA_EXPIRES_AT + 1;
+
 /// The seeds of the `root` key of root metadata versions 1, 2 and 3.
 const ROOT_KEY_1: u8 = 0x11;
 const ROOT_KEY_2: u8 = 0x12;
 const ROOT_KEY_3: u8 = 0x13;
+
+/// The roles of a primary root.
+const ROLES: [Role; 6] = [
+    Role::Root,
+    Role::Publishers,
+    Role::Registry,
+    Role::Release,
+    Role::Licence,
+    Role::Timestamp,
+];
 
 #[derive(Debug, Clone, Copy)]
 enum Kind {
@@ -51,12 +67,14 @@ enum Kind {
     Pack,
 }
 
-/// A signed document as an attacker or a publisher can present it.
+/// A signed document as an attacker or a publisher can present it; a valid one unless it breaks a
+/// rule whatever was presented before it.
 struct Document {
     name: &'static str,
     kind: Kind,
     version: Version,
     envelope: String,
+    breaks_a_rule: bool,
 }
 
 impl Document {
@@ -66,6 +84,15 @@ impl Document {
             kind,
             version: Version::new(version),
             envelope,
+            breaks_a_rule: false,
+        }
+    }
+
+    /// This document, marked as one that breaks a rule.
+    fn breaking_a_rule(self) -> Self {
+        Self {
+            breaks_a_rule: true,
+            ..self
         }
     }
 }
@@ -97,25 +124,34 @@ fn root_rotations() -> Vec<Document> {
     let keys_2_and_3 = SigningKeySet::new(&[ROOT_KEY_2, ROOT_KEY_3], THRESHOLD_TWO);
     let key_2 = SigningKeySet::new(&[ROOT_KEY_2], THRESHOLD_ONE);
     let root_2 = root_metadata(2, ROOT_KEY_2, METADATA_EXPIRES_AT);
+    let refused_root_2 = root_metadata(2, ROOT_KEY_2, REFUSED_ROOT_EXPIRES_AT);
     let rotation = |name, version, signer: &SigningKeySet, metadata: &Value| {
         let envelope = signed_text_by(signer, ROOT_PAYLOAD_TYPE, &metadata.to_string());
         Document::new(name, Kind::Root, version, envelope)
     };
     vec![
         rotation("root 2", 2, &keys_1_and_2, &root_2),
-        rotation("root 2 signed only by its own key", 2, &key_2, &root_2),
+        rotation(
+            "root 2 signed only by its own key",
+            2,
+            &key_2,
+            &refused_root_2,
+        )
+        .breaking_a_rule(),
         rotation(
             "root 2 without the licence role",
             2,
             &keys_1_and_2,
-            &without_licence_role(root_2.clone()),
-        ),
+            &without_licence_role(refused_root_2.clone()),
+        )
+        .breaking_a_rule(),
         rotation(
             "root 1 signed again",
             1,
             &keys_1_and_2,
-            &root_metadata(1, ROOT_KEY_1, METADATA_EXPIRES_AT),
-        ),
+            &root_metadata(1, ROOT_KEY_1, REFUSED_ROOT_EXPIRES_AT),
+        )
+        .breaking_a_rule(),
         rotation(
             "root 3, expired",
             3,
@@ -133,25 +169,39 @@ fn list_text(version: u64, expires_at: u64) -> Result<String, serde_json::Error>
     Ok(list.to_string())
 }
 
-/// Publishers lists 1 and 2, valid, and two of version 3, one expired and one signed by the
-/// `registry` keys.
+/// `envelope` whose signatures all claim the only key of `claimed`, whoever made them.
+fn claiming_the_key_of(
+    claimed: &SigningKeySet,
+    envelope: &str,
+) -> Result<String, serde_json::Error> {
+    let mut envelope: Value = serde_json::from_str(envelope)?;
+    for entry in envelope["signatures"].as_array_mut().into_iter().flatten() {
+        entry["keyid"] = claimed.listed()["keys"][0]["keyid"].clone();
+    }
+    Ok(envelope.to_string())
+}
+
+/// Publishers lists 1 and 2, valid, and two of version 3, one expired and one forged: signed by the
+/// `registry` key under the key id of the `publishers` key, so only the signature itself is wrong.
 fn publishers_lists() -> Result<Vec<Document>, serde_json::Error> {
-    let roles = NolishidoRoles::seeded();
-    let list = |name, version, expires_at, signer: &SigningKeySet| {
+    let NolishidoRoles {
+        publishers,
+        registry,
+        ..
+    } = NolishidoRoles::seeded();
+    let signed = |signer, version, expires_at| {
         let text = list_text(version, expires_at)?;
-        let envelope = signed_text_by(signer, PUBLISHERS_LIST_PAYLOAD_TYPE, &text);
-        Ok(Document::new(name, Kind::PublishersList, version, envelope))
+        Ok(signed_text_by(signer, PUBLISHERS_LIST_PAYLOAD_TYPE, &text))
     };
+    let list =
+        |name, version, envelope| Document::new(name, Kind::PublishersList, version, envelope);
+    let by_registry = signed(&registry, 3, METADATA_EXPIRES_AT)?;
+    let forged = claiming_the_key_of(&publishers, &by_registry)?;
     Ok(vec![
-        list("list 1", 1, METADATA_EXPIRES_AT, &roles.publishers)?,
-        list("list 2", 2, METADATA_EXPIRES_AT, &roles.publishers)?,
-        list("list 3, expired", 3, NOW, &roles.publishers)?,
-        list(
-            "list 3 signed by the registry",
-            3,
-            METADATA_EXPIRES_AT,
-            &roles.registry,
-        )?,
+        list("list 1", 1, signed(&publishers, 1, METADATA_EXPIRES_AT)?),
+        list("list 2", 2, signed(&publishers, 2, METADATA_EXPIRES_AT)?),
+        list("list 3, expired", 3, signed(&publishers, 3, NOW)?).breaking_a_rule(),
+        list("list 3 forged by the registry", 3, forged).breaking_a_rule(),
     ])
 }
 
@@ -210,13 +260,15 @@ fn registry_indexes(packs: &[Document; 3]) -> Result<Vec<Document>, serde_json::
             4,
             registry,
             index_text(4, NOW, 1, pack_1)?,
-        ),
+        )
+        .breaking_a_rule(),
         index(
             "index 5 signed by the publishers keys",
             5,
             &roles.publishers,
             index_text(5, METADATA_EXPIRES_AT, 1, pack_1)?,
-        ),
+        )
+        .breaking_a_rule(),
     ])
 }
 
@@ -238,7 +290,7 @@ fn documents() -> Result<Vec<Document>, serde_json::Error> {
     let packs = [
         sample_pack("pack 1", 1, SAMPLE_MODULE)?,
         sample_pack("pack 2", 2, SAMPLE_MODULE)?,
-        sample_pack("pack 3 of a module not built in", 3, "missing-module")?,
+        sample_pack("pack 3 of a module not built in", 3, "missing-module")?.breaking_a_rule(),
     ];
     let mut documents = root_rotations();
     documents.extend(publishers_lists()?);
@@ -257,7 +309,7 @@ struct HighestVersions {
 
 impl HighestVersions {
     /// The highest version of `kind`; a root has none, since a rotation is judged by the trusted
-    /// root version alone.
+    /// root.
     fn of(&self, kind: Kind) -> Option<Version> {
         match kind {
             Kind::Root => None,
@@ -279,17 +331,71 @@ impl HighestVersions {
     }
 }
 
-/// What a refused document must leave as it was: the trusted root version and every highest
-/// version seen.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+/// Everything the trusted root shows, and how many trust roots the holder lists.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct TrustedRoot {
+    id: TrustRootId,
+    version: Version,
+    expires_at: Timestamp,
+    registry_url: Option<String>,
+    roles: [Option<RoleKeys>; ROLES.len()],
+    listed_roots: usize,
+}
+
+impl TrustedRoot {
+    fn of(trust_roots: &TrustRoots) -> Self {
+        let root: &VerifiedRoot = trust_roots.primary().root();
+        Self {
+            id: root.id().clone(),
+            version: root.version(),
+            expires_at: root.expires_at(),
+            registry_url: root.registry_url().map(|url| url.as_str().to_owned()),
+            roles: ROLES.map(|role| root.role_keys(role).cloned()),
+            listed_roots: trust_roots.roots().count(),
+        }
+    }
+}
+
+/// What a refused document must leave as it was: the trusted root and every highest version seen.
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct Trusted {
-    root: Version,
+    root: TrustedRoot,
     seen: HighestVersions,
+}
+
+impl Trusted {
+    /// Each part of this that is another one in `after`, for a failure message; keys are too long
+    /// to print, so only their role is named.
+    fn changes_to(&self, after: &Self) -> Vec<String> {
+        let (from, to) = (&self.root, &after.root);
+        let roles = ROLES
+            .iter()
+            .zip(from.roles.iter().zip(&to.roles))
+            .filter(|(_, (from, to))| from != to)
+            .map(|(role, _)| format!("keys or threshold of the {role:?} role"));
+        [
+            change("root id", &from.id, &to.id),
+            change("root version", &from.version, &to.version),
+            change("root expiry", &from.expires_at, &to.expires_at),
+            change("registry location", &from.registry_url, &to.registry_url),
+            change("trust roots listed", &from.listed_roots, &to.listed_roots),
+            change("versions seen", &self.seen, &after.seen),
+        ]
+        .into_iter()
+        .flatten()
+        .chain(roles)
+        .collect()
+    }
+}
+
+/// `part` with its values `from` and `to`, or `None` when they are equal.
+fn change<T: Debug + PartialEq>(part: &str, from: &T, to: &T) -> Option<String> {
+    (from != to).then(|| format!("{part} from {from:?} to {to:?}"))
 }
 
 /// Everything the answer to the next document depends on. `accepted` is counted apart from the
 /// versions the holder reports as seen, so an acceptance it failed to record still counts.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash)]
 struct State {
     trusted: Trusted,
     accepted: HighestVersions,
@@ -419,7 +525,7 @@ impl Holder {
         };
         Ok(State {
             trusted: Trusted {
-                root: self.trust_roots.primary().root().version(),
+                root: TrustedRoot::of(&self.trust_roots),
                 seen,
             },
             accepted: self.accepted,
@@ -438,26 +544,29 @@ struct Presentation<'a> {
 }
 
 impl Presentation<'_> {
-    /// Whether a refused document left what is trusted as it was, or an accepted one is not below
-    /// the highest version of its kind, neither the one seen nor the one accepted before.
-    fn follows_the_rule(&self) -> bool {
-        if !self.accepted {
-            return self.after.trusted == self.before.trusted;
+    /// What is wrong with this presentation, or `None`: a refused document must leave what is
+    /// trusted as it was, and an accepted one must be valid and not below the highest version of
+    /// its kind, neither the one seen nor the one accepted before.
+    fn violation(&self) -> Option<String> {
+        if self.accepted && self.document.breaks_a_rule {
+            Some("was accepted though it breaks a rule".to_owned())
+        } else if self.accepted {
+            let version = self.document.version;
+            self.highest_before()
+                .filter(|&highest| version < highest)
+                .map(|highest| format!("was accepted at {version:?}, below {highest:?}"))
+        } else {
+            let (before, after) = (&self.before.trusted, &self.after.trusted);
+            (before != after)
+                .then(|| format!("was refused and changed {:?}", before.changes_to(after)))
         }
-        let kind = self.document.kind;
-        [self.before.trusted.seen, self.before.accepted]
-            .iter()
-            .filter_map(|versions| versions.of(kind))
-            .all(|highest| self.document.version >= highest)
     }
 
-    /// This presentation after the documents of `order`, for a failure message.
-    fn described(&self, order: &[&str]) -> String {
-        let answer = if self.accepted { "accepted" } else { "refused" };
-        format!(
-            "after {order:?}, {:?} was {answer}; before it: {:?}; after it: {:?}",
-            self.document.name, self.before, self.after
-        )
+    /// The highest version of the document's kind before it, seen or accepted.
+    fn highest_before(&self) -> Option<Version> {
+        let kind = self.document.kind;
+        let seen = self.before.trusted.seen.of(kind);
+        seen.max(self.before.accepted.of(kind))
     }
 }
 
@@ -483,10 +592,20 @@ fn presented_after<'a>(
     }))
 }
 
-/// Presents every one of `documents` in every state they reach and describes the first
-/// presentation that breaks the rule, with a shortest order that leads to it.
-fn first_violation(documents: &[Document]) -> Result<Option<String>, TrustError> {
+/// What the walk over every order found.
+#[derive(Default)]
+struct Walk {
+    /// The numbers of the documents accepted in at least one order.
+    accepted: HashSet<usize>,
+    /// The first presentation with something wrong, after a shortest order that leads to it.
+    violation: Option<String>,
+}
+
+/// Presents every one of `documents` in every state they reach, up to the first presentation with
+/// something wrong.
+fn walk(documents: &[Document]) -> Result<Walk, TrustError> {
     let root = nolishido_root_id()?;
+    let mut walk = Walk::default();
     let mut reached = HashSet::from([Holder::new()?.state(&root)?]);
     let mut orders = VecDeque::from([Vec::new()]);
     while let Some(order) = orders.pop_front() {
@@ -494,30 +613,52 @@ fn first_violation(documents: &[Document]) -> Result<Option<String>, TrustError>
             let Some(presentation) = presented_after(documents, &order, number, &root)? else {
                 continue;
             };
-            if !presentation.follows_the_rule() {
-                let names: Vec<&str> = order
-                    .iter()
-                    .map(|&earlier| documents[earlier].name)
-                    .collect();
-                return Ok(Some(presentation.described(&names)));
+            if let Some(violation) = presentation.violation() {
+                let earlier: Vec<&str> =
+                    order.iter().map(|&number| documents[number].name).collect();
+                let name = presentation.document.name;
+                walk.violation = Some(format!("after {earlier:?}, {name:?} {violation}"));
+                return Ok(walk);
+            }
+            if presentation.accepted {
+                walk.accepted.insert(number);
             }
             if reached.insert(presentation.after) {
                 orders.push_back([order.as_slice(), &[number]].concat());
             }
         }
     }
-    Ok(None)
+    Ok(walk)
+}
+
+/// The names of the valid `documents` that are not in `accepted`.
+fn valid_but_never_accepted(
+    documents: &[Document],
+    accepted: &HashSet<usize>,
+) -> Vec<&'static str> {
+    documents
+        .iter()
+        .enumerate()
+        .filter(|(number, document)| !document.breaks_a_rule && !accepted.contains(number))
+        .map(|(_, document)| document.name)
+        .collect()
 }
 
 #[test]
 fn refused_document_leaves_no_trace_in_any_order() {
     let documents = documents().expect("the fixture documents are JSON objects");
 
-    let violation = first_violation(&documents)
-        .expect("root version 1 is trusted and the versions seen are readable");
+    let walk =
+        walk(&documents).expect("root version 1 is trusted and the versions seen are readable");
 
     assert!(
-        violation.is_none(),
-        "a refused document left a trace or an older one was accepted: {violation:?}"
+        walk.violation.is_none(),
+        "a refused document left a trace, or an invalid or older one was accepted: {:?}",
+        walk.violation
+    );
+    let never_accepted = valid_but_never_accepted(&documents, &walk.accepted);
+    assert!(
+        never_accepted.is_empty(),
+        "valid documents accepted in no order: {never_accepted:?}"
     );
 }

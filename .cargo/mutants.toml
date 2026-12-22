@@ -132,4 +132,10 @@ examine_globs = [
   "crates/core/updater/src/domain/release_location.rs",
   "crates/core/updater/src/adapters/primary_root_rotation.rs",
   "crates/core/updater/src/adapters/root_chain_json.rs",
+  "crates/core/engine/src/domain/admitted_text.rs",
+  "crates/core/engine/src/domain/byte_list.rs",
+  "crates/core/engine/src/domain/clean_copy.rs",
+  "crates/core/engine/src/domain/input_guard.rs",
+  "crates/core/engine/src/domain/private_key_opening.rs",
+  "crates/core/engine/src/domain/secret_detector.rs",
 ]

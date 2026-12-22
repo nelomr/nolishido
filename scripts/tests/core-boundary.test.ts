@@ -18,6 +18,8 @@ const PRIVATE_APP_NAME = "app-x-desktop";
 const EXCLUDED_PATH = "tools/term-table.ts";
 const TRUST = "nolishido-trust";
 const UPDATER = "nolishido-updater";
+const PACK = "nolishido-pack";
+const ENGINE = "nolishido-engine";
 const UI = "@nolishido/ui";
 const PACK_SDK = "@nolishido/pack-sdk";
 const UI_LICENCE = "MPL-2.0 AND OFL-1.1 AND ISC AND MIT";
@@ -426,6 +428,31 @@ describe("Published package set", () => {
     };
 
     const named = scan(input).filter((finding) => [TRUST, UPDATER].includes(finding.path));
+
+    expect(named).toEqual([]);
+  });
+
+  it("Pack and engine crates are in the published set", () => {
+    const repository = "https://github.com/nelomr/nolishido";
+    const crates: ScanCrate[] = [
+      { name: PACK, publishable: true, license: "MPL-2.0", repository, dir: "crates/core/pack" },
+      {
+        name: ENGINE,
+        publishable: true,
+        license: "MPL-2.0",
+        repository,
+        dir: "crates/core/engine",
+      },
+    ];
+    const input: ScanInput = {
+      terms: CORE_BOUNDARY_TERMS,
+      files: [],
+      crates,
+      packages: [],
+      licenses: crates.map((crate) => ({ dir: crate.dir, sameAsRoot: true })),
+    };
+
+    const named = scan(input).filter((finding) => [PACK, ENGINE].includes(finding.path));
 
     expect(named).toEqual([]);
   });

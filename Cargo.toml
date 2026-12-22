@@ -24,6 +24,10 @@ repository = "https://github.com/nelomr/nolishido"
 version = "0.4.0"
 path = "crates/core/trust"
 
+[workspace.dependencies.nolishido-pack]
+version = "0.4.0"
+path = "crates/core/pack"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 # Declares the cfgs that only the dispatched os-keychain and updater end-to-end workflows set

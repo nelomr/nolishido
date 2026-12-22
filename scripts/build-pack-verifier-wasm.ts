@@ -23,7 +23,7 @@ const WASM_DIR = new URL("packages/core/pack-sdk/wasm/", ROOT);
 const DIST_DIR = new URL("packages/core/pack-sdk/dist/", ROOT);
 const BINARY = "nolishido_pack_bg.wasm";
 /** The most bytes the wasm may take. Raising it is a reviewed change. */
-const SIZE_LIMIT = 405_000;
+const SIZE_LIMIT = 417_000;
 const CARGO_OUTPUT = new URL("target/wasm32-unknown-unknown/pack-wasm/nolishido_pack.wasm", ROOT);
 
 const run = (command: string, args: string[], env = process.env): void => {

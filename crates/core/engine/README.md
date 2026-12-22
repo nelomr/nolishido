@@ -1,5 +1,10 @@
 # nolishido-engine
 
+[![crates.io](https://img.shields.io/crates/v/nolishido-engine?style=flat-square)](https://crates.io/crates/nolishido-engine)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-engine?style=flat-square)](https://docs.rs/nolishido-engine)
+[![Licence](https://img.shields.io/crates/l/nolishido-engine?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
 A Rust library with the guard that a text of a person passes before a program reads it. A question typed
 in a hurry may carry a private key that was on the clipboard; the guard refuses such a text before anything
 interprets, stores or sends it. It does no I/O and builds for native targets and for
@@ -15,6 +20,12 @@ interprets, stores or sends it. It does no I/O and builds for native targets and
 - **`AdmittedText`** is the text that passed, unchanged. Only a guard makes one, so a function that takes it
   cannot be given a text that nobody judged.
 - **`TextRefusal`** says why a text was refused, and holds nothing of it.
+
+## Install
+
+```sh
+cargo add nolishido-engine
+```
 
 ## Use
 
@@ -57,6 +68,8 @@ Versions are 0.x: the public API may break in a minor release. See the
 
 The guard does not wipe memory. The text stays with its caller, and the copy that the guard searches is
 freed, not zeroized.
+
+How this crate is checked is in [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
 
 To report a vulnerability, follow
 [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).

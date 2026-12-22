@@ -198,6 +198,7 @@ jobs:
       - run: cargo clippy --locked -p nolishido-trust --all-targets --features third-party-roots -- -D warnings
       # The pack verifier also ships as wasm: lint the wasm32 build (rust-toolchain.toml installs the target).
       - run: cargo clippy --locked -p nolishido-pack --target wasm32-unknown-unknown -- -D warnings
+      - run: cargo clippy --locked -p nolishido-engine --target wasm32-unknown-unknown -- -D warnings
       - run: cargo nextest run --locked --workspace
       - run: cargo nextest run --locked -p nolishido-trust --features third-party-roots
       # nextest skips doctests.
@@ -207,6 +208,7 @@ jobs:
       - run: cargo nextest run --locked -p nolishido-pack --features third-party-roots
       - run: cargo test --locked --doc -p nolishido-pack
       - run: cargo test --locked --doc -p nolishido-pack --features third-party-roots
+      - run: cargo test --locked --doc -p nolishido-engine
       # Both runners over the Wycheproof and golden vectors: the native ones above and the Node host one here.
       - run: node scripts/build-pack-verifier-wasm.ts
       - run: pnpm exec vp test packages/core/pack-sdk
@@ -218,7 +220,7 @@ jobs:
       - run: cargo clippy --manifest-path fuzz/Cargo.toml --target-dir target --all-targets -- -D warnings
       - run: cargo deny --manifest-path fuzz/Cargo.toml check
       # The crates must stay packageable; already-published versions only warn on a dry run.
-      - run: cargo publish --dry-run -p nolishido-shell -p nolishido-trust -p nolishido-updater
+      - run: cargo publish --dry-run -p nolishido-shell -p nolishido-trust -p nolishido-updater -p nolishido-pack -p nolishido-engine
       - run: node scripts/rs-file-lines.ts
       - run: node scripts/rs-domain-purity.ts
       - run: node scripts/lint-suppressions.ts

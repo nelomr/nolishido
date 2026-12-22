@@ -160,8 +160,8 @@ takes one value. A `split` is only for a query input of a `pattern` kind that ta
 
 ### Reading aids
 
-Three members of an input, only in `catalog_schema` 2, that help a reader of questions take the value of
-the input from a question. They change no answer, no request and no check of a given value.
+Three members of an input, only in `catalog_schema` 2, that help an app take the value of an
+input from a question. They change no answer, no request and no check of a given value.
 
 | Member         | Type    | Meaning                                                                       |
 | -------------- | ------- | ----------------------------------------------------------------------------- |

@@ -1924,7 +1924,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-pack"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "js-sys",
@@ -1939,7 +1939,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-trust"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "aws-lc-rs",
  "base64 0.23.1",
@@ -1954,7 +1954,7 @@ dependencies = [
 
 [[package]]
 name = "nolishido-updater"
-version = "0.3.1"
+version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
  "log",

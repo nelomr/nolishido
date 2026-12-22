@@ -1,7 +1,7 @@
 # Versioning: one lockstep version kept in sync across manifests.
 # The root, core desktop, pack-sdk and ui package.json files, the workspace Cargo.toml
-# (workspace.package.version and the nolishido-trust workspace dependency version) and the Cargo.lock
-# entries of the seven crates move together; the tauri.conf.json reads the version from its
+# (workspace.package.version and the nolishido-trust and nolishido-pack workspace dependency versions) and
+# the Cargo.lock entries of the eight crates move together; the tauri.conf.json reads the version from its
 # package.json.
 [package]
 versioned_files = [
@@ -17,7 +17,9 @@ versioned_files = [
   { path = "Cargo.lock", dependency = "nolishido-vault" },
   { path = "Cargo.lock", dependency = "nolishido-store" },
   { path = "Cargo.lock", dependency = "nolishido-updater" },
+  { path = "Cargo.lock", dependency = "nolishido-engine" },
   { path = "Cargo.toml", dependency = "nolishido-trust" },
+  { path = "Cargo.toml", dependency = "nolishido-pack" },
 ]
 changelog = "CHANGELOG.md"
 

@@ -14,19 +14,35 @@ export interface EnvelopeSignature {
   readonly sig: Uint8Array;
 }
 
+/** Throws a `TypeError` when two of `signatures` have the same algorithm and key id. */
+function requireDistinctSignatures(signatures: readonly EnvelopeSignature[]): void {
+  const seen = new Set<string>();
+  for (const { alg, keyid } of signatures) {
+    const pair = `${alg} ${keyid}`;
+    if (seen.has(pair)) {
+      throw new TypeError(
+        `signatures: two entries have the algorithm ${alg} and the key id ${keyid}`,
+      );
+    }
+    seen.add(pair);
+  }
+}
+
 /**
  * The signed envelope of `payload` under `payloadType` with the given `signatures`, as the Rust trust
  * crate's `parse_envelope` reads it (`crates/core/trust/src/adapters/envelope_json.rs`): compact
  * UTF-8 JSON `{"payloadType", "payload", "signatures": [{"alg", "keyid", "sig"}]}`, where `payload`
  * and `sig` are standard padded base64 (RFC 4648 section 4), the signatures in the given order. It
- * neither signs nor checks: each signature must already cover the DSSE v1 pre-authentication encoding
- * of (`payloadType`, `payload`).
+ * neither signs nor verifies: each signature must already cover the DSSE v1 pre-authentication
+ * encoding of (`payloadType`, `payload`). Throws a `TypeError` when two signatures have the same
+ * algorithm and key id.
  */
 export function assembleEnvelope(
   payloadType: string,
   payload: Uint8Array,
   signatures: readonly EnvelopeSignature[],
 ): Uint8Array {
+  requireDistinctSignatures(signatures);
   const envelope = {
     payloadType,
     payload: payload.toBase64(),

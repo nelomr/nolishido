@@ -36,9 +36,9 @@ struct SignatureDto {
 ///
 /// # Errors
 ///
-/// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the input is not JSON or does not
-/// match the envelope format, and with [`MalformedReason::Base64`] when a `payload` or `sig` is not
-/// strict base64.
+/// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when the input is not JSON, does not
+/// match the envelope format or repeats a signature (two entries with the same known `alg` and the
+/// same `keyid`), and with [`MalformedReason::Base64`] when a `payload` or `sig` is not strict base64.
 pub fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustError> {
     let JsonObject(dto) = serde_json::from_slice::<JsonObject<EnvelopeDto>>(envelope)
         .map_err(|_| TrustError::Malformed(MalformedReason::Shape))?;
@@ -48,7 +48,7 @@ pub fn parse_envelope(envelope: &[u8]) -> Result<SignedEnvelope, TrustError> {
         .into_iter()
         .map(signature)
         .collect::<Result<_, _>>()?;
-    Ok(SignedEnvelope::new(dto.payload_type, payload, signatures))
+    SignedEnvelope::new(dto.payload_type, payload, signatures)
 }
 
 /// Parses `envelope`, takes its payload with `payload` (which checks the payload type) and

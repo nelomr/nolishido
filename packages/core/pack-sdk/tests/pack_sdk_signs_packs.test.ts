@@ -4,6 +4,7 @@
 
 // Requirement "Pack SDK signs packs" (pack-authoring): the SDK signs a pack into the frozen signed
 // envelope with one Ed25519 and one ML-DSA-65 signature per key, under the key id it computes.
+// Requirement "Repeated signature is not assembled" (pack-authoring): a key given twice signs nothing.
 
 import { generateKeyPairSync, verify, type KeyObject } from "node:crypto";
 import { readFileSync } from "node:fs";
@@ -157,5 +158,14 @@ describe("Pack SDK signs packs", () => {
         expectSignatureVerifies(signature, key.publicKeys, encoding);
       }
     }
+  });
+});
+
+describe("Repeated signature is not assembled", () => {
+  it("Key given twice signs nothing", () => {
+    const payload = new Uint8Array(readFileSync(SAMPLE_PACK));
+    const { signingKey } = testPublisherKey();
+
+    expect(() => signPack(payload, [signingKey, signingKey])).toThrow(TypeError);
   });
 });

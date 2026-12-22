@@ -145,7 +145,7 @@ impl TrustError {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[non_exhaustive]
 pub enum MalformedReason {
-    /// Not JSON, or a missing, unknown or wrongly typed member.
+    /// Not JSON, or a missing, unknown or wrongly typed member, or a repeated signature.
     Shape,
     /// A `payload`, `sig` or metadata public key that fails strict base64 decoding.
     Base64,

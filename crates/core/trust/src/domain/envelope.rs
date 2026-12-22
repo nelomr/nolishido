@@ -5,8 +5,8 @@
 use std::collections::HashSet;
 
 use super::{
-    AlgorithmId, KeyDecision, KeyId, RoleKey, RoleKeys, TrustError, ed25519_key_decision,
-    pre_authentication_encoding,
+    AlgorithmId, KeyDecision, KeyId, MalformedReason, RoleKey, RoleKeys, TrustError,
+    ed25519_key_decision, pre_authentication_encoding,
 };
 use crate::ports::SignatureAlgorithm;
 
@@ -19,16 +19,23 @@ pub struct SignedEnvelope {
 }
 
 impl SignedEnvelope {
+    /// The envelope of `payload` under `payload_type` with `signatures`, one per key and algorithm.
+    ///
+    /// # Errors
+    ///
+    /// [`TrustError::Malformed`] with [`MalformedReason::Shape`] when two signatures have the same
+    /// known algorithm and the same key id.
     pub(crate) fn new(
         payload_type: String,
         payload: Vec<u8>,
         signatures: Vec<EnvelopeSignature>,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, TrustError> {
+        require_distinct_signatures(&signatures)?;
+        Ok(Self {
             payload_type,
             payload,
             signatures,
-        }
+        })
     }
 
     /// The payload bytes, which must be of `payload_type`. The signatures are not checked yet: the
@@ -61,6 +68,25 @@ impl EnvelopeSignature {
             key_id,
             signature,
         }
+    }
+}
+
+/// Requires one entry of `signatures` for each pair of a known algorithm and a key id, whatever the
+/// signatures are worth; entries of an unknown algorithm are not compared.
+///
+/// # Errors
+///
+/// [`TrustError::Malformed`] with [`MalformedReason::Shape`] at the first pair already seen.
+fn require_distinct_signatures(signatures: &[EnvelopeSignature]) -> Result<(), TrustError> {
+    let mut seen = HashSet::with_capacity(signatures.len());
+    let is_distinct = signatures
+        .iter()
+        .filter_map(|entry| Some((entry.algorithm?, &entry.key_id)))
+        .all(|pair| seen.insert(pair));
+    if is_distinct {
+        Ok(())
+    } else {
+        Err(TrustError::Malformed(MalformedReason::Shape))
     }
 }
 
@@ -123,8 +149,8 @@ pub(crate) fn verify_signatures(
     }
 }
 
-/// The distinct key ids of `role` whose keys signed `message` in `signatures`; a key id listed or
-/// signed several times is one key.
+/// The distinct key ids of `role` whose keys signed `message` in `signatures`; a key id listed
+/// several times is one key.
 fn signing_key_ids<'role>(
     signatures: &[EnvelopeSignature],
     role: &'role RoleKeys,

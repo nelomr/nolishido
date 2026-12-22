@@ -39,8 +39,8 @@ Rust verifier compiled to wasm.
 The trust model is TUF's. These rules come from the TUF specification and keep their meaning here:
 
 - **Roles and thresholds.** Root metadata lists, per role, its keys and a threshold. A document is
-  accepted when at least the threshold of distinct keys of its role signed it; a key listed or signing
-  twice counts once. A role that lists fewer distinct keys than its threshold is refused.
+  accepted when at least the threshold of distinct keys of its role signed it; a key listed twice
+  counts once. A role that lists fewer distinct keys than its threshold is refused.
 - **Computed key ids.** Every key id declared in metadata is recomputed from its public keys and must
   match, as TUF requires of clients.
 - **Root rotation.** Root metadata N+1 is accepted only when a threshold of the `root` keys of root N
@@ -76,6 +76,7 @@ Compared with the TUF specification 1.0 (1.0.37 at the time of writing) and DSSE
 | Base64              | DSSE: verifiers must accept standard and URL-safe         | Standard alphabet with padding only, decoded strictly                                                                                                                                                                    |
 | Unknown members     | DSSE: ignored; TUF: preserved and included when hashing   | Refused, at every level, as are non-object values, duplicate members and `null` in place of an optional member; the contents of pack sections with no schema yet are not checked for `null`, repeated or unknown members |
 | Algorithm per entry | DSSE: no `alg` member                                     | `alg` on every `signatures` entry; an entry with an unknown `alg` is ignored and never counts                                                                                                                            |
+| Repeated signatures | TUF: a key id is unique in `signatures`                   | One entry per key id and algorithm, since each key signs with two; a repeated pair of a known algorithm is malformed                                                                                                     |
 | Expiry              | TUF: ISO 8601 string, `YYYY-MM-DDTHH:MM:SSZ`              | `expires_at`: Unix seconds, UTC, as a JSON integer                                                                                                                                                                       |
 | Hybrid signatures   | No way to require two algorithms per key                  | A key counts only when its Ed25519 and its ML-DSA-65 signatures both verify                                                                                                                                              |
 

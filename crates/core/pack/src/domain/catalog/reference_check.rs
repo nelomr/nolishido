@@ -118,9 +118,9 @@ fn require_value(
 ) -> Result<(), CatalogError> {
     let (unit, table) = match &value.format {
         ValueFormat::Text { unit } => (unit.as_ref(), None),
-        ValueFormat::Words { table } | ValueFormat::List { table } => (None, table.as_ref()),
-        ValueFormat::Name { table } => (None, Some(table)),
-        ValueFormat::Flag | ValueFormat::Group(_) => (None, None),
+        ValueFormat::Words { table } => (None, table.as_ref()),
+        ValueFormat::Name(table) | ValueFormat::List(Some(table)) => (None, Some(&table.id)),
+        ValueFormat::List(None) | ValueFormat::Flag | ValueFormat::Group(_) => (None, None),
     };
     require_key(value.null_word.as_ref(), &catalog.words, &at.member("null"))?;
     require_key(unit, &catalog.words, &at.member("unit"))?;

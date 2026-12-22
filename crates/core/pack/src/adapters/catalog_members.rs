@@ -17,9 +17,10 @@ use super::catalog_json::{
 };
 use super::unique_name_map::UniqueNameMap;
 use crate::domain::{
-    AnswerBlock, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, LanguageText,
-    LanguageTexts, MemberPointer, Profile, QuestionType, RefusalRule, RequestPart, Scope, Template,
-    TemplateValue, Topic, TypeInput, ValueFormat, ValuePattern, WireParameter,
+    AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm,
+    LanguageText, LanguageTexts, MemberPointer, NameTable, Profile, QuestionType, RefusalRule,
+    RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput, ValueFormat,
+    ValuePattern, WireParameter,
 };
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
@@ -198,6 +199,7 @@ fn refusal_rule(at: &MemberPointer<'_>, dto: RuleDto) -> Checked<RefusalRule> {
     let JsonObject(over) = dto.over;
     require_path(Some(&over.path), &at.member("over").member("path"))?;
     Ok(RefusalRule {
+        path: over.path,
         input: over.input,
         answer: filled_list(&at.member("answer"), dto.answer, answer_block)?,
     })
@@ -216,12 +218,15 @@ fn answer_block(at: &MemberPointer<'_>, dto: BlockDto) -> Checked<AnswerBlock> {
         &[]
     };
     require_own_members(at, &given, own_members)?;
-    require(
-        dto.from
-            .is_none_or(|from| matches!(from.as_str(), "start" | "end")),
-        &at.member("from"),
-    )?;
+    let from = rows_from(dto.from.as_deref(), &at.member("from"))?;
+    let unavailable = dto.unavailable.map(language_text);
     Ok(AnswerBlock {
+        if_present: dto.if_present,
+        rows: dto.rows.map(|path| BlockRows {
+            path,
+            from,
+            unavailable,
+        }),
         template: Template {
             text: language_text(dto.text),
             values: match dto.values {
@@ -229,8 +234,16 @@ fn answer_block(at: &MemberPointer<'_>, dto: BlockDto) -> Checked<AnswerBlock> {
                 None => BTreeMap::new(),
             },
         },
-        unavailable: dto.unavailable.map(language_text),
     })
+}
+
+/// The end that rows are counted from: the start when it is left out.
+fn rows_from(from: Option<&str>, at: &MemberPointer<'_>) -> Checked<RowsFrom> {
+    match from {
+        None | Some("start") => Ok(RowsFrom::Start),
+        Some("end") => Ok(RowsFrom::End),
+        Some(_) => Err(shape(at)),
+    }
 }
 
 /// A value of a block, which may be a group.
@@ -249,6 +262,8 @@ fn group(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue> {
     let text = given_member(at, "text", dto.text)?;
     let values = given_member(at, "values", dto.values)?;
     Ok(TemplateValue {
+        path: dto.path,
+        second_path: dto.second_path,
         null_word: dto.null_word,
         format: ValueFormat::Group(Template {
             text: language_text(text),
@@ -266,17 +281,25 @@ fn single_value(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue>
         "flag" => (ValueFormat::Flag, &[]),
         "words" => (ValueFormat::Words { table: dto.table }, &["table"]),
         "name" => {
-            let table = given_member(at, "table", dto.table)?;
-            (ValueFormat::Name { table }, &["table", "before"])
+            let id = given_member(at, "table", dto.table)?;
+            let before = dto.before;
+            (
+                ValueFormat::Name(NameTable { id, before }),
+                &["table", "before"],
+            )
         }
-        "list" if dto.table.is_some() => {
-            (ValueFormat::List { table: dto.table }, &["table", "before"])
+        "list" if dto.table.is_none() => (ValueFormat::List(None), &[]),
+        "list" => {
+            let before = dto.before;
+            let table = dto.table.map(|id| NameTable { id, before });
+            (ValueFormat::List(table), &["table", "before"])
         }
-        "list" => (ValueFormat::List { table: None }, &[]),
         _ => return Err(shape(&at.member("as"))),
     };
     require_own_members(at, &given, own_members)?;
     Ok(TemplateValue {
+        path: dto.path,
+        second_path: dto.second_path,
         null_word: dto.null_word,
         format,
     })

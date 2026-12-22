@@ -115,7 +115,8 @@ fn is_showable(text: &str, joiners: Joiners) -> bool {
             .all(|character| !is_hidden(character) || is_allowed_joiner(character, joiners))
 }
 
-fn is_hidden(character: char) -> bool {
+/// Whether `character` is a control, format, line-separator or paragraph-separator character.
+pub(crate) fn is_hidden(character: char) -> bool {
     character.is_control()
         || HIDDEN_CHARACTER_RANGES
             .iter()

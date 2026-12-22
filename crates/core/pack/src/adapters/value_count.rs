@@ -55,7 +55,7 @@ impl<'de> DeserializeSeed<'de> for &mut ValueCounter {
 impl<'de> Visitor<'de> for &mut ValueCounter {
     type Value = ();
 
-    #[mutants::skip] // only writes the text of serde's error, which every caller discards via unreadable(...); Visitor::expecting is required
+    #[mutants::skip] // only writes the text of serde's error, which every caller discards; Visitor::expecting is required
     fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str("a JSON value")
     }

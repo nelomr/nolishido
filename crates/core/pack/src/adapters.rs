@@ -11,6 +11,7 @@ mod pack_installation;
 mod pack_validation;
 mod pack_verification;
 mod publisher_peek;
+mod response_json;
 mod unique_name_map;
 mod value_count;
 #[cfg(target_arch = "wasm32")]
@@ -20,3 +21,4 @@ pub use catalog_json::parse_catalog;
 pub use pack_installation::install;
 pub use pack_validation::{PublisherKeyPair, validate_pack};
 pub use pack_verification::verify_pack;
+pub use response_json::render_answer;

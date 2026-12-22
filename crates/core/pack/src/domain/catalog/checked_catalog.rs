@@ -16,8 +16,8 @@ use super::route_check::require_routes;
 use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
-    AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, QuestionType,
-    Template, ValueFormat,
+    AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
+    QuestionType, Template, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -48,6 +48,33 @@ impl Catalog {
         require_consistent_kinds(&catalog.parts)?;
         Ok(catalog)
     }
+
+    /// The parts of this catalog, all checked.
+    pub(crate) fn parts(&self) -> &CatalogParts {
+        &self.parts
+    }
+}
+
+/// The question type `type_id` of `catalog`, when it can be answered.
+///
+/// # Errors
+///
+/// [`PreviewError::UnknownType`] when the catalog has no such type, and [`PreviewError::ListedOnly`]
+/// when the type answers nothing.
+pub(crate) fn answered_type<'a>(
+    catalog: &'a Catalog,
+    type_id: &str,
+) -> Result<&'a QuestionType, PreviewError> {
+    let question_type = catalog
+        .parts()
+        .types
+        .iter()
+        .find(|question_type| question_type.id == type_id)
+        .ok_or(PreviewError::UnknownType)?;
+    if question_type.listed_only {
+        return Err(PreviewError::ListedOnly);
+    }
+    Ok(question_type)
 }
 
 /// The parts of a catalog, not checked yet.
@@ -107,8 +134,9 @@ impl CatalogParts {
         self.try_each_type_text(visit)?;
         self.try_each_block(&mut |at, block| {
             block
-                .unavailable
+                .rows
                 .iter()
+                .filter_map(|rows| rows.unavailable.as_ref())
                 .try_for_each(|text| visit(&at.member("unavailable"), ReadableText::Plain(text)))?;
             try_each_template_of(at, &block.template, &mut |at, template| {
                 visit(&at.member("text"), ReadableText::Template(&template.text))

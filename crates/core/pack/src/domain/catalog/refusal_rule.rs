@@ -7,6 +7,8 @@ use super::AnswerBlock;
 /// A rule that replaces the answer with its own when a value of the response is over an input.
 #[derive(Debug)]
 pub(crate) struct RefusalRule {
+    /// The path of the value.
+    pub(crate) path: String,
     /// The name of the input the value is compared with.
     pub(crate) input: String,
     pub(crate) answer: Vec<AnswerBlock>,

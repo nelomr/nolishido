@@ -4,9 +4,12 @@
 
 //! The catalog of a pack: its question types and the rules a catalog must keep.
 
+mod answer_fields;
+mod answer_rendering;
 mod answer_template;
 mod catalog_error;
 mod checked_catalog;
+mod decimal_comparison;
 mod hidden_character_ranges;
 mod input_kind;
 mod input_use_check;
@@ -16,21 +19,32 @@ mod limit_check;
 mod name_check;
 mod pattern_text;
 mod placeholder_check;
+mod preview_error;
 mod question_type;
 mod reference_check;
 mod refusal_rule;
+mod response_value;
 mod route_check;
 mod text_check;
 mod type_form_check;
+mod value_text;
 
-pub(crate) use answer_template::{AnswerBlock, Template, TemplateValue, ValueFormat};
+pub use answer_fields::answer_fields;
+pub(crate) use answer_rendering::answer_from;
+pub use answer_rendering::{Answer, AnswerLine, AnswerRequest};
+pub use answer_template::RowsFrom;
+pub(crate) use answer_template::{
+    AnswerBlock, BlockRows, NameTable, Template, TemplateValue, ValueFormat,
+};
 pub use catalog_error::CatalogError;
 pub(crate) use catalog_error::{CatalogFault, MemberPointer};
 pub use checked_catalog::Catalog;
-pub(crate) use checked_catalog::{CatalogParts, Profile, Scope, Topic};
+pub(crate) use checked_catalog::{CatalogParts, Profile, Scope, Topic, answered_type};
 pub(crate) use input_kind::{InputKind, KindForm};
 pub(crate) use language_check::{LanguageText, LanguageTexts};
 pub(crate) use limit_check::{MOST_VALUES, require_bounded_values};
 pub(crate) use pattern_text::ValuePattern;
+pub use preview_error::PreviewError;
 pub(crate) use question_type::{QuestionType, RequestPart, TypeInput, WireParameter};
 pub(crate) use refusal_rule::RefusalRule;
+pub(crate) use response_value::{ResponseNumber, ResponseValue};

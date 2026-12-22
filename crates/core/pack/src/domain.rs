@@ -19,13 +19,15 @@ mod size_limits;
 mod verified_pack;
 
 pub(crate) use api_host_policy::require_allowed_hosts;
-pub(crate) use catalog::{
-    AnswerBlock, CatalogFault, CatalogParts, InputKind, KindForm, LanguageText, LanguageTexts,
-    MOST_VALUES, MemberPointer, Profile, QuestionType, RefusalRule, RequestPart, Scope, Template,
-    TemplateValue, Topic, TypeInput, ValueFormat, ValuePattern, WireParameter,
-    require_bounded_values,
+pub use catalog::{
+    Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, PreviewError, RowsFrom, answer_fields,
 };
-pub use catalog::{Catalog, CatalogError};
+pub(crate) use catalog::{
+    AnswerBlock, BlockRows, CatalogFault, CatalogParts, InputKind, KindForm, LanguageText,
+    LanguageTexts, MOST_VALUES, MemberPointer, NameTable, Profile, QuestionType, RefusalRule,
+    RequestPart, ResponseNumber, ResponseValue, Scope, Template, TemplateValue, Topic, TypeInput,
+    ValueFormat, ValuePattern, WireParameter, answer_from, answered_type, require_bounded_values,
+};
 pub use install_request::{InstallMetadata, InstallPorts, InstallRequest};
 pub use installed_pack::InstalledPack;
 pub(crate) use listed_trust_root::listed_trust_root;

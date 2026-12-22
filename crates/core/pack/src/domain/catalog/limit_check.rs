@@ -17,7 +17,7 @@ const MOST_ENTRIES: usize = 1_000;
 /// The most characters all the texts to match with patterns add up to.
 const MOST_CHARACTERS_TO_MATCH: usize = 65_536;
 
-/// The most JSON values a catalog holds, itself included.
+/// The most JSON values a catalog holds, or a response, itself included.
 pub(crate) const MOST_VALUES: usize = 100_000;
 
 /// Accepts a catalog that holds no more JSON values than [`MOST_VALUES`], as `is_over_limit` says,

@@ -146,9 +146,11 @@ verifier itself failed. The call fails closed but gives no typed refusal: treat 
 
 ## Previews
 
-A catalog is a JSON file that lists question types. Each type says which inputs it takes, which request
-it sends and how its answer reads. Two functions let you try a catalog before you ship it. They run the
-app's own code, compiled to wasm. They send nothing over the network.
+A catalog is a JSON file that lists question types. Each type says which inputs it takes, which
+request it sends and how its answer reads; the [catalog
+format](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md#the-format)
+has every member, limit and code. Two functions let you try a catalog before you ship it. They run
+the app's own code, compiled to wasm. They send nothing over the network.
 
 - `previewRequest(catalog, { type, inputs })` gives the path and query of the request, with no host.
 - `previewAnswer(catalog, { type, language, inputs, response })` gives the answer to a response you
@@ -270,6 +272,7 @@ See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semve
 
 - [Repository](https://github.com/nelomr/nolishido)
 - [Pack architecture](https://github.com/nelomr/nolishido/blob/main/docs/architecture/pack.md)
+- [Catalog format](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md#the-format)
 - [Contributing](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md): pull requests are not accepted.
 - [Security](https://github.com/nelomr/nolishido/blob/main/SECURITY.md): how to report a vulnerability.
 

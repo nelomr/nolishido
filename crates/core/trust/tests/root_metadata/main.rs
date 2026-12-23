@@ -33,7 +33,8 @@
 //! or without a registry location refused), and a registry location with a password-only user
 //! information refused. Size of trust metadata is limited: root metadata over the limit refused as
 //! the first root, as a rotation and, with the third-party root switch, as an import, and accepted
-//! at the limit.
+//! at the limit. Pack and key ids read as text: a computed key id and a pack id give the id they
+//! hold.
 
 // The fixtures compute key ids with `AwsLcSha256`, which wasm32 builds do not have.
 #![cfg(not(target_arch = "wasm32"))]
@@ -44,6 +45,7 @@ mod declared_key_ids_match_their_keys;
 mod fake_clock;
 mod fake_signature_algorithm;
 mod ids_namespaced_per_trust_root;
+mod ids_read_as_text;
 mod listed_trust_roots;
 mod matching_fingerprint_scoped_to_publishers_and_registry;
 mod primary_root_lists_every_role;

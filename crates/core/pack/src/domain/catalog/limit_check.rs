@@ -138,9 +138,10 @@ fn require_bounded_text(
     text: &ReadableText<'_>,
 ) -> Result<(), CatalogError> {
     match text {
-        ReadableText::Plain(text) | ReadableText::Template(text) => {
-            require_at_most(MOST_ENTRIES, text.len(), at)
-        }
+        ReadableText::Plain(text)
+        | ReadableText::Template(text)
+        | ReadableText::Label(text)
+        | ReadableText::WhenLeftOut(text) => require_at_most(MOST_ENTRIES, text.len(), at),
         ReadableText::List(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {

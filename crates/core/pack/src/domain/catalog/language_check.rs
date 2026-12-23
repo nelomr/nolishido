@@ -33,9 +33,10 @@ pub(crate) fn require_every_language(catalog: &CatalogParts) -> Result<(), Catal
     require_distinct_tags(&catalog.languages)?;
     catalog.try_each_text(&mut |at, text| {
         let holds_the_languages = match text {
-            ReadableText::Plain(text) | ReadableText::Template(text) => {
-                holds_exactly(text, &catalog.languages)
-            }
+            ReadableText::Plain(text)
+            | ReadableText::Template(text)
+            | ReadableText::Label(text)
+            | ReadableText::WhenLeftOut(text) => holds_exactly(text, &catalog.languages),
             ReadableText::List(texts) => holds_exactly(texts, &catalog.languages),
         };
         if holds_the_languages {

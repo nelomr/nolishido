@@ -183,6 +183,10 @@ pub(crate) struct Profile {
 pub(crate) enum ReadableText<'a> {
     Plain(&'a LanguageText),
     Template(&'a LanguageText),
+    /// The label of a value.
+    Label(&'a LanguageText),
+    /// What is asked when an input gets no value.
+    WhenLeftOut(&'a LanguageText),
     /// Keywords, example questions or the words of a reading aid, which a language may have none of.
     List(&'a LanguageTexts),
 }
@@ -206,7 +210,7 @@ impl CatalogParts {
                 .filter_map(|rows| rows.unavailable.as_ref())
                 .try_for_each(|text| visit(&at.member("unavailable"), ReadableText::Plain(text)))?;
             try_each_template_of(at, &block.template, &mut |at, template| {
-                visit(&at.member("text"), ReadableText::Template(&template.text))
+                try_each_template_text(at, template, visit)
             })
         })
     }
@@ -341,7 +345,10 @@ fn try_each_input_text<'a>(
             visit(&at.member(name), ReadableText::List(words))?;
         }
     }
-    Ok(())
+    input
+        .when_left_out
+        .iter()
+        .try_for_each(|text| visit(&at.member("when_left_out"), ReadableText::WhenLeftOut(text)))
 }
 
 fn try_each_block_of<'a>(
@@ -353,6 +360,25 @@ fn try_each_block_of<'a>(
         .iter()
         .enumerate()
         .try_for_each(|(index, block)| visit(&at.entry(index), block))
+}
+
+/// Gives `visit` the text of the `template` at `at`, then the labels of its values.
+fn try_each_template_text<'a>(
+    at: &MemberPointer<'_>,
+    template: &'a Template,
+    visit: Visit<'_, ReadableText<'a>>,
+) -> Result<(), CatalogError> {
+    visit(&at.member("text"), ReadableText::Template(&template.text))?;
+    let values = at.member("values");
+    for (name, value) in &template.values {
+        if let Some(label) = &value.label {
+            visit(
+                &values.member(name).member("label"),
+                ReadableText::Label(label),
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Gives `visit` the `template` at `at`, then the ones of its groups.

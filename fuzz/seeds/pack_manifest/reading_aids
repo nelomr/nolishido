@@ -145,6 +145,9 @@
             "not_beside": {
               "en": ["days"]
             },
+            "when_left_out": {
+              "en": "Loans of any balance"
+            },
             "description": {
               "en": "The highest balance to accept"
             }
@@ -163,6 +166,9 @@
               },
               "count": {
                 "path": "count",
+                "label": {
+                  "en": "Books on loan"
+                },
                 "as": "text"
               }
             }

@@ -33,6 +33,7 @@ mod groups;
 mod inputs_in_use;
 mod inputs_of_the_type;
 mod kinds_agree_with_their_own_examples;
+mod labels_of_values;
 mod language_of_an_answer;
 mod lists;
 mod lists_of_values;
@@ -58,6 +59,7 @@ mod split_values;
 mod values_cannot_change_the_route;
 mod values_fit_their_kind;
 mod what_an_input_takes;
+mod what_is_left_out;
 mod words_with_a_letter;
 
 /// The code and the place of the refusal of the catalog text `catalog`; nothing when it is accepted.

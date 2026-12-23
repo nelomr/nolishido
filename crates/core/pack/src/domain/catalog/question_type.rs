@@ -70,6 +70,8 @@ pub struct TypeInput {
     pub(crate) only_marked: bool,
     /// The words that, next to a number, say that it is no value of this input.
     pub(crate) not_beside: Option<LanguageTexts>,
+    /// What is asked, for people, when the input gets no value.
+    pub(crate) when_left_out: Option<LanguageText>,
 }
 
 impl TypeInput {

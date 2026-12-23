@@ -23,11 +23,27 @@ use crate::domain::{
     ValueFormat, ValuePattern, ValueSplit, WireParameter,
 };
 
-/// The first `catalog_schema` whose inputs take reading aids.
-const FIRST_SCHEMA_WITH_READING_AIDS: u64 = 2;
+/// The members that only some schemas have, by the object that takes them.
+struct LaterMembers {
+    of_input: &'static [&'static str],
+    /// Those of a value of a block; a value inside a group takes none.
+    of_block_value: &'static [&'static str],
+}
 
-/// The members of an input that are reading aids.
-const READING_AIDS: [&str; 3] = ["marks", "only_marked", "not_beside"];
+/// Schema 1, which has none of them.
+const NO_LATER_MEMBERS: LaterMembers = LaterMembers {
+    of_input: &[],
+    of_block_value: &[],
+};
+
+/// The first `catalog_schema` with [`MEMBERS_OF_SCHEMA_2`].
+const FIRST_SCHEMA_WITH_LATER_MEMBERS: u64 = 2;
+
+/// What schema 2 adds: the reading aids of an input and the texts that say more to people.
+const MEMBERS_OF_SCHEMA_2: LaterMembers = LaterMembers {
+    of_input: &["marks", "only_marked", "not_beside", "when_left_out"],
+    of_block_value: &["label"],
+};
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
 const HIGHEST_INTEGER: u64 = 9_007_199_254_740_991;
@@ -51,10 +67,10 @@ type Checked<T> = Result<T, CatalogError>;
 /// out of its range.
 pub(super) fn catalog_parts(dto: CatalogDto) -> Checked<CatalogParts> {
     let root = MemberPointer::Catalog;
-    let reading_aids: &[&str] = if dto.catalog_schema >= FIRST_SCHEMA_WITH_READING_AIDS {
-        &READING_AIDS
+    let later = if dto.catalog_schema >= FIRST_SCHEMA_WITH_LATER_MEMBERS {
+        &MEMBERS_OF_SCHEMA_2
     } else {
-        &[]
+        &NO_LATER_MEMBERS
     };
     Ok(CatalogParts {
         languages: dto.languages,
@@ -72,7 +88,7 @@ pub(super) fn catalog_parts(dto: CatalogDto) -> Checked<CatalogParts> {
         })?,
         profiles: filled_list(&root.member("profiles"), dto.profiles, profile)?,
         types: filled_list(&root.member("types"), dto.types, |at, dto| {
-            question_type(at, dto, reading_aids)
+            question_type(at, dto, later)
         })?,
     })
 }
@@ -152,11 +168,11 @@ fn given_bound(at: &MemberPointer<'_>, name: &str, bound: Option<u64>) -> Checke
     Ok(bound)
 }
 
-/// A question type whose inputs take the members `reading_aids` of those that only some schemas have.
+/// A question type whose inputs and values take the members `later` of those that only some schemas have.
 fn question_type(
     at: &MemberPointer<'_>,
     dto: TypeDto,
-    reading_aids: &[&str],
+    later: &LaterMembers,
 ) -> Checked<QuestionType> {
     require(!dto.profiles.is_empty(), &at.member("profiles"))?;
     Ok(QuestionType {
@@ -168,19 +184,25 @@ fn question_type(
         examples: language_texts(&at.member("examples"), dto.examples)?,
         keywords: language_texts(&at.member("keywords"), dto.keywords)?,
         inputs: list_of(&at.member("inputs"), dto.inputs, |at, dto| {
-            type_input(at, dto, reading_aids)
+            type_input(at, dto, later)
         })?,
         routes: dto.routes,
         listed_only: dto.listed_only.unwrap_or_default(),
         answer: dto
             .answer
-            .map(|blocks| list_of(&at.member("answer"), blocks, answer_block))
+            .map(|blocks| {
+                list_of(&at.member("answer"), blocks, |at, dto| {
+                    answer_block(at, dto, later)
+                })
+            })
             .transpose()?,
-        refusals: optional_list(&at.member("refusals"), dto.refusals, refusal_rule)?,
+        refusals: optional_list(&at.member("refusals"), dto.refusals, |at, dto| {
+            refusal_rule(at, dto, later)
+        })?,
     })
 }
 
-fn type_input(at: &MemberPointer<'_>, dto: InputDto, reading_aids: &[&str]) -> Checked<TypeInput> {
+fn type_input(at: &MemberPointer<'_>, dto: InputDto, later: &LaterMembers) -> Checked<TypeInput> {
     require(
         dto.max_items
             .is_none_or(|items| (1..=MOST_ITEMS).contains(&items)),
@@ -190,8 +212,13 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, reading_aids: &[&str]) -> C
         ("marks", dto.marks.is_some()),
         ("only_marked", dto.only_marked.is_some()),
         ("not_beside", dto.not_beside.is_some()),
+        ("when_left_out", dto.when_left_out.is_some()),
     ];
-    require_own_members(at, &given, reading_aids)?;
+    require_own_members(at, &given, later.of_input)?;
+    require(
+        dto.when_left_out.is_none() || !dto.required,
+        &at.member("when_left_out"),
+    )?;
     let send_at = at.member("send");
     Ok(TypeInput {
         name: dto.name,
@@ -206,6 +233,7 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, reading_aids: &[&str]) -> C
         marks: aid_words(&at.member("marks"), dto.marks)?,
         only_marked: dto.only_marked.unwrap_or_default(),
         not_beside: aid_words(&at.member("not_beside"), dto.not_beside)?,
+        when_left_out: dto.when_left_out.map(language_text),
     })
 }
 
@@ -251,17 +279,27 @@ fn wire_parameter(at: &MemberPointer<'_>, dto: SendDto) -> Checked<WireParameter
     })
 }
 
-fn refusal_rule(at: &MemberPointer<'_>, dto: RuleDto) -> Checked<RefusalRule> {
+fn refusal_rule(
+    at: &MemberPointer<'_>,
+    dto: RuleDto,
+    later: &LaterMembers,
+) -> Checked<RefusalRule> {
     let JsonObject(over) = dto.over;
     require_path(Some(&over.path), &at.member("over").member("path"))?;
     Ok(RefusalRule {
         path: over.path,
         input: over.input,
-        answer: filled_list(&at.member("answer"), dto.answer, answer_block)?,
+        answer: filled_list(&at.member("answer"), dto.answer, |at, dto| {
+            answer_block(at, dto, later)
+        })?,
     })
 }
 
-fn answer_block(at: &MemberPointer<'_>, dto: BlockDto) -> Checked<AnswerBlock> {
+fn answer_block(
+    at: &MemberPointer<'_>,
+    dto: BlockDto,
+    later: &LaterMembers,
+) -> Checked<AnswerBlock> {
     require_path(dto.if_present.as_ref(), &at.member("if_present"))?;
     require_path(dto.rows.as_ref(), &at.member("rows"))?;
     let given = [
@@ -286,7 +324,9 @@ fn answer_block(at: &MemberPointer<'_>, dto: BlockDto) -> Checked<AnswerBlock> {
         template: Template {
             text: language_text(dto.text),
             values: match dto.values {
-                Some(values) => map_of(&at.member("values"), values, block_value)?,
+                Some(values) => map_of(&at.member("values"), values, |at, dto| {
+                    block_value(at, dto, later)
+                })?,
                 None => BTreeMap::new(),
             },
         },
@@ -303,7 +343,12 @@ fn rows_from(from: Option<&str>, at: &MemberPointer<'_>) -> Checked<RowsFrom> {
 }
 
 /// A value of a block, which may be a group.
-fn block_value(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue> {
+fn block_value(
+    at: &MemberPointer<'_>,
+    dto: ValueDto,
+    later: &LaterMembers,
+) -> Checked<TemplateValue> {
+    require_own_members(at, &label_member(&dto), later.of_block_value)?;
     if dto.format == "group" {
         group(at, dto)
     } else {
@@ -323,9 +368,16 @@ fn group(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue> {
         null_word: dto.null_word,
         format: ValueFormat::Group(Template {
             text: language_text(text),
-            values: map_of(&at.member("values"), values, single_value)?,
+            values: map_of(&at.member("values"), values, group_value)?,
         }),
+        label: dto.label.map(language_text),
     })
+}
+
+/// A value inside a group: a single one, with no label of its own.
+fn group_value(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue> {
+    require_own_members(at, &label_member(&dto), &[])?;
+    single_value(at, dto)
 }
 
 /// A value of any format but a group.
@@ -358,7 +410,13 @@ fn single_value(at: &MemberPointer<'_>, dto: ValueDto) -> Checked<TemplateValue>
         second_path: dto.second_path,
         null_word: dto.null_word,
         format,
+        label: dto.label.map(language_text),
     })
+}
+
+/// The label, and whether `dto` holds it. Where the value stands says whether it takes one.
+fn label_member(dto: &ValueDto) -> [(&'static str, bool); 1] {
+    [("label", dto.label.is_some())]
 }
 
 /// The members only some formats take, and whether `dto` holds each.

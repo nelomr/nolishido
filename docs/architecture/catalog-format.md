@@ -53,9 +53,10 @@ how the app finds them in a question is not part of the format. Each has at leas
 a number alone would take the place of an amount.
 
 `catalog_schema` is read first. `1` and `2` are known, and `2` is `1` with the
-[reading aids](#reading-aids) of an input. Another integer, negative ones included, is refused as
-`Catalog.UnknownSchema` before any other member is judged. A missing one, `-0`, or a number with a
-fraction or an exponent is `Catalog.Shape`. A change of member or of meaning is a new number.
+[reading aids](#reading-aids) of an input, its [`when_left_out`](#inputs) and the [label](#labels) of a value.
+Another integer, negative ones included, is refused as `Catalog.UnknownSchema` before any other member is
+judged. A missing one, `-0`, or a number with a fraction or an exponent is `Catalog.Shape`. A change of
+member or of meaning is a new number.
 
 Accepted on purpose: a topic, profile, scope, kind, table or word that nothing uses, a repeated keyword
 or example, and the same route twice in a listed-only type. In the reading aids also: a word in upper
@@ -134,14 +135,15 @@ request and no answer.
 
 ### Inputs
 
-| Member        | Type         | Meaning                                                  |
-| ------------- | ------------ | -------------------------------------------------------- |
-| `name`        | name         | Unique in its type                                       |
-| `kind`        | id of a kind |                                                          |
-| `required`    | boolean      |                                                          |
-| `description` | `L`          |                                                          |
-| `send`?       | `send`       | Where the value goes in the request                      |
-| `max_items`?  | integer      | Its presence makes the value a [list](#values-of-inputs) |
+| Member           | Type         | Meaning                                                  |
+| ---------------- | ------------ | -------------------------------------------------------- |
+| `name`           | name         | Unique in its type                                       |
+| `kind`           | id of a kind |                                                          |
+| `required`       | boolean      |                                                          |
+| `description`    | `L`          |                                                          |
+| `send`?          | `send`       | Where the value goes in the request                      |
+| `max_items`?     | integer      | Its presence makes the value a [list](#values-of-inputs) |
+| `when_left_out`? | `L`          | What is asked, for people, when the input gets no value  |
 
 An input of a `catalog_schema` 2 catalog may also have [reading aids](#reading-aids).
 
@@ -160,6 +162,15 @@ takes one value. A `split` is only for a query input of a `pattern` kind that ta
   "description": { "en": "The copy to find" },
   "send": { "in": "query", "name": "code", "split": { "at": ".", "rest": "shelf" } }
 }
+```
+
+`when_left_out` is only for an input that is not `required`, in `catalog_schema` 2. It is a
+[safe text](#safe-texts) of up to 200 characters with a letter or digit, and it changes no request and no
+answer. Write what the API does with no value, so a person can see what the question then covers. For the input
+`most` of `branch-loans`:
+
+```json
+"when_left_out": { "en": "Loans of any balance" }
 ```
 
 ### Reading aids
@@ -272,12 +283,13 @@ text are plain. In each language the placeholders of a template are exactly the 
 
 ### Values
 
-| Member  | Type         | Meaning                                                             |
-| ------- | ------------ | ------------------------------------------------------------------- |
-| `path`  | path         | What to read, from the response, or from the item in a `rows` block |
-| `as`    | format       | How to print it, below                                              |
-| `else`? | path         | Read when the first member is absent, `null` or of the wrong type   |
-| `null`? | id of a word | The word printed for `null`                                         |
+| Member   | Type         | Meaning                                                             |
+| -------- | ------------ | ------------------------------------------------------------------- |
+| `path`   | path         | What to read, from the response, or from the item in a `rows` block |
+| `as`     | format       | How to print it, below                                              |
+| `else`?  | path         | Read when the first member is absent, `null` or of the wrong type   |
+| `null`?  | id of a word | The word printed for `null`                                         |
+| `label`? | `L`          | The name of the value for people, see [Labels](#labels)             |
 
 | `as`    | Own members          | Reads            | Prints                                               |
 | ------- | -------------------- | ---------------- | ---------------------------------------------------- |
@@ -300,6 +312,17 @@ and are read from the same place as the group, not from the member at its `path`
 "penalty": { "path": "penalty", "as": "group", "null": "none", "text": { "en": "{total} since {since}" },
   "values": { "total": { "path": "penalty.amount", "as": "text" },
     "since": { "path": "penalty.since", "as": "text" } } }
+```
+
+### Labels
+
+A value of a block may have a `label` in `catalog_schema` 2: in a text block, in a `rows` block and in the
+`answer` of a [refusal rule](#refusal-rules). A `group` may have one, for the group as a whole, but not the
+values inside it. A label names what the value is, for an app that shows it apart from its line. It is a
+[safe text](#safe-texts) of up to 100 characters with a letter or digit, and no line of an answer prints it.
+
+```json
+"due": { "path": "due", "as": "text", "label": { "en": "Day to return it" } }
 ```
 
 ### Refusal rules
@@ -339,9 +362,10 @@ Alias names are unique in their kind when ASCII case is ignored.
 ## Safe texts
 
 Every text has 1 to 1,000 characters: texts per language, the words of a [reading aid](#reading-aids)
-included, choices, alias names and targets, table keys and examples. None holds an invisible character,
-and U+0020 is the only white space, in every `catalog_schema`. The invisible characters are, by Unicode
-17.0:
+included, choices, alias names and targets, table keys and examples. A [label](#labels) and a
+[`when_left_out`](#inputs) are shorter, and each has a letter or digit of any script. None holds an
+invisible character, and U+0020 is the only white space, in every `catalog_schema`. The invisible
+characters are, by Unicode 17.0:
 
 - those of the general categories Cc, Cf, Zl and Zp (control, format and separators), such as U+200D and
   U+202E;
@@ -483,6 +507,8 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | Limit                                                                                     | Value                 | Code                    |
 | ----------------------------------------------------------------------------------------- | --------------------- | ----------------------- |
 | Characters of a text                                                                      | 1 to 1,000            | `Catalog.Text`          |
+| Characters of a `label`                                                                   | 1 to 100              | `Catalog.Text`          |
+| Characters of a `when_left_out`                                                           | 1 to 200              | `Catalog.Text`          |
 | Characters of an id or a name                                                             | 64                    | `Catalog.Id`            |
 | Characters of a language tag                                                              | 35                    | `Catalog.Language`      |
 | Characters of a path                                                                      | 512                   | `Catalog.Shape`         |
@@ -518,10 +544,12 @@ values given is up to the program that reads them.
 | A member where it has no meaning: one of another `is` or `as`, `before` in a `list` without `table`, `from` or `unavailable` without `rows`, a `group` in a `group` | `Catalog.Shape`         |
 | A `before`, `at`, `max_items`, `min`, `max` or path out of its shape or range                                                                                       | `Catalog.Shape`         |
 | A reading aid in schema 1, or with no word in any language                                                                                                          | `Catalog.Shape`         |
+| A `label` in schema 1 or on a value inside a `group`; a `when_left_out` in schema 1 or on a `required` input                                                        | `Catalog.Shape`         |
 | An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type, the words of a reading aid and the lists with their own row   | `Catalog.Shape`         |
 | `catalog_schema` is another integer                                                                                                                                 | `Catalog.UnknownSchema` |
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
 | A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a keyword, an example question or a word of a reading aid with no letter               | `Catalog.Text`          |
+| A `label` or a `when_left_out` over its [limit](#limits), or with no letter and no digit                                                                            | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
 | Repeated: an id in its list, a profile or an input name in a type, a wire name, an alias name in a kind                                                             | `Catalog.Id`            |

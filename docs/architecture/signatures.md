@@ -21,14 +21,14 @@ Every signed document is an envelope:
 `payload` carries the exact document bytes. Each signing key adds two entries to `signatures`, one with
 `alg` `ed25519` and one with `alg` `ml-dsa-65`, both under the same `keyid`.
 
-| Document         | Payload type                                      | Signed by                   | Verified in                          |
-| ---------------- | ------------------------------------------------- | --------------------------- | ------------------------------------ |
-| Root metadata    | `application/vnd.nolishido.root+json`             | `root` role                 | `nolishido-trust`                    |
-| Publishers list  | `application/vnd.nolishido.publishers-list+json`  | `publishers` role           | `nolishido-trust`                    |
-| Registry index   | `application/vnd.nolishido.registry-index+json`   | `registry` role             | `nolishido-trust`                    |
-| Pack             | `application/vnd.nolishido.pack+json`             | the publisher's listed keys | `crates/core/pack`, wasm in pack-sdk |
-| Release manifest | `application/vnd.nolishido.release-manifest+json` | `release` role              | `nolishido-updater`                  |
-| Timestamp        | `application/vnd.nolishido.timestamp+json`        | `timestamp` role            | `nolishido-updater`                  |
+| Document         | Payload type                                      | Signed by                   | Verified in                        |
+| ---------------- | ------------------------------------------------- | --------------------------- | ---------------------------------- |
+| Root metadata    | `application/vnd.nolishido.root+json`             | `root` role                 | `nolishido-trust`                  |
+| Publishers list  | `application/vnd.nolishido.publishers-list+json`  | `publishers` role           | `nolishido-trust`                  |
+| Registry index   | `application/vnd.nolishido.registry-index+json`   | `registry` role             | `nolishido-trust`                  |
+| Pack             | `application/vnd.nolishido.pack+json`             | the publisher's listed keys | `nolishido-pack`, wasm in pack-sdk |
+| Release manifest | `application/vnd.nolishido.release-manifest+json` | `release` role              | `nolishido-updater`                |
+| Timestamp        | `application/vnd.nolishido.timestamp+json`        | `timestamp` role            | `nolishido-updater`                |
 
 A `licence` role and its payload type `application/vnd.nolishido.licence+json` are reserved. Rust is
 the only runtime verifier; `@nolishido/pack-sdk` signs envelopes and validates packs with the same
@@ -184,7 +184,8 @@ pack this is small; for a small document such as a timestamp, the signatures are
 - **External review.** The formats and the verifier have had no independent security audit. TUF has
   been reviewed and deployed widely for years; these formats are reviewed and tested only within this
   project: golden vectors shared by the Rust verifier and the TypeScript signer, Wycheproof vectors for
-  both algorithms, and mutation testing of the verification code.
+  both algorithms, mutation testing of the verification code and fuzzing by hand. The
+  [threat model](../security/threat-model.md) says what stays open.
 - **Forward compatibility.** Refusing unknown members means a format change needs a client release
   first.
 - **Size.** Each signing key adds about 4.5 KB per document.

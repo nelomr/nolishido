@@ -125,17 +125,16 @@ nolishido_shell::run_with_extension(tauri::generate_context!(), icons, |extensio
 
 ## Signed formats
 
-`nolishido-trust`, `nolishido-updater` and `@nolishido/pack-sdk` share one signed envelope. Its trust
-model is TUF's (roles, thresholds, root rotation, expiry, anti-rollback, a timestamp role), but the
-documents are not TUF metadata: they sign exact bytes with the DSSE pre-authentication encoding instead
+`nolishido-trust`, `nolishido-updater`, `nolishido-pack` and `@nolishido/pack-sdk` share one signed
+envelope. Its trust model is TUF's (roles, thresholds, root rotation, expiry, anti-rollback, a timestamp
+role), but the documents are not TUF metadata: they sign exact bytes with the DSSE pre-authentication encoding instead
 of canonical JSON, and every signing key signs twice, with Ed25519 and with ML-DSA-65, both required.
 [docs/architecture/signatures.md](docs/architecture/signatures.md) explains each difference, why the
 signatures are hybrid, what this gives up, and when the formats would become TUF-compatible.
 
 ## Status
 
-The first release is 0.1.0. The versioning policy is in [docs/semver.md](docs/semver.md), and the
-changes per release are in [CHANGELOG.md](CHANGELOG.md).
+The versioning policy is in [docs/semver.md](docs/semver.md), and the changes per release are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Relation to the official app
 
@@ -143,6 +142,8 @@ The closed-source official Nolishido app builds on this core.
 
 ## Security, contributing and trademark
 
+- What the signed formats and the updater protect against, and what stays open:
+  [threat model](docs/security/threat-model.md).
 - How the crates are checked, and how to run each check: [docs/testing.md](docs/testing.md).
 - Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
 - Pull requests are not accepted; see [CONTRIBUTING.md](CONTRIBUTING.md).

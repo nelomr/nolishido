@@ -278,6 +278,7 @@ See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semve
 - [Catalog format](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md#the-format)
 - [Contributing](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md): pull requests are not accepted.
 - [Security](https://github.com/nelomr/nolishido/blob/main/SECURITY.md): how to report a vulnerability.
+- [Threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md): the host that does the cryptography is trusted with the verdict.
 
 ## Licence
 

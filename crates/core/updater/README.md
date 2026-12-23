@@ -12,11 +12,12 @@ before it is installed. Signatures are verified with
 
 ## Install
 
-```toml
-[dependencies]
-nolishido-updater = "0.3"
-tauri = "2.13"
+```sh
+cargo add nolishido-updater
 ```
+
+It needs Tauri 2.13 or later. The app also registers `tauri-plugin-updater` and `tauri-plugin-dialog`, and installs
+a rustls provider.
 
 ## Overview
 
@@ -63,6 +64,10 @@ Versions are 0.x: the public API may break in a minor release. See the
   installed only when the artifact matches the manifest.
 - A newer release whose offered url or version differs from its manifest is not offered, and the check
   counts as failed.
+- Give no window a permission of `tauri-plugin-updater` (`updater:`): its commands check and install by the
+  configuration of that plugin, without the checks of this crate.
+- What this crate protects against, and what stays open:
+  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - To report a vulnerability, follow
   [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
 

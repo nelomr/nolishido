@@ -50,6 +50,22 @@ fn response_that_tries_to_fake_a_member() {
 }
 
 #[test]
+fn white_space_and_numbers_of_a_response() {
+    let lines = [
+        "[",
+        r#"  "a\u000d\nb\t","#,
+        "  12345678901234567168,",
+        "  12345678901234567000",
+        "]",
+    ];
+
+    assert_eq!(
+        readable(r#"["a\r\nb\t", 12345678901234567168, 12345678901234567168.0]"#),
+        Ok(lines.join("\n"))
+    );
+}
+
+#[test]
 fn response_that_cannot_be_read() {
     let zeros = json!(vec![0; 100_000]).to_string();
 

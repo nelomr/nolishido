@@ -211,6 +211,7 @@ jobs:
       - run: cargo test --locked --doc -p nolishido-pack
       - run: cargo test --locked --doc -p nolishido-pack --features third-party-roots
       - run: cargo test --locked --doc -p nolishido-engine
+      - run: cargo test --locked --doc -p nolishido-https-client
       # Both runners over the Wycheproof and golden vectors: the native ones above and the Node host one here.
       - run: node scripts/build-pack-verifier-wasm.ts
       - run: pnpm exec vp test packages/core/pack-sdk

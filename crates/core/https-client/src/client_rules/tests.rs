@@ -10,8 +10,8 @@ use std::iter::successors;
 use std::net::{SocketAddr, TcpListener};
 
 use super::send;
-use crate::RequestError;
 use crate::loopback_server::{FAR, LoopbackServer, Then, answer, client, run, url};
+use crate::{FixedHostClient, GivenHostClient, RequestError};
 
 /// The status of the reply of `server` to a request for `path`.
 async fn status(server: SocketAddr, path: &str) -> Result<u16, RequestError> {
@@ -164,4 +164,19 @@ fn text_of_a_failure() {
             assert!(!text.contains(hidden), "{hidden} is in the text:\n{text}");
         }
     }
+}
+
+/// No provider is installed here, and each test has a process of its own under nextest.
+#[test]
+fn app_with_no_tls_provider() {
+    let failures = [
+        FixedHostClient::new("files.example.org").err(),
+        GivenHostClient::new().err(),
+    ];
+
+    assert_eq!(
+        failures,
+        [Some(RequestError::TlsUnavailable); 2],
+        "each client must fail with an error that says so"
+    );
 }

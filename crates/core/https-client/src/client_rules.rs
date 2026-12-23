@@ -4,11 +4,14 @@
 
 //! The rules that every request follows, and the one function that sends it.
 
+use std::error::Error;
+use std::iter::successors;
 use std::time::Duration;
 
 use reqwest::header::{ACCEPT, ACCEPT_ENCODING, HeaderMap, HeaderValue};
 use reqwest::redirect::Policy;
 use reqwest::{Client, ClientBuilder, Url, retry};
+use rustls::crypto::CryptoProvider;
 
 use crate::{Reply, RequestError};
 
@@ -18,7 +21,8 @@ mod tests;
 /// The longest that a connection may take: the lookup, the tunnel of a proxy and TLS.
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 
-/// The longest that a reply may go without giving a byte.
+/// The longest from the start of a request to the head of its reply, and then between two bytes of
+/// the body.
 const STALL_LIMIT: Duration = Duration::from_secs(30);
 
 /// The rules that both clients start from. Those that repeat a default are here because another
@@ -44,11 +48,23 @@ pub(crate) fn client_rules() -> ClientBuilder {
         .read_timeout(STALL_LIMIT)
 }
 
+/// The client that follows `rules`. The provider of TLS is looked for before, since the builder
+/// stops the program when there is none.
+///
+/// # Errors
+///
+/// [`RequestError::TlsUnavailable`] when there is no provider, or the client cannot be built.
+pub(crate) fn build(rules: ClientBuilder) -> Result<Client, RequestError> {
+    CryptoProvider::get_default().ok_or(RequestError::TlsUnavailable)?;
+    rules.build().map_err(|_| RequestError::TlsUnavailable)
+}
+
 /// The reply of `address` to a `GET`, which may take `time_limit` from the lookup to the last byte
 /// of the body.
 ///
 /// # Errors
 ///
+/// [`RequestError::HostNotPublic`] when the lookup of the client refuses the host,
 /// [`RequestError::NotConnected`] only when it is certain that nothing was sent, and
 /// [`RequestError::NoReply`] for any other failure.
 pub(crate) async fn send(
@@ -65,10 +81,15 @@ pub(crate) async fn send(
         .map_err(|error| failure(&error))
 }
 
-/// What `error` tells of a request, without the address that its text holds. A time in all that is
-/// over while connecting counts as a request that may have left.
+/// What `error` tells of a request, without the address that its text holds. A refusal of the lookup
+/// is among its sources, and counts as a failure to connect too, so it is looked for first. A time
+/// in all that is over while connecting counts as a request that may have left.
 fn failure(error: &reqwest::Error) -> RequestError {
-    if error.is_connect() {
+    let refusal = successors(error.source(), |&source| source.source())
+        .find_map(|source| source.downcast_ref::<RequestError>());
+    if let Some(&refusal) = refusal {
+        refusal
+    } else if error.is_connect() {
         RequestError::NotConnected
     } else {
         RequestError::NoReply

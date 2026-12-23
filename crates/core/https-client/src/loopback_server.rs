@@ -4,12 +4,15 @@
 
 //! A plain HTTP server on `127.0.0.1` for the tests, and the client and the time bound that they
 //! ask it with. It gives every request the same answer and writes down what each connection asked.
-//! It runs on the runtime of its test, so it ends with it.
+//! It runs on the runtime of its test, so it ends with it. It can also be a proxy of the system: for
+//! that a test runs again in a program of its own, whose environment names it.
 
+use std::env;
 use std::io::{self, ErrorKind};
 use std::net::SocketAddr;
+use std::process::{Command, Stdio};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use reqwest::{Client, Url};
 use tokio::net::{TcpListener, TcpStream};
@@ -21,6 +24,24 @@ use crate::client_rules::client_rules;
 
 /// The longest that a test may take.
 const BOUND: Duration = Duration::from_secs(3);
+
+/// The longest that a test may take when it runs again beside a proxy, within [`BOUND`].
+const BOUND_BESIDE_PROXY: Duration = Duration::from_millis(2_500);
+
+/// The time that a server has to write down what is left of a program that has ended.
+const SETTLING: Duration = Duration::from_millis(50);
+
+/// The variable that tells a test that it runs again beside a proxy.
+const BESIDE_PROXY: &str = "NOLISHIDO_TEST_BESIDE_PROXY";
+
+/// The variables that say which proxy is used, each also read in lower case.
+const PROXY_VARIABLES: [&str; 5] = [
+    "ALL_PROXY",
+    "HTTPS_PROXY",
+    "HTTP_PROXY",
+    "NO_PROXY",
+    "REQUEST_METHOD",
+];
 
 /// A limit of time that is never over within a test.
 pub(crate) const FAR: Duration = Duration::from_mins(1);
@@ -57,6 +78,55 @@ pub(crate) fn answer(head: &str, body: &[u8]) -> Vec<u8> {
     [format!("HTTP/1.1 {head}\r\n\r\n").as_bytes(), body].concat()
 }
 
+/// Whether this test runs again beside a proxy, which is then certain to be on this computer.
+pub(crate) fn is_beside_proxy() -> bool {
+    if env::var_os(BESIDE_PROXY).is_none() {
+        return false;
+    }
+    let proxy = env::var("HTTPS_PROXY").expect("a proxy");
+    assert!(
+        proxy.starts_with("http://127.0.0.1:"),
+        "{proxy} must be on this computer"
+    );
+    true
+}
+
+/// Runs only `test`, by its whole name, in a program of its own where `proxy` is the one that the
+/// system has set. Gives whether it passed, and what it wrote. It is stopped when it takes longer
+/// than [`BOUND_BESIDE_PROXY`].
+pub(crate) async fn run_beside_proxy(test: &str, proxy: SocketAddr) -> (bool, String) {
+    let mut command = Command::new(env::current_exe().expect("this program"));
+    for variable in PROXY_VARIABLES {
+        command.env_remove(variable);
+        command.env_remove(variable.to_lowercase());
+    }
+    let mut child = command
+        .args([test, "--exact"])
+        .env(BESIDE_PROXY, "yes")
+        .env("HTTPS_PROXY", format!("http://{proxy}"))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("this program again");
+
+    let start = Instant::now();
+    while child.try_wait().expect("its state").is_none() {
+        if start.elapsed() > BOUND_BESIDE_PROXY {
+            child.kill().expect("its end");
+            break;
+        }
+        sleep(Duration::from_millis(5)).await;
+    }
+    let ended = child.wait_with_output().expect("what it wrote");
+    sleep(SETTLING).await;
+
+    let written = [ended.stdout, ended.stderr].concat();
+    let written = String::from_utf8_lossy(&written).into_owned();
+    // A name that no test has would also end well, with none passed.
+    let passed = ended.status.success() && written.contains("1 passed");
+    (passed, written)
+}
+
 /// What the server does on a connection after its answer.
 #[derive(Clone, Copy)]
 pub(crate) enum Then {
@@ -66,9 +136,12 @@ pub(crate) enum Then {
     KeepOpen,
     /// It sends one more byte each time that this is over, with no end.
     SendByteEvery(Duration),
+    /// It writes down each part of what comes next, and answers it with bytes that are no TLS.
+    AnswerNoTls,
 }
 
-/// The heads of the requests of each connection, in the order in which these came.
+/// What each connection asked, in the order in which these came: the head of each request, and what
+/// [`Then::AnswerNoTls`] writes down.
 type Seen = Arc<Mutex<Vec<Vec<String>>>>;
 
 /// A server that listens for as long as the runtime that it was started on.
@@ -92,7 +165,8 @@ impl LoopbackServer {
         self.seen.lock().expect("what was seen").len()
     }
 
-    /// The head of each request that it has seen, whatever its connection.
+    /// The head of each request that it has seen, whatever its connection, and what was written down
+    /// after it.
     pub(crate) fn requests(&self) -> Vec<String> {
         self.seen.lock().expect("what was seen").concat()
     }
@@ -107,10 +181,11 @@ async fn accept(listener: TcpListener, answer: Vec<u8>, then: Then, seen: Seen) 
             seen.len() - 1
         };
         let (answer, seen) = (answer.clone(), Arc::clone(&seen));
+        let note = move |text| seen.lock().expect("what was seen")[connection].push(text);
         tokio::spawn(async move {
             while let Some(head) = read_head(&stream).await {
-                seen.lock().expect("what was seen")[connection].push(head);
-                answered(&stream, &answer, then).await?;
+                note(head);
+                answered(&stream, &answer, then, &note).await?;
             }
             Some(())
         });
@@ -118,7 +193,12 @@ async fn accept(listener: TcpListener, answer: Vec<u8>, then: Then, seen: Seen) 
 }
 
 /// Writes `answer` and does `then`; none when the connection has to be closed.
-async fn answered(stream: &TcpStream, answer: &[u8], then: Then) -> Option<()> {
+async fn answered(
+    stream: &TcpStream,
+    answer: &[u8],
+    then: Then,
+    note: &(impl Fn(String) + Sync),
+) -> Option<()> {
     write(stream, answer).await.ok()?;
     match then {
         Then::Close => None,
@@ -127,6 +207,18 @@ async fn answered(stream: &TcpStream, answer: &[u8], then: Then) -> Option<()> {
             sleep(wait).await;
             write(stream, b"x").await.ok()?;
         },
+        Then::AnswerNoTls => answer_no_tls(stream, note).await,
+    }
+}
+
+/// Gives each part of what comes to `note` and answers it with bytes that are no TLS, until the
+/// connection ends.
+async fn answer_no_tls(stream: &TcpStream, note: &(impl Fn(String) + Sync)) -> Option<()> {
+    let mut part = [0; 4_096];
+    loop {
+        let length = read(stream, &mut part).await?;
+        note(String::from_utf8_lossy(&part[..length]).into_owned());
+        write(stream, b"this is no TLS").await.ok()?;
     }
 }
 
@@ -135,14 +227,23 @@ async fn read_head(stream: &TcpStream) -> Option<String> {
     let mut head = Vec::new();
     while !head.ends_with(b"\r\n\r\n") {
         let mut byte = [0];
-        stream.readable().await.ok()?;
-        match stream.try_read(&mut byte) {
-            Ok(1) => head.push(byte[0]),
-            Err(error) if error.kind() == ErrorKind::WouldBlock => {}
-            _ => return None,
-        }
+        read(stream, &mut byte).await?;
+        head.extend(byte);
     }
     String::from_utf8(head).ok()
+}
+
+/// How many bytes of `stream` are now at the start of `bytes`, or none when it has ended.
+async fn read(stream: &TcpStream, bytes: &mut [u8]) -> Option<usize> {
+    loop {
+        stream.readable().await.ok()?;
+        match stream.try_read(bytes) {
+            Ok(0) => return None,
+            Ok(length) => return Some(length),
+            Err(error) if error.kind() == ErrorKind::WouldBlock => {}
+            Err(_) => return None,
+        }
+    }
 }
 
 /// Writes all of `bytes` on `stream`.

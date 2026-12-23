@@ -51,7 +51,7 @@ fn text_of_an_input_that_may_be_left_out() {
 
 #[test]
 fn text_that_is_refused() {
-    let cases: [(&str, Edit, &str, &str); 6] = [
+    let cases: [(&str, Edit, &str, &str); 7] = [
         (
             "an empty text",
             |catalog| catalog["types"][0]["inputs"][1]["when_left_out"]["en"] = json!(""),
@@ -61,6 +61,12 @@ fn text_that_is_refused() {
         (
             "no letter and no digit",
             |catalog| catalog["types"][0]["inputs"][1]["when_left_out"]["en"] = json!("..."),
+            "Catalog.Text",
+            "/types/0/inputs/1/when_left_out/en",
+        ),
+        (
+            "a number alone",
+            |catalog| catalog["types"][0]["inputs"][1]["when_left_out"]["en"] = json!("100"),
             "Catalog.Text",
             "/types/0/inputs/1/when_left_out/en",
         ),

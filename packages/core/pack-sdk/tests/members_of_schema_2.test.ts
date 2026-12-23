@@ -102,7 +102,7 @@ function addAmounts(catalog: JsonObject): void {
   type.inputs = [...arrayValue(type.inputs), ...added];
 }
 
-/** Makes the input `index` count the input `counted`: `item` is 2, `copies` is 3 and `limit` is 4. */
+/** Makes the input `index` count `counted`. Of those added, `item` is 2, `copies` 3 and `limit` 4. */
 function count(catalog: JsonObject, index: number, counted: string): void {
   loansInput(catalog, index).counts = counted;
 }
@@ -144,7 +144,7 @@ function refusedText(say: (catalog: JsonObject, text: unknown) => void, at: stri
 describe("Same verdict in the SDK and the app", () => {
   it("Label of a value", () => {
     const at = "/types/0/answer/0/values/reader/label";
-    const unsafeTexts = ["", "...", "Op\u{200D}en", "Open\nnow", "Open{", "a".repeat(101)];
+    const unsafeTexts = ["", "...", "100", "Op\u{200D}en", "Open\nnow", "Open{", "a".repeat(101)];
 
     expectVerdicts(2, [
       ["four labels", labelFourValues],
@@ -202,7 +202,7 @@ describe("Same verdict in the SDK and the app", () => {
     expectVerdicts(2, [
       ["text of an optional input", (catalog) => sayWithoutMost(catalog, anyBalance)],
       ["200 letters", (catalog) => sayWithoutMost(catalog, { en: "é".repeat(200) })],
-      ...["", "...", "a".repeat(201)].map(refusedText(sayWithoutMost, at)),
+      ...["", "...", "100", "a".repeat(201)].map(refusedText(sayWithoutMost, at)),
       [
         "another language",
         (catalog) => sayWithoutMost(catalog, { fr: "Tous les emprunts" }),
@@ -258,6 +258,10 @@ describe("Same verdict in the SDK and the app", () => {
         (catalog) => count(catalog, 3, "shelf"),
         "Catalog.Reference",
       ),
+      refusedCount("a required amount of an optional item", 3, (catalog) => {
+        count(catalog, 3, "item");
+        loansInput(catalog, 3).required = true;
+      }),
     ]);
     expectVerdicts(1, [
       refusedCount(
@@ -278,12 +282,38 @@ describe("Same verdict in the SDK and the app", () => {
       };
 
     expectVerdicts(2, [
-      ["two inputs", order("most", "branch")],
+      ["two inputs", order("branch", "most")],
       ["an unknown input", order("branch", "third"), ["Catalog.Reference", `${at}/1`]],
       ["an input twice", order("branch", "branch"), ["Catalog.Id", `${at}/1`]],
       ["one input", order("branch"), ["Catalog.Shape", at]],
       ["no input", order(), ["Catalog.Shape", at]],
+      ["a name out of place", order("most", "branch"), ["Catalog.Input", `${at}/1`]],
+      [
+        "an input that needs its mark",
+        (catalog) => {
+          order("branch", "most")(catalog);
+          loansInput(catalog, 0).only_marked = true;
+        },
+        ["Catalog.Input", `${at}/0`],
+      ],
+      [
+        "an amount of another input",
+        (catalog) => {
+          order("branch", "most")(catalog);
+          count(catalog, 1, "branch");
+        },
+        ["Catalog.Input", `${at}/1`],
+      ],
+      [
+        "a list",
+        (catalog) => {
+          addAmounts(catalog);
+          takeAList(catalog, 2);
+          order("branch", "item")(catalog);
+        },
+        ["Catalog.Input", `${at}/1`],
+      ],
     ]);
-    expectVerdicts(1, [["order in schema 1", order("most", "branch"), ["Catalog.Shape", at]]]);
+    expectVerdicts(1, [["order in schema 1", order("branch", "most"), ["Catalog.Shape", at]]]);
   });
 });

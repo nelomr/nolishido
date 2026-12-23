@@ -20,7 +20,7 @@ const LONGEST_WHEN_LEFT_OUT: usize = 200;
 
 /// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show, and whose
 /// keywords, example questions and words of the reading aids each have a letter. A label of a value, and a
-/// text of what is asked when an input gets no value, are also short and have a letter or a digit.
+/// text of what is asked when an input gets no value, have one too and are short.
 ///
 /// # Errors
 ///
@@ -51,13 +51,13 @@ fn require_safe_languages(
         ReadableText::Plain(text) => require_each_language(at, text, is_safe_text),
         ReadableText::Template(text) => require_each_language(at, text, is_safe_template),
         ReadableText::Label(text) => {
-            require_each_language(at, text, |text| is_short_text(text, LONGEST_LABEL))
+            require_each_language(at, text, |text| is_short_wording(text, LONGEST_LABEL))
         }
-        ReadableText::WhenLeftOut(text) => {
-            require_each_language(at, text, |text| is_short_text(text, LONGEST_WHEN_LEFT_OUT))
-        }
+        ReadableText::WhenLeftOut(text) => require_each_language(at, text, |text| {
+            is_short_wording(text, LONGEST_WHEN_LEFT_OUT)
+        }),
         ReadableText::List(texts) => texts.iter().try_for_each(|(language, texts)| {
-            require_safe_list(&at.member(language), texts, is_safe_word)
+            require_safe_list(&at.member(language), texts, is_safe_wording)
         }),
     }
 }
@@ -107,14 +107,14 @@ fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogErro
     }
 }
 
-/// Whether `word`, an entry of a list of texts, is safe to show and has a letter of any script.
-fn is_safe_word(word: &str) -> bool {
-    is_safe_text(word) && word.chars().any(char::is_alphabetic)
+/// Whether `words` is safe to show and has a letter of any script.
+fn is_safe_wording(words: &str) -> bool {
+    is_safe_text(words) && words.chars().any(char::is_alphabetic)
 }
 
-/// Whether `text` is safe to show, has `longest` characters at most and has a letter or a digit.
-fn is_short_text(text: &str, longest: usize) -> bool {
-    text.chars().count() <= longest && is_safe_text(text) && has_letter_or_digit(text)
+/// Whether `words` has `longest` characters at most, is safe to show and has a letter.
+fn is_short_wording(words: &str, longest: usize) -> bool {
+    words.chars().count() <= longest && is_safe_wording(words)
 }
 
 /// Whether some character of `text` is a letter or a digit of any script.

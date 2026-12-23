@@ -9,32 +9,48 @@
 use nolishido_pack::{Catalog, QuestionType, TypeInput, parse_catalog};
 use serde_json::{Value, json};
 
+use crate::built_requests::take_only_query_inputs;
 use crate::minimal_catalog::{MINIMAL_CATALOG, append, declare_languages, minimal_catalog_with};
-use crate::what_an_amount_counts::{count, take_item_copies_and_limit};
+use crate::what_an_amount_counts::{add_kinds_of_sections_and_amounts, count};
 use crate::{refusal, refused};
 
-/// Gives `copies`, the second input of the question type, what it counts.
-fn say_what_copies_count(catalog: &mut Value) {
-    count(catalog, 1, "item");
+/// Gives the question type the optional inputs `item`, `shelf`, `copies` and `limit`; the last two take
+/// numbers.
+fn take_four_inputs(catalog: &mut Value) {
+    add_kinds_of_sections_and_amounts(catalog);
+    take_only_query_inputs(
+        catalog,
+        &[
+            ("item", "section"),
+            ("shelf", "section"),
+            ("copies", "copies"),
+            ("limit", "amount"),
+        ],
+    );
 }
 
-/// Gives the question type the inputs that the order fills, in another order than its own.
+/// Gives `copies`, the third input of the question type, what it counts.
+fn say_what_copies_count(catalog: &mut Value) {
+    count(catalog, 2, "item");
+}
+
+/// Gives the question type the inputs that the order fills.
 fn say_what_the_order_fills(catalog: &mut Value) {
-    catalog["types"][0]["by_order"] = json!(["limit", "item", "copies"]);
+    catalog["types"][0]["by_order"] = json!(["item", "shelf"]);
 }
 
 /// Makes the minimal catalog one of schema 2 in English and French, with a question type that has the three
 /// members and another that has none.
 fn take_the_three_members(catalog: &mut Value) {
     catalog["catalog_schema"] = json!(2);
-    take_item_copies_and_limit(catalog);
+    take_four_inputs(catalog);
     declare_languages(catalog, &["en", "fr"]);
     let mut other_type = catalog["types"][0].clone();
     other_type["id"] = json!("branch-address");
     append(&mut catalog["types"], other_type);
     say_what_copies_count(catalog);
     say_what_the_order_fills(catalog);
-    catalog["types"][0]["inputs"][2]["when_left_out"] =
+    catalog["types"][0]["inputs"][3]["when_left_out"] =
         json!({ "en": "Every copy", "fr": "Tous les exemplaires" });
 }
 
@@ -57,7 +73,7 @@ fn read_members_of(question_type: &QuestionType) -> Value {
 /// The minimal catalog in schema 1 with the inputs of an amount, changed by `edit`.
 fn catalog_of_schema_1(edit: fn(&mut Value)) -> Result<String, serde_json::Error> {
     minimal_catalog_with(|catalog| {
-        take_item_copies_and_limit(catalog);
+        take_four_inputs(catalog);
         edit(catalog);
     })
 }
@@ -74,23 +90,23 @@ fn each_member_in_each_schema() {
         read,
         Ok(json!([
             {
-                "by_order": ["limit", "item", "copies"],
-                "counts": [null, "item", null],
+                "by_order": ["item", "shelf"],
+                "counts": [null, null, "item", null],
                 "when_left_out": [
-                    [null, null], [null, null], ["Every copy", "Tous les exemplaires"]
+                    [null, null], [null, null], [null, null], ["Every copy", "Tous les exemplaires"]
                 ]
             },
             {
                 "by_order": [],
-                "counts": [null, null, null],
-                "when_left_out": [[null, null], [null, null], [null, null]]
+                "counts": [null, null, null, null],
+                "when_left_out": [[null, null], [null, null], [null, null], [null, null]]
             }
         ]))
     );
     for (catalog, place) in [
         (
             catalog_of_schema_1(say_what_copies_count),
-            "/types/0/inputs/1/counts",
+            "/types/0/inputs/2/counts",
         ),
         (
             catalog_of_schema_1(say_what_the_order_fills),

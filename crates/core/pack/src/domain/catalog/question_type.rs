@@ -87,8 +87,9 @@ impl QuestionType {
         self.listed_only
     }
 
-    /// The names of the inputs whose values the order in which they are given tells apart, as the catalog
-    /// lists them; none when it says nothing of the order.
+    /// The names of the inputs whose values the order in which they are given tells apart, in the order of
+    /// the inputs. In every language, each value is of the first of them that can take it and has none yet.
+    /// None when the catalog says nothing of the order.
     #[must_use]
     pub fn by_order(&self) -> &[String] {
         &self.by_order
@@ -183,8 +184,8 @@ impl TypeInput {
             .map(String::as_str)
     }
 
-    /// The name of the input of the same type whose value this input is an amount of; nothing when it counts
-    /// none.
+    /// The name of the input of the same type whose value this input is an amount of, one that is required
+    /// when this one is; nothing when it counts none.
     #[must_use]
     pub fn counts(&self) -> Option<&str> {
         self.counts.as_deref()

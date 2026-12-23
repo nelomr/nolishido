@@ -19,7 +19,8 @@ pub enum LinePiece {
     #[non_exhaustive]
     Value {
         /// The name of the value for people, in the language of the answer; nothing when the catalog gives
-        /// none.
+        /// none. The pack writes it, so a screen sets it apart from the value: no one may read the two as
+        /// one text, nor the label as received.
         label: Option<String>,
         /// The path of the value, as [`answer_fields`](crate::answer_fields) writes it: the first one when
         /// it has two.

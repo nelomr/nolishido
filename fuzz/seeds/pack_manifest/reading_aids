@@ -154,7 +154,6 @@
             }
           }
         ],
-        "by_order": ["branch", "most"],
         "routes": ["/v1/branches/{branch}/loans"],
         "answer": [
           {
@@ -276,8 +275,21 @@
               "in": "query",
               "name": "since"
             }
+          },
+          {
+            "name": "until",
+            "kind": "date",
+            "required": false,
+            "description": {
+              "en": "The last day to show"
+            },
+            "send": {
+              "in": "query",
+              "name": "until"
+            }
           }
         ],
+        "by_order": ["from", "until"],
         "routes": ["/v1/events"],
         "answer": [
           {

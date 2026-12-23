@@ -71,9 +71,8 @@ pub(crate) enum CatalogFault {
     Shape,
     /// The declared languages are not a list of distinct tags, or a text does not hold exactly them.
     Language,
-    /// A text is empty, too long or holds a character that is not allowed, is a keyword, an example question
-    /// or a word of a reading aid with no letter, or is a label of a value or a text of an input left out
-    /// with no letter and no digit.
+    /// A text is empty, too long or holds a character that is not allowed, or is a keyword, an example
+    /// question, a word of a reading aid, a label of a value or a text of an input left out with no letter.
     Text,
     /// The placeholders of a template differ from the names of its values.
     Placeholder,
@@ -89,7 +88,8 @@ pub(crate) enum CatalogFault {
     Route,
     /// A question type is neither answered nor listed only.
     Answer,
-    /// An input is not used, is used where it has no meaning, or counts one that it cannot count.
+    /// An input is not used, is used where it has no meaning, or counts one that it cannot count; or a name
+    /// of an order is out of place, or is of an input that the order never fills.
     Input,
     /// A list, a map, the texts to match with patterns, the values of the catalog, or its keywords, words
     /// of the reading aids and alias names together exceed their limit.

@@ -13,9 +13,9 @@ use crate::built_requests::{Refusal, request_of, take_only_query_inputs};
 use crate::minimal_catalog::{Edit, append_query_input, minimal_catalog_with};
 use crate::{refusal, refused};
 
-/// Gives the question type the inputs `item`, which takes `LAW`, and `copies` and `limit`, which take
-/// numbers: `copies` by the example of its pattern.
-pub fn take_item_copies_and_limit(catalog: &mut Value) {
+/// Adds the kinds `section`, which takes `LAW`, and `copies` and `amount`, which take numbers: `copies` by
+/// the example of its pattern.
+pub fn add_kinds_of_sections_and_amounts(catalog: &mut Value) {
     let kinds = &mut catalog["kinds"];
     kinds["section"] = json!({
         "is": "choice", "values": ["LAW", "ART"], "hint": { "en": "A section of the library" }
@@ -24,6 +24,12 @@ pub fn take_item_copies_and_limit(catalog: &mut Value) {
         "is": "pattern", "pattern": "[0-9]+", "example": "12", "hint": { "en": "A number of copies" }
     });
     kinds["amount"] = json!({ "is": "decimal", "hint": { "en": "An amount" } });
+}
+
+/// Gives the question type the optional inputs `item`, which takes `LAW`, and `copies` and `limit`, which
+/// take numbers.
+fn take_item_copies_and_limit(catalog: &mut Value) {
+    add_kinds_of_sections_and_amounts(catalog);
     take_only_query_inputs(
         catalog,
         &[

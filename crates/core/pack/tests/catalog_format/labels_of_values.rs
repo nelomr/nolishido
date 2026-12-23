@@ -117,6 +117,7 @@ fn unsafe_or_long_label_is_refused() {
     for (case, label) in [
         ("an empty text", ""),
         ("no letter and no digit", "..."),
+        ("a number alone", "100"),
         ("an invisible character", "Op\u{200D}en"),
         ("a line break", "Open\nnow"),
         ("a brace", "Open{"),

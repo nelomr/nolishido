@@ -10,18 +10,20 @@ use super::{
     RequestPart, TypeInput, WireParameter,
 };
 
-/// Accepts a catalog where every input is sent or compared by a refusal rule, and each use is one its
-/// kind and its number of values have a meaning for.
+/// Accepts a catalog where every input is sent or compared by a refusal rule, each use is one its kind and
+/// its number of values have a meaning for, and an order names only inputs that it fills, in their order.
 ///
 /// # Errors
 ///
-/// [`CatalogFault::Input`] at the input, or at the member that names it when a rule cannot compare it.
+/// [`CatalogFault::Input`] at the input, or at the member that names it when a rule cannot compare it or the
+/// order cannot take it.
 pub(crate) fn require_input_uses(catalog: &CatalogParts) -> Result<(), CatalogError> {
     let types = MemberPointer::Catalog.member("types");
     for (index, question_type) in catalog.types.iter().enumerate() {
         let at = types.entry(index);
         require_used_inputs(&at, question_type, &catalog.kinds)?;
         require_comparable_inputs(&at, question_type, &catalog.kinds)?;
+        require_right_order(&at.member("by_order"), question_type)?;
     }
     Ok(())
 }
@@ -94,8 +96,32 @@ fn require_comparable_inputs(
     Ok(())
 }
 
+/// The `by_order` of a question type, at `at`. Each name is looked for after the input of the one before it.
+fn require_right_order(
+    at: &MemberPointer<'_>,
+    question_type: &QuestionType,
+) -> Result<(), CatalogError> {
+    let mut inputs_after = question_type.inputs.iter();
+    question_type
+        .by_order
+        .iter()
+        .enumerate()
+        .try_for_each(|(index, name)| {
+            let is_right =
+                inputs_after.any(|input| input.name == *name && is_filled_by_order(input));
+            require_input(is_right, &at.entry(index))
+        })
+}
+
+/// Whether the order alone can give `input` a value: it needs no mark, is no amount of another input, and
+/// takes no list, whose end nothing would tell from the next value.
+fn is_filled_by_order(input: &TypeInput) -> bool {
+    !input.only_marked && input.counts.is_none() && input.max_items.is_none()
+}
+
 /// Accepts a catalog where each input that counts another takes one number, and the other stands before it,
-/// takes one value that is no number and is counted once. Every kind says already whether it takes numbers.
+/// takes one value that is no number, is counted once and is required when the first is. Every kind says
+/// already whether it takes numbers.
 ///
 /// # Errors
 ///
@@ -118,10 +144,16 @@ fn require_right_counts(
     inputs: &[TypeInput],
     kinds: &BTreeMap<String, InputKind>,
 ) -> Result<(), CatalogError> {
+    let required = names_in(
+        inputs
+            .iter()
+            .filter(|input| input.required)
+            .map(|input| input.name.as_str()),
+    );
     let mut countable = BTreeSet::new();
     for (index, input) in inputs.iter().enumerate() {
         require_input(
-            is_right_count(input, kinds, &mut countable),
+            is_right_count(input, kinds, &required, &mut countable),
             &at.entry(index).member("counts"),
         )?;
         if is_one_value_of(input, kinds, |kind| !kind.takes_numbers) {
@@ -132,14 +164,18 @@ fn require_right_counts(
 }
 
 /// Whether `input` counts nothing, or is one number that counts an input of `countable`: those before it
-/// that can be counted and are not yet. It takes that one out.
+/// that can be counted and are not yet. A required one counts only one of `required`. It takes the counted
+/// one out.
 fn is_right_count(
     input: &TypeInput,
     kinds: &BTreeMap<String, InputKind>,
+    required: &BTreeSet<&str>,
     countable: &mut BTreeSet<&str>,
 ) -> bool {
     input.counts().is_none_or(|counted| {
-        is_one_value_of(input, kinds, |kind| kind.takes_numbers) && countable.remove(counted)
+        is_one_value_of(input, kinds, |kind| kind.takes_numbers)
+            && (!input.required || required.contains(counted))
+            && countable.remove(counted)
     })
 }
 

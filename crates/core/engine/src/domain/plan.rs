@@ -64,6 +64,8 @@ pub struct Plan {
     scope: Option<String>,
     route: String,
     address: String,
+    /// The path of the address, with no query.
+    path: String,
     inputs: Vec<PlannedInput>,
     left_out: Vec<LeftOutInput>,
     given: BTreeMap<String, String>,
@@ -90,6 +92,10 @@ impl Plan {
             // A type that has a request has exactly one route.
             route: question_type.routes().first().cloned().unwrap_or_default(),
             address: format!("https://{}{request_text}", pack.api_host().as_str()),
+            path: request_text
+                .split_once('?')
+                .map_or(request_text, |(path, _)| path)
+                .to_owned(),
             inputs: values
                 .iter()
                 .map(|value| PlannedInput::new(catalog, language, value))
@@ -189,7 +195,14 @@ impl Plan {
 
     /// The request of this plan, which uses it up.
     pub fn into_request(self) -> PlannedRequest {
-        PlannedRequest::new(self.address, self.pack.api_host().clone())
+        PlannedRequest {
+            address: self.address,
+            path: self.path,
+            pack: self.pack,
+            type_id: self.type_id,
+            language: self.language,
+            given: self.given,
+        }
     }
 }
 

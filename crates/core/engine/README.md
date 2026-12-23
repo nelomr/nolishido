@@ -6,7 +6,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
 
 A Rust library with two parts: the guard that a text of a person passes before a program reads it, and the
-plan of a question, which a person sees before anything is sent. A question typed in a hurry may carry a private
+plan of a question, which a person sees before anything is sent and which ends in an answer and a receipt. A question typed in a hurry may carry a private
 key that was on the clipboard; the guard refuses such a text before anything interprets, stores or sends it. The
 library does no I/O and builds for native targets and for `wasm32-unknown-unknown`.
 
@@ -30,6 +30,11 @@ library does no I/O and builds for native targets and for `wasm32-unknown-unknow
 - **`Plan`** shows all that will be sent, and gives one `PlannedRequest`: a `GET` with no body. Neither can be copied.
 - **`PlanRefusal`** says why there is no plan. It has a stable code and the name of the input, and holds nothing of a
   value.
+- **`PlannedRequest::finish`** takes the `HttpReply`, or why there is none, and the time, and gives the `Run`: an
+  `Outcome`, which is an answer or a `Failure`, and a `Receipt` of what was asked and what it cost. Only a reply of
+  status 200 and type `application/json`, of up to 1 MiB, is read, and no text of an error is given.
+- **`Answered::detail`** gives what follows the lines of an answer in a mode: nothing, each value with its name, or the
+  whole response as text.
 
 ## Install
 
@@ -56,21 +61,27 @@ match guard.admit("Where is \"Dune\"?") {
 }
 ```
 
-### Plan a question
+### From a question to a receipt
+
+The crate sends nothing: `get` asks the address with a `GET` and follows no redirect.
 
 ```rust
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use nolishido_engine::{Engine, PlanRefusal, PlanRequest, PlannedRequest};
-use nolishido_pack::VerifiedPack;
+use nolishido_engine::{
+    Engine, HttpReply, NoReply, Outcome, PlanRefusal, PlanRequest, Receipt, Timestamp,
+};
+use nolishido_pack::{AnswerLine, VerifiedPack};
 
-/// Shows the plan of a question about a branch of a library; its request is sent only if the person agrees.
-fn planned(
+/// Asks for the loans at a branch of a library, if the person agrees to what will be sent.
+fn ask(
     engine: &Engine,
     pack: &Arc<VerifiedPack>,
     agrees: impl Fn(&str) -> bool,
-) -> Result<Option<PlannedRequest>, PlanRefusal> {
+    get: impl Fn(&str) -> Result<HttpReply, NoReply>,
+    now: impl Fn() -> Timestamp,
+) -> Result<Option<Receipt>, PlanRefusal> {
     let values = BTreeMap::from([("branch".to_owned(), "Main Desk".to_owned())]);
     let plan = engine.plan(pack, &PlanRequest::new("branch-loans", "en", &values))?;
     for input in plan.inputs() {
@@ -79,7 +90,25 @@ fn planned(
     for input in plan.left_out() {
         println!("{}: {}", input.description, input.effect.as_deref().unwrap_or("not said"));
     }
-    Ok(agrees(plan.address()).then(|| plan.into_request()))
+    if !agrees(plan.address()) {
+        return Ok(None);
+    }
+
+    let request = plan.into_request();
+    let reply = get(request.address());
+    let run = request.finish(reply, now());
+    match &run.outcome {
+        Outcome::Answered(answered) => {
+            for line in &answered.answer().lines {
+                if let AnswerLine::Text { text, .. } = line {
+                    println!("{text}");
+                }
+            }
+        }
+        Outcome::Failed(failure) => println!("{}", failure.code()),
+        _ => {}
+    }
+    Ok(Some(run.receipt))
 }
 ```
 
@@ -107,6 +136,14 @@ A plan has limits too:
 - a letter that looks like another one is seen only in the address, where it is encoded, unless a check refuses it;
 - a value with letters that go from right to left has to be isolated by the screen that shows it;
 - what is asked in place of an input that was left out is the word of the publisher of the pack.
+
+A run and its receipt have others:
+
+- nothing here proves that a reply came from the host that was asked: whoever sends the request has to be sure of it;
+- a receipt is a note for its owner and no proof for others. A value that was sent in the path is in it, and two runs
+  of a question type in the same second can give equal ones;
+- `Answer` and `AnswerLine` print their lines with `Debug`, so do not write them in a log. The types of this crate do
+  not print them.
 
 ## Stability
 

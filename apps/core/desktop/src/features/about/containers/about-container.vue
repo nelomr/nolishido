@@ -5,12 +5,22 @@
 -->
 
 <script setup lang="ts">
+import type { LoadTexts } from "@nolishido/ui";
+
 import AboutPanel from "../components/about-panel.vue";
+import type { AboutTexts } from "../components/about-texts.ts";
 import { useAppInfo } from "../composables/use-app-info.ts";
 
-const { data, error } = useAppInfo();
+defineProps<{ texts: AboutTexts; loadTexts: LoadTexts }>();
+const { state, isLoading, retry } = useAppInfo();
 </script>
 
 <template>
-  <AboutPanel :info="data" :failed="error !== null" />
+  <AboutPanel
+    :state="state"
+    :loading="isLoading"
+    :texts="texts"
+    :load-texts="loadTexts"
+    @retry="retry()"
+  />
 </template>

@@ -5,8 +5,4 @@
 import "@nolishido/ui/styles.css";
 import { mountApp } from "./index.ts";
 
-const root = document.getElementById("app");
-
-if (root !== null) {
-  mountApp(root);
-}
+mountApp(document.getElementById("app"));

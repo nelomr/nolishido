@@ -10,4 +10,6 @@ export { default as TextInput } from "./atoms/text-input.vue";
 export { default as AppFrame } from "./frame/app-frame.vue";
 export type { FrameTexts, SidebarGroup, SidebarItem } from "./frame/sidebar-groups.ts";
 export { default as FieldRow } from "./molecules/field-row.vue";
+export { default as LoadNotice } from "./molecules/load-notice.vue";
+export type { LoadState, LoadTexts } from "./molecules/load-state.ts";
 export { default as ScreenHeader } from "./molecules/screen-header.vue";

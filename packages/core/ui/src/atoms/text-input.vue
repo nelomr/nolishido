@@ -7,6 +7,8 @@
 <script setup lang="ts">
 import { useId } from "vue";
 
+import { describedBy, typedText } from "./text-field.ts";
+
 defineOptions({ inheritAttrs: false });
 defineProps<{
   modelValue: string;
@@ -33,8 +35,8 @@ const errorId = `${id}-error`;
       :value="modelValue"
       :disabled="disabled"
       :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="[hint ? hintId : '', error ? errorId : ''].join(' ').trim() || undefined"
-      @input="$emit('update:modelValue', $event.target.value)"
+      :aria-describedby="describedBy([hint ? hintId : undefined, error ? errorId : undefined])"
+      @input="$emit('update:modelValue', typedText($event))"
     />
     <span v-if="hint" :id="hintId" class="text-input__hint"><bdi>{{ hint }}</bdi></span>
     <!-- Always there, so that a screen reader announces an error that arrives later. -->

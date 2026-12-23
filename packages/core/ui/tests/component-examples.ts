@@ -18,6 +18,7 @@ import {
   ScreenHeader,
   TextInput,
 } from "../src/index.ts";
+import LoadNoticeView from "../src/molecules/load-notice-view.vue";
 import { rendered } from "./rendered-markup.ts";
 import { openWindow } from "./window-width.ts";
 
@@ -62,6 +63,22 @@ const field = (
 
 const row = (name: string, machine: boolean): ComponentState =>
   state(name, FieldRow, (text) => ({ label: text("label"), value: text("value"), machine }));
+
+/** The view of the notice of a load: a text that the state does not draw is given as it is. */
+const notice = (
+  name: string,
+  places: readonly ("message" | "loading" | "retry")[],
+  load: { loading: boolean; failed: boolean; slow: boolean },
+): ComponentState =>
+  state(name, LoadNoticeView, (text) => {
+    const given = (place: (typeof places)[number]) =>
+      places.includes(place) ? text(place) : place;
+    return {
+      ...load,
+      message: given("message"),
+      texts: { loading: given("loading"), retry: given("retry") },
+    };
+  });
 
 /** One group with one item, the current one; a text that a state does not draw is given as it is. */
 const sidebarProps = (text: Text, texts: Partial<FrameTexts>) => ({
@@ -131,6 +148,14 @@ const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "FieldRow",
     states: [row("of words", false), row("of a machine value", true)],
+  },
+  {
+    component: "LoadNotice",
+    states: [
+      notice("that runs", ["loading"], { loading: true, failed: false, slow: true }),
+      notice("that failed", ["message", "retry"], { loading: false, failed: true, slow: false }),
+      notice("tried again", ["loading", "retry"], { loading: true, failed: true, slow: true }),
+    ],
   },
   {
     component: "ScreenHeader",

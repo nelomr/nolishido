@@ -5,23 +5,34 @@
 -->
 
 <script setup lang="ts">
-import { FieldRow, ScreenHeader } from "@nolishido/ui";
+import { FieldRow, LoadNotice, ScreenHeader } from "@nolishido/ui";
+import type { LoadState, LoadTexts } from "@nolishido/ui";
 
-import { SHELL_TEXTS } from "../../../app/shell-texts.ts";
 import type { AppInfo } from "../ports/app-info-port.ts";
+import type { AboutTexts } from "./about-texts.ts";
 
 defineProps<{
-  info: AppInfo | undefined;
-  failed: boolean;
+  state: LoadState<AppInfo>;
+  loading: boolean;
+  texts: AboutTexts;
+  loadTexts: LoadTexts;
 }>();
+defineEmits<{ retry: [] }>();
 </script>
 
 <template>
-  <ScreenHeader :title="SHELL_TEXTS.about.title" />
-  <dl v-if="info !== undefined">
-    <FieldRow :label="SHELL_TEXTS.about.product" :value="info.productName" />
-    <FieldRow :label="SHELL_TEXTS.about.version" :value="info.version" />
-    <FieldRow :label="SHELL_TEXTS.about.identifier" :value="info.identifier" machine />
+  <ScreenHeader :title="texts.title" />
+  <dl v-if="state.status === 'success'">
+    <FieldRow :label="texts.product" :value="state.data.productName" />
+    <FieldRow :label="texts.version" :value="state.data.version" />
+    <FieldRow :label="texts.identifier" :value="state.data.identifier" machine />
   </dl>
-  <p v-else-if="failed" role="alert">{{ SHELL_TEXTS.about.unavailable }}</p>
+  <LoadNotice
+    v-else
+    :loading="loading"
+    :failed="state.status === 'error'"
+    :message="texts.unavailable"
+    :texts="loadTexts"
+    @retry="$emit('retry')"
+  />
 </template>

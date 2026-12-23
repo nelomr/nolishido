@@ -85,9 +85,14 @@ fn granted_command_succeeds() -> TestResult {
 
 #[test]
 fn ungranted_command_is_refused() -> TestResult {
-    let error = refusal("other", "app_info")?;
+    for command in ["app_info", "report_ui_error"] {
+        let error = refusal("other", command)?;
 
-    assert!(error.contains("not allowed"), "refusal was {error}");
+        assert!(
+            error.contains("not allowed"),
+            "refusal of {command} was {error}"
+        );
+    }
     Ok(())
 }
 
@@ -124,7 +129,7 @@ fn core_api_call_is_refused() -> TestResult {
 }
 
 #[test]
-fn main_capability_grants_only_app_info_to_the_main_window() -> TestResult {
+fn main_capability_grants_only_app_info_and_error_reports_to_the_main_window() -> TestResult {
     let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("capabilities/main.json");
     let text = fs::read_to_string(&path).ok();
     assert!(
@@ -138,7 +143,7 @@ fn main_capability_grants_only_app_info_to_the_main_window() -> TestResult {
     assert_eq!(capability["windows"], serde_json::json!(["main"]));
     assert_eq!(
         capability["permissions"],
-        serde_json::json!(["allow-app-info"])
+        serde_json::json!(["allow-app-info", "allow-report-ui-error"])
     );
     Ok(())
 }

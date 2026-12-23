@@ -6,7 +6,7 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
 
 A Rust library that gives a Tauri v2 tray app its groundwork: a tray with states, single instance,
-window state, close to tray, logging and a one-command IPC surface. The app supplies only its Tauri
+window state, close to tray, logging and a two-command IPC surface. The app supplies only its Tauri
 context, its tray icons and its own plugins and state.
 
 ## Features
@@ -17,8 +17,10 @@ context, its tray icons and its own plugins and state.
 - **Single instance.** A second launch focuses the running `main` window instead of starting another process.
 - **Window state.** The `main` window geometry is saved and restored, and checked against the connected displays.
 - **Close to tray.** Closing `main` hides it and the app keeps running; the tray menu has Show and Quit.
-- **Deny-by-default IPC.** The shell registers one command, `app_info`, which returns `version`,
-  `identifier` and `productName`. The app declares it and grants it per window.
+- **Deny-by-default IPC.** The shell registers two commands, which the app declares and grants per window:
+  `app_info`, which returns `version`, `identifier` and `productName`, and `report_ui_error`.
+- **Errors of a window.** `report_ui_error` writes an error that the page did not handle to the log, with its
+  kind, its source and its place, and no field for its message.
 - **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files.
 - **Extension hook.** `run_with_extension` registers the app's Tauri plugins and managed state, and
   refuses a name or type that is already taken.
@@ -34,34 +36,38 @@ context, its tray icons and its own plugins and state.
 
 ```toml
 [dependencies]
-nolishido-shell = "0.1"
+nolishido-shell = "0.4"
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 
 [build-dependencies]
 tauri-build = "2.8"
 ```
 
+`report_ui_error` comes with the first release after 0.4.0. With 0.4, leave it out of `build.rs` and of the
+capability.
+
 ## Quick start
 
-Declare `app_info` in `build.rs`:
+Declare the commands in `build.rs`:
 
 ```rust
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     tauri_build::try_build(
-        tauri_build::Attributes::new()
-            .app_manifest(tauri_build::AppManifest::new().commands(&["app_info"])),
+        tauri_build::Attributes::new().app_manifest(
+            tauri_build::AppManifest::new().commands(&["app_info", "report_ui_error"]),
+        ),
     )?;
     Ok(())
 }
 ```
 
-Grant it to the `main` window in `capabilities/main.json`:
+Grant them to the `main` window in `capabilities/main.json`:
 
 ```json
 {
   "identifier": "main",
   "windows": ["main"],
-  "permissions": ["allow-app-info"]
+  "permissions": ["allow-app-info", "allow-report-ui-error"]
 }
 ```
 
@@ -172,15 +178,38 @@ The shell fixes:
 - the window state file `main-window-state.json` in the app config directory;
 - the log file name `nolishido`, rotated at 5 MiB with 5 files kept, at Debug level in debug builds and
   Info in release builds;
-- the single command `app_info`.
+- the commands `app_info` and `report_ui_error`.
 
 Your app configures the rest: `tauri.conf.json` (product name, identifier, window and content security
 policy), the capabilities and the tray icons.
 
+### `report_ui_error`
+
+The crate has no JavaScript: your page catches its errors and sends them. Fragment:
+
+```ts
+await invoke("report_ui_error", {
+  report: { name: "TypeError", source: "window", at: "index.js:1:20431" },
+});
+```
+
+- `report` has these three strings; a call with a member missing or one more is refused.
+- A value is written if it has 1 to 64 (`name`), 32 (`source`) or 128 (`at`) characters, each an ASCII letter,
+  a digit or one of `.` `_` `-` `:` `$`. Otherwise it is written as `unknown`, and the entry is still written.
+- The entry has level error: `ui error name=TypeError source=window at=index.js:1:20431`.
+- One run of the app writes 100 of them, then one warning that says that the next ones are not written.
+- Send no message of an error and nothing that a person typed: the command cannot tell them from a name. The
+  [Nolishido Core app](https://github.com/nelomr/nolishido/tree/main/apps/core/desktop/src/error-report) is an
+  example.
+
 ## Security notes
 
-- IPC is deny by default: the shell registers one command, and your app declares it in `build.rs` and
-  grants it per window.
+- IPC is deny by default: the shell registers two commands, and your app declares them in `build.rs` and
+  grants them per window. In an app that lists no commands there (no `AppManifest`), Tauri lets every window of
+  the app's own pages call both.
+- What `report_ui_error` takes comes from the page and is not trusted: its length, its characters and its
+  number are limited, so no report can add a line of its own to the log. A page that is taken over can still
+  fill those 100 entries with plain characters that it chooses. The command returns nothing.
 - An extension cannot replace the shell's setup or command handler.
 - The content security policy belongs to the app's `tauri.conf.json`; the shell does not set one.
 - To report a vulnerability, follow

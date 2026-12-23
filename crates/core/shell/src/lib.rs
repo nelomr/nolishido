@@ -11,6 +11,7 @@ pub mod single_instance;
 pub mod tray;
 pub mod tray_icons;
 pub mod tray_state;
+mod ui_error_report;
 pub mod window_events;
 pub mod window_geometry;
 pub mod window_state;
@@ -27,7 +28,10 @@ pub fn build_shell<R: tauri::Runtime>(
     context: tauri::Context<R>,
 ) -> tauri::Result<tauri::App<R>> {
     builder
-        .invoke_handler(tauri::generate_handler![commands::app_info::app_info])
+        .invoke_handler(tauri::generate_handler![
+            commands::app_info::app_info,
+            commands::report_ui_error::report_ui_error
+        ])
         .on_menu_event(|app, event| window_events::on_menu_event(app, &event))
         .build(context)
 }

@@ -11,8 +11,8 @@ import { createPinia } from "pinia";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { createSSRApp } from "vue";
 import { parse } from "vue/compiler-sfc";
-import { renderToString } from "vue/server-renderer";
 
+import { renderedWithoutWarnings } from "../../../../packages/core/ui/tests/rendered-markup.ts";
 import AppRoot from "../src/app/app-root.vue";
 import { APP_INFO_PORT_KEY } from "../src/features/about/composables/app-info-port-key.ts";
 import type { AppInfoPort } from "../src/features/about/ports/app-info-port.ts";
@@ -73,7 +73,7 @@ const drawnWindow = async (port: AppInfoPort): Promise<MarkupElement> => {
   // While rendering to text, a failed read is a state to draw, as it is in a window, not a failed render.
   app.use(PiniaColada, { queryOptions: { ssrCatchError: true } });
   app.provide(APP_INFO_PORT_KEY, port);
-  return readMarkup(await renderToString(app));
+  return readMarkup(await renderedWithoutWarnings(app));
 };
 
 const childElements = (element: MarkupElement): MarkupElement[] =>
@@ -187,10 +187,14 @@ test("Information is not available", async () => {
     titles: titlesIn(window),
     items: sidebarItemsIn(window),
     alerts: alertsIn(window),
+    buttons: elementsByTag(window, "main")
+      .flatMap((main) => elementsByTag(main, "button"))
+      .map(textOf),
   }).toEqual({
     titles: ["About"],
     items: ["About"],
     alerts: [expect.stringMatching(/information.*(unavailable|not available)/i)],
+    buttons: ["Try again"],
   });
 });
 

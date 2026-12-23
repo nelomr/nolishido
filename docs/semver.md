@@ -7,7 +7,14 @@ holds until the ports settle; 1.0.0 is the maintainer's decision.
 
 ## Dependents
 
-Use caret ranges on the minor: `nolishido-shell = "0.1"`, `"@nolishido/ui": "^0.1.0"`.
+Use caret ranges on the minor: `nolishido-shell = "0.4"`, `"@nolishido/ui": "^0.4.0"`.
+
+## `@nolishido/ui`
+
+Breaking: removing or renaming an export, a prop, an event, a slot or a token; a new required prop or a new
+required text; another default; a token with another meaning; a newer oldest version of Vue or macOS. Not
+breaking: a new component, optional prop, slot or token; the value of a token; the markup and the class names,
+which are not public.
 
 ## API evolution
 

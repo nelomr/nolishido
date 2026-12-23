@@ -7,7 +7,9 @@ Read when: writing Vue or TS UI code or state.
 ```text
 apps/core/desktop/src/    neutral shell: the frontend of the desktop app
   app/            assembly only: mounts the app, sets up its plugins, holds the texts of the shell
-  features/about/ the one screen: ports/, adapters/ (`invoke`), composables/, containers/, components/
+  error-report/   unexpected errors, from their sources to the shell: ports/, adapters/ (`invoke`)
+  features/about/ the one screen: ports/, adapters/ (`invoke`), composables/, containers/,
+                  components/ (with about-texts.ts)
 packages/core/ui/src/     @nolishido/ui: presentational components and styles (no Tauri, no stores)
 the closed-source official Nolishido app builds on this core
 ```
@@ -23,8 +25,25 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   header), and the frame of a window with its sidebar.
 - **State**: Pinia for UI and session state; Pinia Colada for async data from a port.
 - `<script setup lang="ts">`, typed props and emits, no Options API, no `any`.
-- A component holds no literal copy: the neutral shell keeps its English texts in `app/shell-texts.ts`, and
-  `@nolishido/ui` takes its texts as props.
+- A component holds no literal copy: it takes its texts as props. A feature declares the type of its texts,
+  with the English ones beside it, and `app/` gives them. A sentence with a value in it is a function.
+- The visible texts of a crate stay together in one file for each surface, in English. When the UI has
+  languages, the crate takes them from the app that registers it, with the English ones as default.
+- **Loads**: a screen shows its data, or a
+  [`LoadNotice`](../../packages/core/ui/README.md#loadnotice) that says that it loads or that it failed, with a
+  button to try again. Each query states its `staleTime`; a failed one is asked again when a hidden window is
+  shown, whatever it states. If a refresh fails, the data stays with the notice above it, saying
+  "`<What>` could not be updated.". An empty result is a success, and the component of the data says so.
+- **Errors**: what no code handles goes to the log through `error-report/`, without its message: its kind, from
+  a closed list ([`error-kinds.ts`](../../apps/core/desktop/src/error-report/error-kinds.ts), where the name of
+  a class of our own is added), its source and its place, each different one once in a run. So does a load that
+  fails by an error of our own code, not one that a command refuses. A watcher is made inside a component:
+  outside one, its error reaches nobody in production. A command that fails writes its cause in Rust. Two are
+  not seen: one at the top of a module, before the app starts, and one of a Pinia Colada mutation, so a screen
+  that writes shows and reports its own. The place is known only in a built app.
+- **Layers**: [`vite.config.ts`](../../vite.config.ts) refuses an import that skips a layer. A file of a
+  feature lives in the folder of its layer (a store in `stores/`), with no folders inside, and imports nothing
+  of another feature or of `app/`.
 - Accessibility: keyboard navigation and screen-reader text for every component.
 - Untrusted text is rendered as text, never `v-html`. Right-to-left text that comes from data is isolated, so
   it cannot reorder what is around it.
@@ -42,13 +61,26 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
 - No inline styles: the content policy of the apps refuses the `style` attribute. A value computed at run
   time is set as a custom property from a script.
 - Originality is required: no generic AI-looking or template look. Contrast meets WCAG 2.2 AA.
+- A template has no logic beyond a short condition, a list or a call. The rest is a computed value or a
+  function in a `.ts`. What repeats in a `v-for` and has elements and events of its own is a component. The list
+  of the sidebar is older than this rule: it is split when it next changes.
+- CSS is flat: one class for each part (`block__part`, `block--variant`), no nested rules, and a block styles
+  only its own parts.
+- Sizes, colours and times come from tokens; a measure that only one component uses is a custom property at
+  its root.
+
+## Logic in `.ts`
+
+- A `.vue` file gets no type check: its logic is in `.ts`, and it holds props and calls. A test that draws a
+  component fails on a warning of Vue, as for a missing or wrong prop.
+- A composable holds listeners and state; what it decides is a plain function beside it, which a test calls.
 
 ## TypeScript conventions
 
 `tsconfig.base.json` is strict (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
 `verbatimModuleSyntax`, `erasableSyntaxOnly`); the root `tsconfig.json` extends it. External data (JSON,
-IPC, packs, HTTP) enters as `unknown` and is narrowed by type guards, never by `as` casts. Lint rules in
-`vite.config.ts` (all `error`):
+packs, HTTP) enters as `unknown` and is narrowed by type guards, never by `as` casts. The results of our own
+commands are under [Data from Rust](#data-from-rust). Lint rules in `vite.config.ts` (all `error`):
 
 | Rule                                        | Forbids                                                                   |
 | ------------------------------------------- | ------------------------------------------------------------------------- |
@@ -79,8 +111,13 @@ Naming conventions (oxlint cannot enforce these):
 
 ## Data from Rust
 
-- The one command of the neutral shell is `app_info`. The port of its feature declares the type of the result
-  by hand, and the adapter narrows the result from `unknown` with a type guard.
+- The shape of a result of our own command is trusted: the adapter is `invoke<AppInfo>("app_info")`, with no
+  type guard. A type written by hand is held by a test in Rust that reads the names of the answer.
+- The content is not. Hostile data (network, packs, files) enters in Rust, which parses it into types before it
+  answers. A string in a result is drawn as text, never as HTML, an address, a style, a selector or the name of
+  a command. What the page itself reads (JSON, a message of another window, `fetch`) enters as `unknown`.
+- A command that can fail for more than one reason answers an error with a `kind`; the screen chooses a text by
+  it and never shows the text of Rust. Large amounts, and a `u64` that can pass 2^53, are decimal strings.
 - Rust validates every input of a command: the frontend is not trusted.
 - No schema-validation library (Zod, Valibot, ...) is added without a concrete need.
 - General rule: a dependency enters only when it adds value that the platform (Node 26, web APIs,

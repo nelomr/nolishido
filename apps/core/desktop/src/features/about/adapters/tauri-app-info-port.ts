@@ -6,25 +6,9 @@ import { invoke } from "@tauri-apps/api/core";
 
 import type { AppInfo, AppInfoPort } from "../ports/app-info-port.ts";
 
-function hasString(value: object, key: string): boolean {
-  return key in value && typeof Reflect.get(value, key) === "string";
-}
-
-function isAppInfo(value: unknown): value is AppInfo {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  return (
-    hasString(value, "version") && hasString(value, "identifier") && hasString(value, "productName")
-  );
-}
-
-async function readAppInfo(): Promise<AppInfo> {
-  const result: unknown = await invoke("app_info");
-  if (!isAppInfo(result)) {
-    throw new Error("app_info returned an unexpected payload");
-  }
-  return result;
+// The shape is that of our own command, held by a test of it in Rust.
+function readAppInfo(): Promise<AppInfo> {
+  return invoke<AppInfo>("app_info");
 }
 
 export function createTauriAppInfoPort(): AppInfoPort {

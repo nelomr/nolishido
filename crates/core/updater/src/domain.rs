@@ -16,6 +16,7 @@ mod release_target;
 mod release_version;
 mod root_chain_file_error;
 mod running_target;
+mod shown_notes;
 mod target_key;
 mod timestamp_binding;
 mod timestamp_document;

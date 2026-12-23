@@ -23,7 +23,7 @@ pub use domain::{
     PublisherId, Review, Role, RoleKey, RoleKeys, RootKind, SeenVersionsUnavailable,
     SignedEnvelope, Timestamp, TrustError, TrustRoot, TrustRootId, TrustRootIdError, TrustRoots,
     VerifiedEnvelope, VerifiedPublishersList, VerifiedRegistryIndex, VerifiedRoot, Version,
-    VersionedItem, lowercase_hex, pre_authentication_encoding, review, sha256_from_lowercase_hex,
-    verify_signature,
+    VersionedItem, is_hidden_character, lowercase_hex, pre_authentication_encoding, review,
+    sha256_from_lowercase_hex, verify_signature,
 };
 pub use ports::{Clock, Digest, SeenVersions, SignatureAlgorithm};

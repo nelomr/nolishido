@@ -2,10 +2,24 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The words of the texts that only tell.
+//! The message that offers an update, and the words of the texts that only tell.
 
-use super::{NOT_INSTALLED_TITLE, UNCONFIRMED_TITLE, not_installed_message, unconfirmed_message};
+use super::{
+    NOT_INSTALLED_TITLE, UNCONFIRMED_TITLE, not_installed_message, prompt_message,
+    unconfirmed_message,
+};
 use crate::domain::ReleaseVersion;
+
+#[test]
+fn message_of_an_offered_update_has_its_version_and_notes() {
+    let version = ReleaseVersion::parse("0.5.0").expect("a release version");
+
+    assert_eq!(
+        prompt_message(&version, Some("Fixes the tray menu.")),
+        "Version 0.5.0 is available.\n\nFixes the tray menu.",
+        "the dialog must show the release notes with the version"
+    );
+}
 
 #[test]
 fn notice_names_the_app_and_the_days() {

@@ -4,9 +4,10 @@
 
 //! The update offer after a verified check: a user who picks "Later" is asked and nothing is
 //! downloaded or installed; a declined version is not offered again in the same process, and a
-//! newer version is; the prompt shows the verified release notes. The chain file a check writes after rotating reads back at the next start as
-//! the same chain. The run of checks counts from the update record that the app keeps, and its delay
-//! is drawn at random.
+//! newer version is; the prompt shows the verified release notes, an invisible character as its
+//! code. The chain file a check writes after rotating reads back at the next start as the same
+//! chain. The run of checks counts from the update record that the app keeps, and its delay is drawn
+//! at random.
 
 mod accepted_update_not_installed;
 
@@ -249,6 +250,45 @@ fn update_prompt_shows_the_verified_release_notes() {
         prompt.shown_notes().as_deref(),
         Some(RELEASE_NOTES),
         "the update prompt must show the verified manifest's release notes"
+    );
+}
+
+/// The release notes that the prompt receives when an update carrying `notes` is offered.
+fn notes_shown_for(notes: &str) -> Option<String> {
+    let prompt = RecordingPrompt::declining();
+    block_on(offer_update(
+        &verified_update_with_notes("0.5.0", Some(notes)),
+        &mut BTreeSet::new(),
+        &prompt,
+        &RecordingInstaller::default(),
+    ));
+    prompt.shown_notes()
+}
+
+#[test]
+fn invisible_character_of_the_notes_is_shown_as_its_code() {
+    let shown = ["a\u{202e}b", "a\u{fe0f}b", "a\u{a0}b", "a é ж b"].map(notes_shown_for);
+
+    assert_eq!(
+        shown.each_ref().map(Option::as_deref),
+        [
+            Some(r"a\u{202e}b"),
+            Some(r"a\u{fe0f}b"),
+            Some(r"a\u{a0}b"),
+            Some("a é ж b"),
+        ],
+        "the prompt must receive the code of an invisible character, and any visible letter and space as they are"
+    );
+}
+
+#[test]
+fn lines_and_tabs_of_the_notes_stay() {
+    let shown = notes_shown_for("one\ntwo\tthree\r\nfour\rfive\r");
+
+    assert_eq!(
+        shown.as_deref(),
+        Some("one\ntwo\tthree\nfour\\u{d}five\\u{d}"),
+        "the prompt must receive each line feed and tab, and the code of a carriage return with no line feed after it"
     );
 }
 

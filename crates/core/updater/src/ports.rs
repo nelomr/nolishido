@@ -36,7 +36,9 @@ pub trait RootChainFile {
 
 /// Asks the user whether to install a verified update, and tells them what needs no answer.
 pub trait UpdatePrompt {
-    /// `true` when the user accepts installing `version`, shown with its release `notes`.
+    /// `true` when the user accepts installing `version`, shown with its release `notes`. They are those of
+    /// [`VerifiedUpdate::notes`](crate::VerifiedUpdate::notes): an invisible character is its code, such as
+    /// `\u{202e}`.
     fn confirm(&self, version: &ReleaseVersion, notes: Option<&str>) -> bool;
 
     /// Tells the user that no check was confirmed in the last `days` days. It may block until the

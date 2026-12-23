@@ -48,6 +48,8 @@ Versions are 0.x: the public API may break in a minor release. See the
   accepted and the crate reads nothing.
 - The crate sends no request. Send the one that `build_request` gives over HTTPS, and follow no redirect to
   another host.
+- What this crate protects against, and what stays open:
+  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - How this crate is checked is in
   [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
 - To report a vulnerability, follow

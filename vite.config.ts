@@ -58,7 +58,7 @@ const TAURI_PATTERN = {
 
 /** Two steps up from a layer folder leave the feature. */
 const FEATURE_OWN_PATTERN = {
-  regex: "^\\.\\./\\.\\./",
+  regex: "(?:^|/)\\.\\./(?:.*/)?\\.\\./",
   message: "A feature imports its own files and packages.",
 };
 
@@ -67,6 +67,11 @@ const FEATURE_PATTERNS = [
   { group: ["**/adapters/**"], message: "A feature talks to its port; app/ gives the adapter." },
   FEATURE_OWN_PATTERN,
 ];
+
+const OUTSIDE_A_LAYER_PATTERN = {
+  regex: ".*",
+  message: "A file of a feature lives in the folder of its layer.",
+};
 
 const COMPOSABLE_PATTERN = {
   group: ["**/containers/**"],
@@ -77,7 +82,7 @@ const PRESENTATIONAL_MESSAGE = "Presentational: props in, events out.";
 
 const PRESENTATIONAL_PATTERNS = [
   {
-    group: ["pinia", "@pinia/**", "**/composables/**", "**/containers/**"],
+    group: ["pinia", "@pinia/**", "**/stores/**", "**/composables/**", "**/containers/**"],
     message: PRESENTATIONAL_MESSAGE,
   },
   { group: ["**/ports/**"], allowTypeImports: true, message: PRESENTATIONAL_MESSAGE },
@@ -89,6 +94,7 @@ const SCREEN_IMPORTS = [
   "vue/**",
   "pinia",
   "@pinia/**",
+  "**/stores/**",
   "**/composables/**",
   "**/components/**",
   "**/containers/**",
@@ -201,6 +207,12 @@ export default defineConfig({
         files: ["apps/*/*/src/features/*/*/**"],
         rules: {
           "no-restricted-imports": ["error", { patterns: FEATURE_PATTERNS }],
+        },
+      },
+      {
+        files: ["apps/*/*/src/features/*/*.{ts,vue}"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [OUTSIDE_A_LAYER_PATTERN] }],
         },
       },
       {

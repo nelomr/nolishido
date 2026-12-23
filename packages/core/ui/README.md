@@ -121,6 +121,54 @@ A line 1 px high closes the title, across the content. It is decoration, and for
 It is the lower half of a box 2 px high: an app can give it another shape by setting `--screen-rule-clip`,
 a `clip-path` whose default is `inset(50% 0 0)`, on the root. Nothing else moves when it does.
 
+### `LoadNotice`
+
+What a screen says while it has no data: that the load runs, or that it failed, with a button to try again.
+Draw it beside the data, for as long as there is none.
+
+```vue
+<dl v-if="state.status === 'success'">…</dl>
+<LoadNotice
+  v-else
+  :loading="loading"
+  :failed="state.status === 'error'"
+  message="The list could not be read."
+  :texts="{ loading: 'Loading…', retry: 'Try again' }"
+  @retry="refresh()"
+/>
+```
+
+| Prop      | Type        | Holds                                         |
+| --------- | ----------- | --------------------------------------------- |
+| `loading` | `boolean`   | A load runs, the first or a new try           |
+| `failed`  | `boolean`   | The last load that ended has failed           |
+| `message` | `string`    | What to say when it failed                    |
+| `texts`   | `LoadTexts` | The texts that every notice of one app shares |
+
+All four are required. Event: `retry`.
+
+```ts
+interface LoadTexts {
+  readonly loading: string;
+  readonly retry: string;
+}
+type LoadState<Value> =
+  | { readonly status: "pending" }
+  | { readonly status: "error" }
+  | { readonly status: "success"; readonly data: Value };
+```
+
+`LoadState` is what a screen knows of its data, with the names of Pinia Colada.
+
+- The message is an alert and the running load a status. Both places are there from the start, so that
+  a screen reader announces what arrives in them.
+- The text of a running load shows after half a second, so a short load does not flash it.
+- The button stays, and can be used, while a new try runs. The app decides what a second press does.
+- If the notice goes away while it has the keyboard focus, the focus moves to the `main` around it if that
+  can take the focus (`tabindex="-1"`), as that of `AppFrame`. Otherwise nothing happens.
+- A load that is switched off neither runs nor fails, so the notice says nothing: say what the screen
+  waits for instead.
+
 ## The frame of a window
 
 `AppFrame` is the layout of a window: a sidebar to move between screens and the content next to it. It

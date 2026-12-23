@@ -104,6 +104,12 @@ const rawText = (element: MarkupElement, skip: (child: MarkupElement) => boolean
 
 export const textOf = (element: MarkupElement): string => collapsed(rawText(element, () => false));
 
+/** What each element with a role says, such as each place for alerts; an empty one says nothing. */
+export const textsOfRole = (root: MarkupElement, role: string): string[] =>
+  elementsIn(root)
+    .filter(({ attributes }) => attributes.get("role") === role)
+    .map(textOf);
+
 /** The text of an element as assistive technology gets it. */
 export const exposedTextOf = (element: MarkupElement): string =>
   collapsed(rawText(element, (child) => child.attributes.get("aria-hidden") === "true"));

@@ -12,6 +12,7 @@ test("What the package exports", () => {
     "AppFrame",
     "AppIcon",
     "FieldRow",
+    "LoadNotice",
     "ScreenHeader",
     "TextInput",
   ]);

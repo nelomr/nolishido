@@ -187,10 +187,14 @@ test("Information is not available", async () => {
     titles: titlesIn(window),
     items: sidebarItemsIn(window),
     alerts: alertsIn(window),
+    buttons: elementsByTag(window, "main")
+      .flatMap((main) => elementsByTag(main, "button"))
+      .map(textOf),
   }).toEqual({
     titles: ["About"],
     items: ["About"],
     alerts: [expect.stringMatching(/information.*(unavailable|not available)/i)],
+    buttons: ["Try again"],
   });
 });
 

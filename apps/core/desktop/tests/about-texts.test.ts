@@ -4,6 +4,8 @@
 
 // The About screen drawn with the texts of another language: whatever wording it draws that is neither
 // one of those texts nor a value of the shell is its own.
+
+import type { LoadState, LoadTexts } from "@nolishido/ui";
 import { expect, test } from "vite-plus/test";
 
 import {
@@ -24,6 +26,8 @@ const SPANISH: AboutTexts = {
   unavailable: "La información de la aplicación no está disponible.",
 };
 
+const SPANISH_LOAD: LoadTexts = { loading: "Cargando…", retry: "Reintentar" };
+
 const REPORTED: AppInfo = {
   productName: "Nolishido Core",
   version: "0.5.0",
@@ -34,8 +38,9 @@ const REPORTED: AppInfo = {
 const SPOKEN_ATTRIBUTES = ["alt", "aria-description", "aria-label", "placeholder", "title"];
 
 /** Every wording of the screen: its texts in the order of the document, then what its attributes say. */
-const wordingOf = async (state: { info: AppInfo | undefined; failed: boolean }) => {
-  const screen = readMarkup(await rendered(AboutPanel, { ...state, texts: SPANISH }));
+const wordingOf = async (state: LoadState<AppInfo>) => {
+  const props = { state, loading: false, texts: SPANISH, loadTexts: SPANISH_LOAD };
+  const screen = readMarkup(await rendered(AboutPanel, props));
   const spoken = elementsIn(screen).flatMap(({ attributes }) =>
     SPOKEN_ATTRIBUTES.flatMap((name) => attributes.get(name) ?? []),
   );
@@ -44,8 +49,8 @@ const wordingOf = async (state: { info: AppInfo | undefined; failed: boolean }) 
 
 test("Screen with other texts", async () => {
   expect({
-    withValues: await wordingOf({ info: REPORTED, failed: false }),
-    afterFailedLoad: await wordingOf({ info: undefined, failed: true }),
+    withValues: await wordingOf({ status: "success", data: REPORTED }),
+    afterFailedLoad: await wordingOf({ status: "error" }),
   }).toEqual({
     withValues: [
       "Acerca de",
@@ -56,6 +61,10 @@ test("Screen with other texts", async () => {
       "Identificador",
       "com.nolishido.shell",
     ],
-    afterFailedLoad: ["Acerca de", "La información de la aplicación no está disponible."],
+    afterFailedLoad: [
+      "Acerca de",
+      "La información de la aplicación no está disponible.",
+      "Reintentar",
+    ],
   });
 });

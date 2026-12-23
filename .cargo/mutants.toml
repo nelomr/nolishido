@@ -31,6 +31,7 @@ examine_globs = [
   "crates/core/trust/src/domain/review_policy.rs",
   "crates/core/trust/src/adapters/trust_root_verification.rs",
   "crates/core/trust/src/adapters/third_party_import.rs",
+  "crates/core/trust/src/domain/hidden_character.rs", # tested by `nolishido-pack`: add `--test-package nolishido-pack`
   "crates/core/trust/src/domain/lowercase_hex.rs",
   "crates/core/trust/src/domain/trust_root_id_error.rs",
   "crates/core/trust/src/adapters/trust_root_rotation.rs",
@@ -119,6 +120,7 @@ examine_globs = [
   "crates/core/updater/src/domain/release_target.rs",
   "crates/core/updater/src/domain/release_version.rs",
   "crates/core/updater/src/domain/root_chain_file_error.rs",
+  "crates/core/updater/src/domain/shown_notes.rs",
   "crates/core/updater/src/domain/target_key.rs",
   "crates/core/updater/src/domain/timestamp_document.rs",
   "crates/core/updater/src/domain/updater_error.rs",

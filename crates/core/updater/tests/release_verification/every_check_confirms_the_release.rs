@@ -4,9 +4,9 @@
 
 //! Requirement "Every check confirms the release", as far as the release documents tell: a check is
 //! confirmed when `verify_release` answers a verified release, which may be no update for the running
-//! app.
+//! app. An invisible character in the release notes does not stop the update.
 
-use nolishido_updater::{UpdaterError, VerifiedRelease};
+use nolishido_updater::{ReleaseManifest, UpdaterError, VerifiedRelease};
 use serde_json::json;
 
 use crate::release_pair::ReleasePair;
@@ -125,5 +125,28 @@ fn kept_manifest_older_than_the_running_version_lowers_no_floor() {
     assert!(
         matches!(result, Err(UpdaterError::Rollback)),
         "expected Rollback, got {result:?}"
+    );
+}
+
+#[test]
+fn release_whose_notes_hold_an_invisible_character_is_offered() {
+    let roles = NolishidoRoles::seeded();
+    let notes = "Fixes the tray\u{200b} menu.";
+    let manifest = with(manifest(), "notes", json!(notes));
+    let read = ReleaseManifest::parse(text(manifest.clone()).as_bytes());
+    let check = UpdateCheck::of(&ReleasePair::bound(&roles, manifest));
+
+    let offered = check
+        .release_verified_at(&roles, NOW)
+        .map(VerifiedRelease::into_update);
+
+    assert!(
+        matches!(offered, Ok(Ok(_))),
+        "expected a verified release and its update, got {offered:?}"
+    );
+    assert_eq!(
+        read.expect("a release manifest").notes(),
+        Some(notes),
+        "the release manifest must give its notes as signed"
     );
 }

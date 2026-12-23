@@ -31,7 +31,8 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-updater).
 - **Tauri glue.** `init(UpdaterConfig)` returns the plugin, registered after the updater and dialog
   plugins; it checks at start, 24 hours after a confirmed check and one hour after a failed one, and
   tells the user when none is confirmed for 14 days and two in a row have failed, and when an accepted
-  update is not installed. A random part is added to each wait. It exposes no command.
+  update is not installed. A random part is added to each wait. An invisible character of the release
+  notes is shown as its code. It exposes no command.
 - **Limits.** Each release document has up to 1 MiB and 30 seconds; an artifact up to its signed size,
   one hour, and 30 seconds without a byte. No redirect is followed. The headers and client options set
   on the updater plugin do not apply to these requests.

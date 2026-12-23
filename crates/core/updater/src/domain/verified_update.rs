@@ -4,6 +4,7 @@
 
 use url::Url;
 
+use super::shown_notes::shown_notes;
 use super::{ReleaseManifest, ReleaseTarget, ReleaseVersion};
 
 /// An update whose release manifest and timestamp passed every stage of the check; built only by
@@ -29,7 +30,7 @@ impl VerifiedUpdate {
             size: target.size(),
             version: manifest.version().clone(),
             minisign_public_key: manifest.minisign_public_key().to_owned(),
-            notes: manifest.notes().map(str::to_owned),
+            notes: manifest.notes().map(shown_notes),
         }
     }
 
@@ -63,7 +64,10 @@ impl VerifiedUpdate {
         &self.minisign_public_key
     }
 
-    /// The plain-text release notes, `None` when the manifest has none.
+    /// The plain-text release notes as they are shown, `None` when the manifest has none. An invisible
+    /// character and a white space that is not U+0020 are their code, such as `\u{202e}`. A line feed and a
+    /// tab stay, and a carriage return before a line feed is left out. [`ReleaseManifest::notes`] gives
+    /// them as signed.
     #[must_use]
     pub fn notes(&self) -> Option<&str> {
         self.notes.as_deref()

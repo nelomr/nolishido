@@ -16,6 +16,7 @@ and `scripts/tests/`. For example:
 - [a value cannot change the route of a request](../crates/core/pack/tests/catalog_format/values_cannot_change_the_route.rs)
 - [the text of a response cannot add a line](../crates/core/pack/tests/catalog_format/response_text_cannot_add_a_line.rs)
 - [which texts a catalog may hold](../crates/core/pack/tests/catalog_format/safe_texts.rs)
+- [a secret in a value stops the plan of a question](../crates/core/engine/tests/question_plan/every_value_passes_the_guard.rs)
 - [how a root of trust is rotated](../crates/core/trust/tests/root_metadata/root_rotation.rs)
 
 CI runs them:

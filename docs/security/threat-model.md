@@ -10,8 +10,9 @@ independent security audit.
 It describes the `main` branch. A published version has what [CHANGELOG.md](../../CHANGELOG.md) lists up to its
 number.
 
-Not covered: the other crates and packages of this repository, and the apps that use these ones.
-`nolishido-engine` says in [its README](../../crates/core/engine/README.md) what its guard does not see.
+Of `nolishido-engine` it covers what is [asked of an API and what comes back](#4-what-is-asked-and-what-comes-back);
+[its README](../../crates/core/engine/README.md) says what its guard does not see. Not covered: the other crates and
+packages of this repository, and the apps that use these ones.
 
 This page lists the limits of the design. A fault is reported as [SECURITY.md](../../SECURITY.md) says and
 published with its correction, so it is not listed here before that.
@@ -141,6 +142,18 @@ nor have extraneous dependencies, since no document names any. Loss of keys is t
 | T: a response adds lines or invisible text | A line break becomes a space and an invisible character its code; a value is never read as a template | `pack/src/domain/catalog/value_text.rs`                                  | `pack/tests/catalog_format/response_text_cannot_add_a_line.rs`                           | A line may hold received text: see the duties                                                                                       |
 | D: a huge response or answer               | Limits of values read and of text written                                                             | `pack/src/domain/catalog/answer_rendering.rs`                            | `pack/tests/catalog_format/bounded_answers.rs`                                           | The bytes of a response are limited by the app                                                                                      |
 
+### 4. What is asked and what comes back
+
+For an app that asks through `nolishido-engine`:
+
+| Attack                              | What stops it                                                                                          | Code                                   | Tests                                                                                                         | What stays open                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| I: a secret goes out in a value     | The guard judges each value, sent or not, before anything else reads it                                | `engine/src/domain/value_admission.rs` | `engine/tests/question_plan/every_value_passes_the_guard.rs`                                                  | The secrets that the guard does not know. It refuses a value of over 2,000 characters, a list included |
+| T: more is sent than the person saw | The plan shows each value, what was left out and the full address, and only it gives the request, once | `engine/src/domain/plan.rs`            | `engine/tests/question_plan/what_a_plan_shows.rs`, `engine/tests/question_plan/one_plan_gives_one_request.rs` | The app has to show the plan. Letters that look alike are told only by the address                     |
+| S: a mistyped or false code         | Value checks of the modules that the pack requires                                                     | `engine/src/domain/genuine_values.rs`  | `engine/tests/question_plan/checks_of_values_by_kind.rs`                                                      | A wrong account whose digits are right, and a kind that the check does not know                        |
+| S: a reply that is no answer        | Only JSON of status 200, up to 1 MiB, is read, and no text of an error is given                        | `engine/src/domain/http_reply.rs`      | `engine/tests/run_receipt/`                                                                                   | Nothing proves that the reply came from the host: the app fetches it                                   |
+| R: what was asked is denied         | A receipt says what was asked, when and its cost                                                       | `engine/src/domain/receipt.rs`         | `engine/tests/run_receipt/what_a_receipt_holds.rs`                                                            | It is a note for its owner: it is not signed and proves nothing to others                              |
+
 ### 5. The wasm verifier
 
 | Attack                            | What stops it                                                   | Code                                | Tests                                                                                       | What stays open                                                                                               |
@@ -177,6 +190,7 @@ Of whoever builds an app on these crates:
   over 25 MiB, and a limit of your own for a response.
 - Send a request as a `GET` over HTTPS, only to the host of the pack, never to a private address, and follow no redirect to
   another host.
+- Show the person the plan of a question before its request is sent.
 - Show the texts of a pack and the lines of an answer as plain text. A line may hold received text: never read it as
   markup or as instructions, nor pass it on as if the app had written it.
 - Next to the name of a pack show its id and its publisher, and its root, when third-party roots are built in.
@@ -198,9 +212,9 @@ Of whoever signs and serves:
 
 ## Scope of an audit
 
-- **Code**: `crates/core/{trust,updater,pack}/src` and `packages/core/pack-sdk/src`. The lines of the three
+- **Code**: `crates/core/{trust,updater,pack,engine}/src` and `packages/core/pack-sdk/src`. The lines of the four
   crates without blanks and comments, the tests inside `src` included:
-  `git ls-files 'crates/core/trust/src/*.rs' 'crates/core/updater/src/*.rs' 'crates/core/pack/src/*.rs' | xargs cat | grep -cvE '^[[:space:]]*(//|$)'`.
+  `git ls-files 'crates/core/trust/src/*.rs' 'crates/core/updater/src/*.rs' 'crates/core/pack/src/*.rs' 'crates/core/engine/src/*.rs' | xargs cat | grep -cvE '^[[:space:]]*(//|$)'`.
 - **First**: `trust/src` and `updater/src`, then `pack/src` without `domain/catalog`, then the catalog.
 - **Cryptography**: `aws-lc-rs` in native builds, for signatures and SHA-256; the functions of the host in wasm; for
   TLS, `rustls` with the provider that the app installs; minisign in the Tauri plugin. No algorithm is written here.

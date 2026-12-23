@@ -8,11 +8,16 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["secrets", "private-key", "validation", "input", "wasm"]
 categories = ["text-processing", "wasm"]
-description = "Guard of the text a person writes: it is searched for secrets before anything reads it."
+description = "Guard of the text a person writes, searched for secrets before anything reads it, and the plan of a question, shown before anything is sent."
 
 [dependencies]
 nolishido-pack.workspace = true
+nolishido-trust.workspace = true
 thiserror = "2.0"
+
+[dev-dependencies]
+base64 = "0.23"
+serde_json = "1.0"
 
 [lints]
 workspace = true

@@ -10,6 +10,12 @@ export interface MutationArea {
 
 export const AREAS: Record<string, MutationArea> = {
   "pack-sdk": { mutate: ["packages/core/pack-sdk/src/**/*.ts"] },
+  "error-report": {
+    mutate: [
+      "apps/core/desktop/src/error-report/error-report.ts",
+      "apps/core/desktop/src/error-report/error-place.ts",
+    ],
+  },
   "release-only": { mutate: ["scripts/release-only/decision.ts"] },
   "core-boundary": { mutate: ["scripts/core-boundary/scan.ts"] },
   "release-guard": { mutate: ["scripts/release-guard/decision.ts"] },

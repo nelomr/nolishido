@@ -5,3 +5,4 @@
 //! Tauri commands registered by the shell.
 
 pub mod app_info;
+pub mod report_ui_error;

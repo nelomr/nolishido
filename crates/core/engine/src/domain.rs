@@ -7,6 +7,7 @@
 mod admitted_text;
 mod byte_list;
 mod clean_copy;
+mod direction_control;
 mod input_guard;
 mod private_key_opening;
 mod secret_detector;

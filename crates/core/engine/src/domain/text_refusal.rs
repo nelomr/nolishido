@@ -13,4 +13,9 @@ pub enum TextRefusal {
     /// The text holds what looks like a secret.
     #[error("text refused: it holds a secret")]
     Secret,
+    /// The text holds a character that may change the direction of what is shown (`Bidi_Control` of Unicode),
+    /// so a person may see it in another order than a program reads it. It holds no secret that the guard
+    /// knows.
+    #[error("text refused: an invisible character in it may change the order in which it is shown")]
+    DirectionControl,
 }

@@ -9,6 +9,7 @@
 
 mod byte_list;
 mod detectors_of_the_build;
+mod direction_of_a_text;
 mod invisible_characters_hide_no_secret;
 mod length_of_a_text;
 mod only_admitted_text_is_read;

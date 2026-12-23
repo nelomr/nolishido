@@ -4,7 +4,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::input_kind::AcceptedValues;
 use super::name_check::names_in;
 use super::{
     InputKind, KindForm, PreviewError, QuestionType, RequestPart, TypeInput, WireParameter,
@@ -82,9 +81,8 @@ pub(crate) fn sent_parameters<'a>(
     let mut parameters = Vec::new();
     for input in &question_type.inputs {
         if let Some(value) = given_value(input, inputs)? {
-            let sent = kinds
-                .get(&input.kind)
-                .and_then(|kind| parameters_of(input, kind, value))
+            let sent = input_text(kinds, input, value)
+                .and_then(|text| parameters_of(input, text))
                 .ok_or_else(|| PreviewError::InputValue {
                     input: input.name.clone(),
                 })?;
@@ -94,48 +92,36 @@ pub(crate) fn sent_parameters<'a>(
     Ok(parameters)
 }
 
-/// The parameters of `value`, given for `input`, whose kind is `kind`: none when the input is not sent;
-/// nothing when the value does not fit.
-fn parameters_of<'a>(
-    input: &'a TypeInput,
-    kind: &InputKind,
-    value: &str,
-) -> Option<Vec<SentParameter<'a>>> {
-    let accepted = kind.accepted_values();
-    let text = match input.max_items {
-        Some(max_items) => list_text(kind, &accepted, value, max_items)?,
-        None => value_text(kind, &accepted, value)?.to_owned(),
-    };
+/// The parameters of `text`, the text of `input`: none when the input is not sent; nothing when it cannot be
+/// sent.
+fn parameters_of(input: &TypeInput, text: String) -> Option<Vec<SentParameter<'_>>> {
     match &input.send {
         Some(send) => wire_parameters(send, text),
         None => Some(Vec::new()),
     }
 }
 
-/// The text to send for one `value`: as given when its kind accepts it, else the target of its alias; an
-/// integer without leading zeros. Nothing when it is neither.
-fn value_text<'v>(
-    kind: &'v InputKind,
-    accepted: &AcceptedValues<'_>,
-    value: &'v str,
-) -> Option<&'v str> {
-    let text = if accepted.contains(value) {
-        value
-    } else {
-        alias_target(kind, value)?
-    };
+/// The text of `value`, given for `input`, whose kind is one of `kinds`: that of one value, or of a list
+/// when the input takes one. Nothing when the value does not fit.
+pub(crate) fn input_text(
+    kinds: &BTreeMap<String, InputKind>,
+    input: &TypeInput,
+    value: &str,
+) -> Option<String> {
+    let kind = kinds.get(&input.kind)?;
+    match input.max_items {
+        Some(max_items) => list_text(kind, value, max_items),
+        None => value_text(kind, value).map(str::to_owned),
+    }
+}
+
+/// The text to send for one `value`: the one it stands for in its kind, an integer without leading zeros.
+fn value_text<'v>(kind: &'v InputKind, value: &'v str) -> Option<&'v str> {
+    let text = kind.value_of(value)?;
     Some(match kind.form {
         KindForm::Integer { .. } => without_leading_zeros(text),
         _ => text,
     })
-}
-
-/// The value that the alias name `value` stands for, ignoring ASCII case.
-fn alias_target<'k>(kind: &'k InputKind, value: &str) -> Option<&'k str> {
-    kind.aliases
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case(value))
-        .map(|(_, target)| target.as_str())
 }
 
 /// The integer `digits` in its shortest form, `0` for zero.
@@ -149,18 +135,13 @@ fn without_leading_zeros(digits: &str) -> &str {
 /// The text to send for a list: that of each item of `value`, joined by a comma. Nothing when there are
 /// more than `max_items`, which are not read, or when an item does not fit, repeats another or would be
 /// read as two.
-fn list_text(
-    kind: &InputKind,
-    accepted: &AcceptedValues<'_>,
-    value: &str,
-    max_items: u64,
-) -> Option<String> {
+fn list_text(kind: &InputKind, value: &str, max_items: u64) -> Option<String> {
     let mut items_left = max_items;
     let mut seen = BTreeSet::new();
     let mut texts = Vec::new();
     for item in value.split(',') {
         items_left = items_left.checked_sub(1)?;
-        let text = value_text(kind, accepted, item.trim_matches(' '))?;
+        let text = value_text(kind, item.trim_matches(' '))?;
         if text.contains(',') || !seen.insert(text) {
             return None;
         }

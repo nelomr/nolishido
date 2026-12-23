@@ -5,11 +5,12 @@
 #![cfg(not(target_arch = "wasm32"))]
 // `regex`, the reference for the hidden characters, is no dependency of the wasm32 build.
 
-//! Catalog format scenarios, driven through `parse_catalog`, `render_answer` and `build_request`: each
-//! catalog is the minimal catalog of a chain of branches, or the sample catalog of a library where a
-//! scenario names it, with the change its scenario names; each
-//! refusal of a catalog is compared by its code and its place, each answer by its lines or its code,
-//! and each request by its text or its refusal. One file per requirement, one test per scenario.
+//! Catalog format scenarios, driven through `parse_catalog`, `render_answer` and `build_request`, and
+//! through what a checked catalog gives to read: each catalog is the minimal catalog of a chain of
+//! branches, or the sample catalog of a library where a scenario names it, with the change its scenario
+//! names; each refusal of a catalog is compared by its code and its place, each answer by its lines or its
+//! code, each request by its text or its refusal, and what is read by its values. One file per
+//! requirement, one test per scenario.
 
 mod aliases;
 mod answer_lines_from_the_response;
@@ -21,6 +22,7 @@ mod bounded_patterns;
 mod built_requests;
 mod catalog_refusals_say_where;
 mod catalog_schema_version;
+mod checked_catalog_can_be_read;
 mod closed_members_and_formats;
 mod every_text_in_every_declared_language;
 mod fields_come_from_the_template;
@@ -39,6 +41,7 @@ mod names_from_a_table;
 mod names_resolve;
 mod number_text;
 mod placeholders_match_their_values;
+mod reading_aids_of_an_input;
 mod refusal_over_a_limit;
 mod rendered_answers;
 mod request_of_a_route;
@@ -53,6 +56,7 @@ mod seen_line;
 mod split_values;
 mod values_cannot_change_the_route;
 mod values_fit_their_kind;
+mod what_an_input_takes;
 
 /// The code and the place of the refusal of the catalog text `catalog`; nothing when it is accepted.
 fn refusal(catalog: &str) -> Option<(String, String)> {

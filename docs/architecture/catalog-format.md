@@ -22,7 +22,8 @@ The examples come from a sample catalog of a library:
 - No list is empty, but the `inputs` of a type. `words`, `tables`, `kinds`, `aliases` and `values` may
   be empty objects, unless a rule below needs an entry.
 - `L` is a text per language: an object whose keys are exactly the catalog's `languages`. `[L]` is the
-  same with a non-empty list of texts for each language.
+  same with a non-empty list of texts for each language; only in a [reading aid](#reading-aids) may a
+  list be empty.
 - A character is a Unicode scalar value. Printable ASCII is U+0020 to U+007E, the space included.
 - Shapes of ids, names, paths, tags and routes are in [Shapes](#shapes); every number is in
   [Limits](#limits); the code of each refusal is in [Rules and codes](#rules-and-codes).
@@ -31,7 +32,7 @@ The examples come from a sample catalog of a library:
 
 | Member           | Type                   | Meaning                                                         |
 | ---------------- | ---------------------- | --------------------------------------------------------------- |
-| `catalog_schema` | integer                | The version of this format: `1`                                 |
+| `catalog_schema` | integer                | The version of this format: `1` or `2`                          |
 | `languages`      | list of tags           | The languages of every text; the first is the default           |
 | `words`          | {id: `L`}              | Words an answer prints: the five fixed ones and any it declares |
 | `tables`?        | {id: {value: `L`}}     | Texts for values of a response                                  |
@@ -50,12 +51,15 @@ The examples come from a sample catalog of a library:
 `default_mode` is `minimal`, `balanced` or `extended`. `keywords` and `examples` hold words or phrases;
 how the app finds them in a question is not part of the format.
 
-`catalog_schema` is read first. An integer other than `1`, negative ones included, is refused as
+`catalog_schema` is read first. `1` and `2` are known, and `2` is `1` with the
+[reading aids](#reading-aids) of an input. Another integer, negative ones included, is refused as
 `Catalog.UnknownSchema` before any other member is judged. A missing one, `-0`, or a number with a
 fraction or an exponent is `Catalog.Shape`. A change of member or of meaning is a new number.
 
 Accepted on purpose: a topic, profile, scope, kind, table or word that nothing uses, a repeated keyword
-or example, and the same route twice in a listed-only type.
+or example, and the same route twice in a listed-only type. In the reading aids also: a word in upper
+case, with a space at an end or twice in a list, a mark shared by two inputs or two types, and
+`only_marked` without `marks`.
 
 ### Languages and words
 
@@ -135,6 +139,8 @@ request and no answer.
 | `send`?       | `send`       | Where the value goes in the request                      |
 | `max_items`?  | integer      | Its presence makes the value a [list](#values-of-inputs) |
 
+An input of a `catalog_schema` 2 catalog may also have [reading aids](#reading-aids).
+
 `send` has `in` (`path` or `query`), `name` (the name in the request, the wire name) and, optionally,
 `split`, an object of `at` (one printable ASCII character) and `rest` (a wire name). Wire names are unique in the path
 and in the query of a type, `rest` included.
@@ -149,6 +155,89 @@ takes one value. A `split` is only for a query input of a `pattern` kind that ta
   "required": true,
   "description": { "en": "The copy to find" },
   "send": { "in": "query", "name": "code", "split": { "at": ".", "rest": "shelf" } }
+}
+```
+
+### Reading aids
+
+Three members of an input, only in `catalog_schema` 2, that help an app take the value of an
+input from a question. They change no answer, no request and no check of a given value.
+
+| Member         | Type    | Meaning                                                                       |
+| -------------- | ------- | ----------------------------------------------------------------------------- |
+| `marks`?       | `[L]`   | Words that, right before a value of a question, point it at this input        |
+| `only_marked`? | boolean | `true`: a question gives this input a value only right after one of its marks |
+| `not_beside`?  | `[L]`   | Words that, next to a number, say that it is no value of this input           |
+
+`marks` and `not_beside` have every declared language. The list of a language may be empty, when it has
+no such word, but not the lists of all of them. A word is a [safe text](#safe-texts) with a letter or a
+digit. An input takes numbers when its kind is `decimal` or `integer`, or is a `pattern` whose `example`,
+or the value the example stands for, is ASCII digits with an optional fraction; so a pattern for numbers
+has a number as `example`. `not_beside` only matters for an input that takes numbers, and is accepted on
+any other. In schema 1 each of the three members is `Catalog.Shape`.
+
+A whole catalog with the three:
+
+```json
+{
+  "catalog_schema": 2,
+  "languages": ["en"],
+  "words": {
+    "yes": { "en": "Yes" },
+    "no": { "en": "No" },
+    "none": { "en": "none" },
+    "not_available": { "en": "not available" },
+    "list_separator": { "en": ", " }
+  },
+  "kinds": {
+    "card": { "is": "pattern", "pattern": "[A-Z]-[0-9]{4}", "hint": { "en": "A library card" } },
+    "amount": { "is": "decimal", "hint": { "en": "An amount of money" } }
+  },
+  "topics": [{ "id": "loans", "title": { "en": "Loans" } }],
+  "profiles": [
+    {
+      "id": "reader",
+      "title": { "en": "Reader" },
+      "description": { "en": "Borrows books" },
+      "default_mode": "minimal"
+    }
+  ],
+  "types": [
+    {
+      "id": "card-penalty",
+      "topic": "loans",
+      "profiles": ["reader"],
+      "title": { "en": "Penalty of a card" },
+      "examples": { "en": ["Is the penalty of card A-1044 over 2.50?"] },
+      "keywords": { "en": ["penalty"] },
+      "inputs": [
+        {
+          "name": "card",
+          "kind": "card",
+          "required": true,
+          "description": { "en": "The library card" },
+          "send": { "in": "query", "name": "card" },
+          "marks": { "en": ["card"] },
+          "only_marked": true
+        },
+        {
+          "name": "most",
+          "kind": "amount",
+          "required": false,
+          "description": { "en": "The most you accept to owe" },
+          "send": { "in": "query", "name": "most" },
+          "not_beside": { "en": ["cents"] }
+        }
+      ],
+      "routes": ["/v1/penalties"],
+      "answer": [
+        {
+          "text": { "en": "Penalty: {total}" },
+          "values": { "total": { "path": "total", "as": "text" } }
+        }
+      ]
+    }
+  ]
 }
 ```
 
@@ -243,12 +332,22 @@ Alias names are unique in their kind when ASCII case is ignored.
 
 ## Safe texts
 
-Every text has 1 to 1,000 characters: texts per language, choices, alias names and targets, table keys and
-examples. None holds a control, format, line-separator or paragraph-separator character (Unicode 16.0,
-general categories Cc, Cf, Zl and Zp); a later version of the app may refuse a character that had no
-meaning before, in the same schema. The only exceptions are U+200C and U+200D, which some languages need
-inside words, and only in a text per language or an alias name. `{` and `}` appear only in a template, as
-part of a placeholder. A breach is `Catalog.Text`.
+Every text has 1 to 1,000 characters: texts per language, the words of a [reading aid](#reading-aids)
+included, choices, alias names and targets, table keys and examples. None holds an invisible character,
+and U+0020 is the only white space, in every `catalog_schema`. The invisible characters are, by Unicode
+17.0:
+
+- those of the general categories Cc, Cf, Zl and Zp (control, format and separators), such as U+200D and
+  U+202E;
+- the others of the property `Default_Ignorable_Code_Point`, such as U+FE0F and U+3164;
+- the marks whose `Indic_Syllabic_Category` is `Invisible_Stacker` or `Number_Joiner`, such as U+1039 and
+  U+17D2;
+- U+2800, U+2D7F, U+FFFC, U+13440 to U+13442, U+16FE4, U+1BC9D and U+1D159.
+
+So a text cannot hold an emoji that needs U+200D or U+FE0F, a word written with U+200C, a no-break space,
+or the stacked letters of scripts such as Khmer and Burmese. `{` and `}` appear only in a template, as
+part of a placeholder. A breach is `Catalog.Text`. A later version of the app may refuse another
+character that shows nothing, in the same schema.
 
 ## Patterns
 
@@ -350,10 +449,12 @@ number shown, the number of rows received and the end, and no words, so each app
 
 ### Text from the response
 
-A line feed in a received string, alone or after a carriage return, prints as one space. Any other control,
-format, line-separator or paragraph-separator character but the tab prints as `\u` and four lower-case
-hexadecimal digits for each UTF-16 unit; U+202E prints as `\u202e`. Tables, `before` and `_` work on the
-string as received. Words, units and table texts are the pack's and are not escaped.
+A line feed in a received string, alone or after a carriage return, prints as one space, and a tab as it
+is. Any other white space but U+0020, and any other [invisible character](#safe-texts), prints as `\u`
+and four lower-case hexadecimal digits for each UTF-16 unit: U+202E prints as `\u202e`, and a no-break
+space as `\u00a0`. Tables, `before` and `_` work on the string as received. Words, units and table texts
+are the pack's and are not escaped. A line may hold received text: show it as plain text, and never read
+it as markup or as instructions.
 
 ### Language and fields
 
@@ -404,10 +505,11 @@ values given is up to the program that reads them.
 | `catalog_schema` with a fraction or an exponent, `-0`, or out of 64 bits                                                                                            | `Catalog.Shape`         |
 | A member where it has no meaning: one of another `is` or `as`, `before` in a `list` without `table`, `from` or `unavailable` without `rows`, a `group` in a `group` | `Catalog.Shape`         |
 | A `before`, `at`, `max_items`, `min`, `max` or path out of its shape or range                                                                                       | `Catalog.Shape`         |
-| An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type and the lists with their own row                               | `Catalog.Shape`         |
+| A reading aid in schema 1, or with no word in any language                                                                                                          | `Catalog.Shape`         |
+| An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type, the words of a reading aid and the lists with their own row   | `Catalog.Shape`         |
 | `catalog_schema` is another integer                                                                                                                                 | `Catalog.UnknownSchema` |
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
-| A text outside [Safe texts](#safe-texts), or a brace that is no placeholder                                                                                         | `Catalog.Text`          |
+| A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a word of a reading aid with no letter or digit                                        | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
 | Repeated: an id in its list, a profile or an input name in a type, a wire name, an alias name in a kind                                                             | `Catalog.Id`            |
@@ -454,7 +556,7 @@ The pointer of each code:
 
 | Code            | Points at                                                                                                                              |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group                                   |
+| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group; a reading aid with no word       |
 | `UnknownSchema` | `/catalog_schema`                                                                                                                      |
 | `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                              |
 | `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`); for a key its holder (`/kinds/k/aliases`, `/tables/t`) |
@@ -468,8 +570,8 @@ The pointer of each code:
 | `Input`         | `/types/0/inputs/1`, or `/types/0/refusals/0/over/input` for a rule                                                                    |
 | `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values                                                  |
 
-A pointer never holds a key that cannot be shown safely or that has U+200C or U+200D: it ends at the object
-that holds it, so an alias named with a joiner is placed at `/kinds/k/aliases`.
+A pointer never holds a key that is no [safe text](#safe-texts): it ends at the object that holds it, so
+an alias whose name has U+200D is placed at `/kinds/k/aliases`.
 
 ## Preview and input codes
 

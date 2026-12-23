@@ -5,9 +5,10 @@
 //! Requirement "Load path refuses on its own": loading an installed pack through
 //! `verify_pack`, with only its record, the sample publisher's keys and no registry or publishers
 //! metadata, applies the payload type, manifest format and total size checks that `install` masks
-//! behind earlier stages (the publisher peek, its `JsonObject` probe and install step 1).
+//! behind earlier stages (the publisher peek, its `JsonObject` probe and install step 1). Requirement
+//! "Catalog of a loaded pack": a pack that loads gives the catalog that was checked with it.
 
-use nolishido_pack::{Oversize, PackError};
+use nolishido_pack::{Oversize, PackError, QuestionType};
 use nolishido_trust::{AwsLcSha256, MalformedReason, TrustError};
 use serde_json::Value;
 
@@ -112,5 +113,32 @@ fn oversized_installed_pack_is_refused_at_load() {
     assert!(
         matches!(result, Err(PackError::Oversized(Oversize::Pack))),
         "expected Oversized(Pack), got {result:?}"
+    );
+}
+
+#[test]
+fn loaded_pack_gives_its_catalog() {
+    let manifest = sample_manifest().expect("the sample manifest is a JSON object");
+    let envelope = signed_pack(&Value::Object(manifest).to_string());
+    let publisher_keys =
+        listed_publisher_keys().expect("the valid chain's publishers list lists the publisher");
+    let record = sample_record(&envelope).expect("the SHA-256 of the envelope is available");
+
+    let loaded =
+        load(&record, &envelope, &publisher_keys, &AwsLcSha256).expect("the sample pack loads");
+
+    let types: Vec<_> = loaded
+        .catalog()
+        .question_types()
+        .map(QuestionType::id)
+        .collect();
+    assert_eq!(
+        types,
+        [
+            "branch-loans",
+            "branch-events",
+            "copy-status",
+            "room-booking"
+        ]
     );
 }

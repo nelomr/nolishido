@@ -10,3 +10,5 @@ while read -r _ local_sha _ remote_sha; do
   fi
   gitleaks git --log-opts="$range" --redact --no-banner --config .gitleaks.toml || exit 1
 done
+# Core boundary scan of the tree being pushed from.
+node scripts/core-boundary.ts

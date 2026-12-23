@@ -20,6 +20,7 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "nolishido-vault",
     "nolishido-store",
     "nolishido-updater",
+    "nolishido-engine",
   ],
-  workspaceDependencies: ["nolishido-trust"],
+  workspaceDependencies: ["nolishido-trust", "nolishido-pack"],
 };

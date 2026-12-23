@@ -99,6 +99,27 @@ fn unknown_member_is_refused() {
 }
 
 #[test]
+fn schema_2_takes_no_other_member() {
+    let catalog = MINIMAL_CATALOG.replace(r#""catalog_schema": 1"#, r#""catalog_schema": 2"#);
+    let unknown_in_an_input = catalog.replace(
+        r#""kind": "branch","#,
+        "\"kind\": \"branch\",\n\"notes\": [],",
+    );
+    let marks_in_a_question_type = catalog.replace(
+        r#""topic": "hours","#,
+        "\"topic\": \"hours\",\n\"marks\": { \"en\": [\"branch\"] },",
+    );
+
+    for (case, catalog, place) in [
+        ("an input", unknown_in_an_input, "line 41, column 7"),
+        ("a type", marks_in_a_question_type, "line 33, column 7"),
+    ] {
+        let expected = Some(refused("Catalog.Shape", place));
+        assert_eq!(refusal(&catalog), expected, "{case}");
+    }
+}
+
+#[test]
 fn member_given_as_null_is_refused() {
     // The input with no `send` is used by a refusal rule, so its `null` is the only fault.
     let null_send = MINIMAL_CATALOG

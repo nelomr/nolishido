@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Response text cannot add a line": what a received string holds stays on its line, with
-//! its hidden characters in sight.
+//! its invisible characters in sight.
 
 use serde_json::json;
 
@@ -63,6 +63,36 @@ fn escapes_of_hidden_characters() {
             r"on loan\u202e",
             r"B2\u202e",
             r"Main desk.\u202e4",
+        ]
+        .map(|line| Ok(text_lines(&[line])))
+    );
+}
+
+#[test]
+fn escapes_of_other_white_space_and_of_what_shows_nothing() {
+    let catalog = catalog_answering(json!([{
+        "text": { "en": "{note}" },
+        "values": { "note": { "path": "note", "as": "text" } }
+    }]))
+    .expect("the catalog is accepted");
+
+    assert_eq!(
+        [
+            "a\u{A0}b",
+            "a\u{FE0F}",
+            "a\u{E0100}",
+            "a\u{3164}b",
+            "a\u{17D2}b",
+            "a b",
+        ]
+        .map(|note| lines_of(&catalog, &json!({ "note": note }).to_string())),
+        [
+            r"a\u00a0b",
+            r"a\ufe0f",
+            r"a\udb40\udd00",
+            r"a\u3164b",
+            r"a\u17d2b",
+            "a b",
         ]
         .map(|line| Ok(text_lines(&[line])))
     );

@@ -10,14 +10,8 @@ use super::{CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, Membe
 /// The most characters of a text.
 const LONGEST_TEXT: usize = 1_000;
 
-/// Whether a text may hold the two joiners (U+200C and U+200D) that some languages write inside words.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Joiners {
-    Allowed,
-    Refused,
-}
-
-/// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show.
+/// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show, and whose
+/// words of a reading aid each have a letter or a digit.
 ///
 /// # Errors
 ///
@@ -29,7 +23,7 @@ pub(crate) fn require_safe_texts(catalog: &CatalogParts) -> Result<(), CatalogEr
     for (id, table) in &catalog.tables {
         let at = tables.member(id);
         for key in table.keys() {
-            require_text(is_safe_text(key, Joiners::Refused), &at)?;
+            require_text(is_safe_text(key), &at)?;
         }
     }
     let kinds = root.member("kinds");
@@ -46,13 +40,16 @@ fn require_safe_languages(
 ) -> Result<(), CatalogError> {
     match text {
         ReadableText::Plain(text) => text.iter().try_for_each(|(language, text)| {
-            require_text(is_safe_text(text, Joiners::Allowed), &at.member(language))
+            require_text(is_safe_text(text), &at.member(language))
         }),
         ReadableText::Template(text) => text.iter().try_for_each(|(language, text)| {
             require_text(is_safe_template(text), &at.member(language))
         }),
         ReadableText::List(texts) => texts.iter().try_for_each(|(language, texts)| {
-            require_safe_list(&at.member(language), texts, Joiners::Allowed)
+            require_safe_list(&at.member(language), texts, is_safe_text)
+        }),
+        ReadableText::AidWords(words) => words.iter().try_for_each(|(language, words)| {
+            require_safe_list(&at.member(language), words, is_aid_word)
         }),
     }
 }
@@ -60,21 +57,15 @@ fn require_safe_languages(
 /// The choices, the example and the aliases of a kind.
 fn require_safe_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
     if let KindForm::Choice(values) = &kind.form {
-        require_safe_list(&at.member("values"), values, Joiners::Refused)?;
+        require_safe_list(&at.member("values"), values.listed(), is_safe_text)?;
     }
     if let Some(example) = &kind.example {
-        require_text(
-            is_safe_text(example, Joiners::Refused),
-            &at.member("example"),
-        )?;
+        require_text(is_safe_text(example), &at.member("example"))?;
     }
     let aliases = at.member("aliases");
     for (name, target) in &kind.aliases {
-        require_text(is_safe_text(name, Joiners::Allowed), &aliases)?;
-        require_text(
-            is_safe_text(target, Joiners::Refused),
-            &aliases.member(name),
-        )?;
+        require_text(is_safe_text(name), &aliases)?;
+        require_text(is_safe_text(target), &aliases.member(name))?;
     }
     Ok(())
 }
@@ -82,12 +73,12 @@ fn require_safe_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), Cat
 fn require_safe_list(
     at: &MemberPointer<'_>,
     texts: &[String],
-    joiners: Joiners,
+    is_safe: fn(&str) -> bool,
 ) -> Result<(), CatalogError> {
     texts
         .iter()
         .enumerate()
-        .try_for_each(|(index, text)| require_text(is_safe_text(text, joiners), &at.entry(index)))
+        .try_for_each(|(index, text)| require_text(is_safe(text), &at.entry(index)))
 }
 
 fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogError> {
@@ -98,31 +89,58 @@ fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogErro
     }
 }
 
+/// Whether `word`, of a reading aid, is safe to show and has a letter or a digit.
+fn is_aid_word(word: &str) -> bool {
+    is_safe_text(word) && has_letter_or_digit(word)
+}
+
+/// Whether some character of `text` is a letter or a digit of any script.
+pub(crate) fn has_letter_or_digit(text: &str) -> bool {
+    text.chars().any(char::is_alphanumeric)
+}
+
 /// Whether `text` has a length and characters that are safe to show, and no brace.
-pub(crate) fn is_safe_text(text: &str, joiners: Joiners) -> bool {
-    is_showable(text, joiners) && !text.contains(['{', '}'])
+pub(crate) fn is_safe_text(text: &str) -> bool {
+    is_showable(text) && !text.contains(['{', '}'])
 }
 
 /// Whether `text` is safe to show and each of its braces is part of a placeholder.
 fn is_safe_template(text: &str) -> bool {
-    is_showable(text, Joiners::Allowed) && placeholders(text).is_some()
+    is_showable(text) && placeholders(text).is_some()
 }
 
-fn is_showable(text: &str, joiners: Joiners) -> bool {
-    (1..=LONGEST_TEXT).contains(&text.chars().count())
-        && text
-            .chars()
-            .all(|character| !is_hidden(character) || is_allowed_joiner(character, joiners))
+fn is_showable(text: &str) -> bool {
+    (1..=LONGEST_TEXT).contains(&text.chars().count()) && text.chars().all(is_plain_character)
 }
 
-/// Whether `character` is a control, format, line-separator or paragraph-separator character.
-pub(crate) fn is_hidden(character: char) -> bool {
+/// Whether `character` is U+0020 or one that is neither invisible nor white space.
+pub(crate) fn is_plain_character(character: char) -> bool {
+    character == ' ' || !(is_hidden_character(character) || character.is_whitespace())
+}
+
+/// Whether `character` is invisible, by Unicode 17.0: a control, format, line-separator or
+/// paragraph-separator character, another one of the property `Default_Ignorable_Code_Point`, a mark that
+/// only stacks letters or joins digits, or one of the few others that show nothing, such as U+2800. A later
+/// version may add others.
+///
+/// White space such as U+00A0 is not in it: without that character, two words would become one. A tab and a
+/// line break are in it, as control characters.
+///
+/// ```
+/// use nolishido_pack::is_hidden_character;
+///
+/// assert!(is_hidden_character('\u{200D}'));
+/// assert!(!is_hidden_character('\u{A0}'));
+/// ```
+#[must_use]
+pub fn is_hidden_character(character: char) -> bool {
+    // Most characters are ASCII, which has no invisible character but its controls: they skip the search.
+    if character.is_ascii() {
+        return character.is_control();
+    }
+    let candidate = HIDDEN_CHARACTER_RANGES.partition_point(|range| *range.end() < character);
     character.is_control()
         || HIDDEN_CHARACTER_RANGES
-            .iter()
-            .any(|range| range.contains(&character))
-}
-
-fn is_allowed_joiner(character: char, joiners: Joiners) -> bool {
-    joiners == Joiners::Allowed && matches!(character, '\u{200C}' | '\u{200D}')
+            .get(candidate)
+            .is_some_and(|range| range.contains(&character))
 }

@@ -6,19 +6,19 @@
 //! is accepted by the Rust verifier") and "Golden tampered envelope is refused in Rust": each case
 //! of `signed_packs.json` is verified by `verify_pack` against its publisher keys (the golden's
 //! public keys under its key ids, with its threshold) and the record of its own envelope, with the
-//! real `AwsLcSha256`, `AwsLcEd25519` and `AwsLcMlDsa65`. The refused case is checked to be the
-//! accepted case with one payload byte altered: the same keys and signatures, and decoded payloads of
-//! equal length that differ in one byte.
+//! sample module built in and the real `AwsLcSha256`, `AwsLcEd25519` and `AwsLcMlDsa65`. The refused
+//! case is checked to be the accepted case with one payload byte altered: the same keys and signatures,
+//! and decoded payloads of equal length that differ in one byte.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::num::NonZeroU32;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use nolishido_pack::{LoadRequest, PackError, verify_pack};
 use nolishido_trust::{
-    AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, Digest as _, KeyId, PackId, RoleKey, RoleKeys,
-    SignatureAlgorithm, TrustError, Version,
+    AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, Digest as _, KeyId, ModuleId, PackId, RoleKey,
+    RoleKeys, SignatureAlgorithm, TrustError, Version,
 };
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -27,6 +27,8 @@ use crate::lowercase_hex::bytes_from_hex;
 
 const SIGNED_PACK_VECTORS: &str = include_str!("../golden/signed_packs.json");
 const SAMPLE_PACK: &str = include_str!("../golden/sample_pack.json");
+/// The only module the sample pack requires.
+const SAMPLE_MODULE: &str = "sample-module";
 const ACCEPTED_CASE_ID: &str = "sdk-signed-sample-pack";
 const REFUSED_CASE_ID: &str = "sdk-signed-sample-pack-payload-byte-altered";
 
@@ -125,10 +127,11 @@ fn verification_inputs(case: &SignedPackCase) -> Result<(RoleKeys, Vec<u8>), Str
 }
 
 /// The request to load `envelope` with the keys of `publisher`, recorded with the id and version of
-/// the sample pack and the SHA-256 of `envelope`.
+/// the sample pack and the SHA-256 of `envelope`, given the `built_in_modules`.
 fn load_request<'a>(
     envelope: &'a [u8],
     publisher: &'a RoleKeys,
+    built_in_modules: &'a BTreeSet<ModuleId>,
 ) -> Result<LoadRequest<'a>, String> {
     let sample: SamplePackIdentity =
         serde_json::from_str(SAMPLE_PACK).map_err(|error| format!("sample_pack.json: {error}"))?;
@@ -141,7 +144,13 @@ fn load_request<'a>(
         sha256,
         envelope,
         publisher,
-    ))
+    )
+    .with_built_in_modules(built_in_modules))
+}
+
+/// The modules built in: the one the sample pack requires.
+fn sample_modules() -> BTreeSet<ModuleId> {
+    BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())])
 }
 
 /// The bytes of `case`'s envelope `payload`, decoded from standard padded base64.
@@ -163,7 +172,9 @@ fn golden_signed_envelope_verifies_in_rust() {
     let (publisher, envelope) =
         verification_inputs(&case).unwrap_or_else(|error| panic!("{error}"));
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&AwsLcEd25519, &AwsLcMlDsa65];
-    let request = load_request(&envelope, &publisher).unwrap_or_else(|error| panic!("{error}"));
+    let built_in_modules = sample_modules();
+    let request = load_request(&envelope, &publisher, &built_in_modules)
+        .unwrap_or_else(|error| panic!("{error}"));
 
     let verified = verify_pack(&request, &AwsLcSha256, &algorithms)
         .expect("the golden envelope signed by the SDK is accepted");
@@ -211,7 +222,9 @@ fn golden_tampered_envelope_is_refused_in_rust() {
     let (publisher, envelope) =
         verification_inputs(&case).unwrap_or_else(|error| panic!("{error}"));
     let algorithms: [&dyn SignatureAlgorithm; 2] = [&AwsLcEd25519, &AwsLcMlDsa65];
-    let request = load_request(&envelope, &publisher).unwrap_or_else(|error| panic!("{error}"));
+    let built_in_modules = sample_modules();
+    let request = load_request(&envelope, &publisher, &built_in_modules)
+        .unwrap_or_else(|error| panic!("{error}"));
 
     let result = verify_pack(&request, &AwsLcSha256, &algorithms);
 

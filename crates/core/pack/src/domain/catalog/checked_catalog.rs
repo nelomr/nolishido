@@ -4,9 +4,10 @@
 
 use std::collections::BTreeMap;
 
+use super::input_check::input_text;
 use super::input_use_check::require_input_uses;
 use super::kind_check::require_consistent_kinds;
-use super::language_check::require_every_language;
+use super::language_check::{require_every_language, texts_by_language};
 use super::limit_check::require_limits;
 use super::name_check::require_names;
 use super::pattern_text::compile_patterns;
@@ -17,7 +18,7 @@ use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
     AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
-    QuestionType, Template, ValueFormat,
+    QuestionType, Template, TypeInput, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -38,20 +39,72 @@ impl Catalog {
         require_limits(&catalog.parts)?;
         require_every_language(&catalog.parts)?;
         require_safe_texts(&catalog.parts)?;
-        require_names(&catalog.parts)?;
+        require_names(&mut catalog.parts)?;
         require_references(&catalog.parts)?;
         require_matching_placeholders(&catalog.parts)?;
         require_type_forms(&catalog.parts)?;
         require_routes(&catalog.parts)?;
         require_input_uses(&catalog.parts)?;
         compile_patterns(&mut catalog.parts.kinds)?;
-        require_consistent_kinds(&catalog.parts)?;
+        require_consistent_kinds(&mut catalog.parts.kinds)?;
         Ok(catalog)
     }
 
     /// The parts of this catalog, all checked.
     pub(crate) fn parts(&self) -> &CatalogParts {
         &self.parts
+    }
+
+    /// The tags of the languages of its texts, as the catalog spells them and in its order.
+    pub fn languages(&self) -> impl Iterator<Item = &str> {
+        self.parts.languages.iter().map(String::as_str)
+    }
+
+    /// The scopes a question can be limited to, in the order of the catalog; none when it declares none.
+    pub fn scopes(&self) -> impl Iterator<Item = &Scope> {
+        self.parts.scopes.iter()
+    }
+
+    /// The question types, answered and listed only, in the order of the catalog.
+    pub fn question_types(&self) -> impl Iterator<Item = &QuestionType> {
+        self.parts.types.iter()
+    }
+
+    /// The text that `value`, given for `input`, stands for in a request, by the check that
+    /// [`build_request`](super::build_request) uses: a value of the kind of the input as it is, an integer
+    /// without leading zeros, and the value that a name stands for, ignoring the case of ASCII letters. For
+    /// an input that takes a list, the texts of its items joined by a comma. Nothing when the input does not
+    /// take `value`.
+    ///
+    /// It is the whole text, before a request sends it as two parameters or in its path. A request can still
+    /// refuse it: `.` or `..` in the path, and one that leaves an empty part when it is cut in two.
+    ///
+    /// `input` is one of this catalog. Only its kind and its most items matter, so two inputs with the same
+    /// ones give the same text.
+    #[must_use]
+    pub fn value_text(&self, input: &TypeInput, value: &str) -> Option<String> {
+        input_text(&self.parts.kinds, input, value)
+    }
+
+    /// Whether `input`, one of this catalog, takes numbers: its kind is a decimal or an integer, or is a
+    /// pattern whose example, or the value that the example stands for, is ASCII digits with an optional
+    /// fraction.
+    #[must_use]
+    pub fn takes_numbers(&self, input: &TypeInput) -> bool {
+        self.kind_of(input).is_some_and(|kind| kind.takes_numbers)
+    }
+
+    /// The names that stand for a value of `input`, one of this catalog, as the catalog writes them; none
+    /// when its kind has none.
+    pub fn value_names(&self, input: &TypeInput) -> impl Iterator<Item = &str> {
+        self.kind_of(input)
+            .into_iter()
+            .flat_map(|kind| kind.aliases.keys())
+            .map(String::as_str)
+    }
+
+    fn kind_of(&self, input: &TypeInput) -> Option<&InputKind> {
+        self.parts.kinds.get(&input.kind)
     }
 }
 
@@ -92,10 +145,23 @@ pub(crate) struct CatalogParts {
 
 /// A part of the subject that a question can be limited to.
 #[derive(Debug)]
-pub(crate) struct Scope {
+pub struct Scope {
     pub(crate) id: String,
     pub(crate) title: LanguageText,
     pub(crate) keywords: LanguageTexts,
+}
+
+impl Scope {
+    /// The id of the scope, unique among the scopes of its catalog.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// The words that name the scope in a question: each language, by its tag, with its words.
+    pub fn keywords(&self) -> impl Iterator<Item = (&str, &[String])> {
+        texts_by_language(&self.keywords)
+    }
 }
 
 /// A heading that question types are listed under.
@@ -118,6 +184,8 @@ pub(crate) enum ReadableText<'a> {
     Plain(&'a LanguageText),
     Template(&'a LanguageText),
     List(&'a LanguageTexts),
+    /// The words of a reading aid, which a language may have none of.
+    AidWords(&'a LanguageTexts),
 }
 
 /// What a check does with a member of the catalog, given where the member is.
@@ -233,11 +301,7 @@ impl CatalogParts {
             )?;
             let inputs = at.member("inputs");
             for (index, input) in question_type.inputs.iter().enumerate() {
-                let at = inputs.entry(index);
-                visit(
-                    &at.member("description"),
-                    ReadableText::Plain(&input.description),
-                )?;
+                try_each_input_text(&inputs.entry(index), input, visit)?;
             }
         }
         Ok(())
@@ -261,6 +325,24 @@ impl CatalogParts {
         }
         Ok(())
     }
+}
+
+/// Gives `visit` the texts of the `input` at `at`.
+fn try_each_input_text<'a>(
+    at: &MemberPointer<'_>,
+    input: &'a TypeInput,
+    visit: Visit<'_, ReadableText<'a>>,
+) -> Result<(), CatalogError> {
+    visit(
+        &at.member("description"),
+        ReadableText::Plain(&input.description),
+    )?;
+    for (name, words) in [("marks", &input.marks), ("not_beside", &input.not_beside)] {
+        if let Some(words) = words {
+            visit(&at.member(name), ReadableText::AidWords(words))?;
+        }
+    }
+    Ok(())
 }
 
 fn try_each_block_of<'a>(

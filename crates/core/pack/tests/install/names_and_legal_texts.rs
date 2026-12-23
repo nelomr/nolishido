@@ -35,14 +35,13 @@ fn installed_with_legal_text(text: &str) -> Result<Result<(), String>, Box<dyn E
 fn unsafe_name_is_refused() {
     let too_long = "a".repeat(101);
     let names = [
-        ("U+200D alone", "\u{200D}"),
-        (
-            "the four Hangul fillers and the two Egyptian blanks, alone",
-            "\u{115F}\u{1160}\u{3164}\u{FFA0}\u{13441}\u{13442}",
-        ),
+        ("a word with U+200D", "Sam\u{200D}ple"),
+        ("a word with U+3164", "Sam\u{3164}ple"),
         ("a word with U+202E", "Sam\u{202E}ple"),
         ("two words with a line feed", "Sample\npack"),
+        ("two words with U+00A0", "Sample\u{A0}pack"),
         ("a word with an opening brace", "Sam{ple"),
+        ("three full stops", "..."),
         ("101 letters", too_long.as_str()),
     ];
 
@@ -59,8 +58,8 @@ fn unsafe_name_is_refused() {
 
 #[test]
 fn longest_name_is_accepted() {
-    // 100 characters: a letter of two bytes, a joiner and 98 letters.
-    let name = format!("é\u{200D}{}", "a".repeat(98));
+    // 100 characters: a letter of two bytes, a space and 98 letters.
+    let name = format!("é {}", "a".repeat(98));
 
     let install = installed_named(&name).expect("the valid chain lists the pack");
 
@@ -71,10 +70,12 @@ fn longest_name_is_accepted() {
 fn unsafe_legal_text_is_refused() {
     let too_long = "a".repeat(20_001);
     let texts = [
-        ("U+200D alone", "\u{200D}"),
+        ("a word with U+200D", "Sam\u{200D}ple"),
         ("two words with a carriage return", "Sample\rdisclaimer"),
+        ("two words with U+00A0", "Sample\u{A0}disclaimer"),
         ("a word with U+202E", "Sam\u{202E}ple"),
         ("a word with a closing brace", "Sam}ple"),
+        ("three full stops", "..."),
         ("20,001 letters", too_long.as_str()),
     ];
 
@@ -91,11 +92,8 @@ fn unsafe_legal_text_is_refused() {
 
 #[test]
 fn longest_legal_text_is_accepted() {
-    // 20,000 characters: 73 paragraphs of 272, 270 letters and the two joiners, and 72 empty lines
-    // between them.
-    let half = "é".repeat(135);
-    let paragraph = format!("{half}\u{200C}\u{200D}{half}");
-    let text = vec![paragraph; 73].join("\n\n");
+    // 20,000 characters: 73 paragraphs of 272 letters of two bytes, and 72 empty lines between them.
+    let text = vec!["é".repeat(272); 73].join("\n\n");
 
     let install = installed_with_legal_text(&text).expect("the valid chain lists the pack");
 

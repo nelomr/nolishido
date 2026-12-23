@@ -87,7 +87,7 @@ fn require_bounded_parts(catalog: &CatalogParts) -> Result<(), CatalogError> {
 
 fn require_bounded_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), CatalogError> {
     if let KindForm::Choice(values) = &kind.form {
-        require_at_most(MOST_ENTRIES, values.len(), &at.member("values"))?;
+        require_at_most(MOST_ENTRIES, values.listed().len(), &at.member("values"))?;
     }
     require_at_most(MOST_ENTRIES, kind.aliases.len(), &at.member("aliases"))
 }
@@ -130,7 +130,7 @@ fn require_bounded_text(
         ReadableText::Plain(text) | ReadableText::Template(text) => {
             require_at_most(MOST_ENTRIES, text.len(), at)
         }
-        ReadableText::List(texts) => {
+        ReadableText::List(texts) | ReadableText::AidWords(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {
                 require_at_most(MOST_ENTRIES, texts.len(), &at.member(language))

@@ -1,0 +1,18 @@
+[package]
+name = "nolishido-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme = "README.md"
+keywords = ["secrets", "private-key", "validation", "input", "wasm"]
+categories = ["text-processing", "wasm"]
+description = "Guard of the text a person writes: it is searched for secrets before anything reads it."
+
+[dependencies]
+nolishido-pack.workspace = true
+thiserror = "2.0"
+
+[lints]
+workspace = true

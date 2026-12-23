@@ -61,7 +61,13 @@ fn asset_data_that_is_not_strict_base64_is_refused() {
     let result = chain.install(&envelope);
 
     assert!(
-        matches!(result, Err(PackError::Malformed(MalformedReason::Base64))),
+        matches!(
+            result,
+            Err(PackError::Malformed {
+                reason: MalformedReason::Base64,
+                ..
+            })
+        ),
         "expected Malformed(Base64), got {result:?}"
     );
 }

@@ -117,7 +117,9 @@ pub(super) fn parse_manifest(payload: &[u8]) -> Result<(Manifest, Catalog), Pack
     let JsonObject(probe) = parse_object::<FormatVersionProbe>(payload)?;
     require_known_format_version(probe.format_version)?;
     let is_over_limit = other_members_hold_more_values(payload, "catalog", MOST_MANIFEST_VALUES)
-        .map_err(|_| PackError::Malformed(MalformedReason::Shape))?;
+        .map_err(|_| PackError::Malformed {
+            reason: MalformedReason::Shape,
+        })?;
     require_manifest_values(is_over_limit)?;
     let JsonObject(dto) = parse_object::<ManifestDto>(payload)?;
     require_sections(|section| section_present(&dto, section))?;
@@ -139,7 +141,9 @@ pub(super) fn parse_manifest(payload: &[u8]) -> Result<(Manifest, Catalog), Pack
 
 /// Parses `payload` as a JSON object of `T`; any failure is a malformed shape.
 fn parse_object<'de, T: Deserialize<'de>>(payload: &'de [u8]) -> Result<JsonObject<T>, PackError> {
-    serde_json::from_slice(payload).map_err(|_| PackError::Malformed(MalformedReason::Shape))
+    serde_json::from_slice(payload).map_err(|_| PackError::Malformed {
+        reason: MalformedReason::Shape,
+    })
 }
 
 fn section_present(dto: &ManifestDto, section: Section) -> bool {
@@ -163,7 +167,9 @@ fn decoded_asset_types(
         .map(|(name, JsonObject(asset))| {
             let decoded = STANDARD
                 .decode(asset.data)
-                .map_err(|_| PackError::Malformed(MalformedReason::Base64))?;
+                .map_err(|_| PackError::Malformed {
+                    reason: MalformedReason::Base64,
+                })?;
             require_asset_size(decoded.len())?;
             Ok((name, asset.media_type))
         })

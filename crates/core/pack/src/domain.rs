@@ -24,7 +24,7 @@ mod shown_text;
 mod size_limits;
 mod verified_pack;
 
-pub(crate) use api_host_policy::require_allowed_hosts;
+pub(crate) use api_host_policy::require_allowed_host;
 pub use catalog::{
     Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, PreviewError, QuestionType, RowsFrom,
     Scope, TypeInput, answer_fields, build_request, is_hidden_character,

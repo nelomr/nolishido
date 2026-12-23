@@ -15,7 +15,10 @@ interprets, stores or sends it. It does no I/O and builds for native targets and
 - **`InputGuard`** judges a text. It refuses one of over 2,000 characters, and one that holds a private key
   written as a list of 32 or 64 bytes, as the usual languages and tools print one, or in PEM form or that of
   PGP, which its opening line tells even when it is cut after the words `PRIVATE KEY`. The text is searched
-  as it was written and also without its control characters and others that show nothing.
+  as it was written and also without its control characters and others that show nothing. It also refuses
+  a text with a character that turns its direction (`Bidi_Control` of Unicode), since a person may see
+  `21` where a program reads `12`. Text copied from a page may carry one that nobody sees: ask the person
+  to type it again.
 - **`SecretDetector`** adds a search of your own: a function with the id of the module it comes from.
 - **`AdmittedText`** is the text that passed, unchanged. Only a guard makes one, so a function that takes it
   cannot be given a text that nobody judged.

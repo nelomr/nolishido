@@ -5,6 +5,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::mem;
 
+use regex_lite::Regex;
+
 use super::{LanguageText, ValuePattern};
 
 /// The most characters of a value.
@@ -37,6 +39,16 @@ pub(crate) enum KindForm {
     Decimal,
 }
 
+/// The values a form takes when the case of ASCII letters is ignored.
+pub(crate) enum ValuesInAnyCase {
+    /// Those a pattern that ignores the case matches whole.
+    Pattern(Regex),
+    /// Those of a choice, here in ASCII lower case.
+    Choice(BTreeSet<String>),
+    /// Numbers, which have no letter: none but those the form takes as written.
+    Number,
+}
+
 /// The values of a choice. It takes none until they are ready.
 #[derive(Debug)]
 pub(crate) struct ChoiceValues {
@@ -64,6 +76,13 @@ impl ChoiceValues {
         mem::take(&mut self.listed)
             .into_iter()
             .position(|value| !self.ready.insert(value))
+    }
+
+    /// The values that are ready, in ASCII lower case.
+    fn in_lower_case(&self) -> BTreeSet<String> {
+        let mut values = BTreeSet::new();
+        values.extend(self.ready.iter().map(|value| value.to_ascii_lowercase()));
+        values
     }
 }
 
@@ -111,7 +130,28 @@ impl InputKind {
     }
 }
 
+impl ValuesInAnyCase {
+    /// Whether `name`, in this case or in another, is one of these values.
+    pub(crate) fn hold(&self, name: &str) -> bool {
+        match self {
+            Self::Pattern(pattern) => pattern.is_match(name),
+            Self::Choice(values) => values.contains(&name.to_ascii_lowercase()),
+            Self::Number => false,
+        }
+    }
+}
+
 impl KindForm {
+    /// The values this form takes when the case of ASCII letters is ignored, to look up many names in;
+    /// nothing when its pattern does not compile so.
+    pub(crate) fn in_any_case(&self) -> Option<ValuesInAnyCase> {
+        match self {
+            Self::Pattern(pattern) => pattern.in_any_case().map(ValuesInAnyCase::Pattern),
+            Self::Choice(values) => Some(ValuesInAnyCase::Choice(values.in_lower_case())),
+            Self::Integer { .. } | Self::Decimal => Some(ValuesInAnyCase::Number),
+        }
+    }
+
     fn takes(&self, value: &str) -> bool {
         match self {
             Self::Pattern(pattern) => pattern.matches(value),

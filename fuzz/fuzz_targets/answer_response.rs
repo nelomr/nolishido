@@ -34,12 +34,7 @@ static INPUTS: LazyLock<BTreeMap<String, String>> = LazyLock::new(|| {
 });
 
 fn call(input: &[u8]) -> Result<Answer, PreviewError> {
-    let request = AnswerRequest {
-        type_id: "branch-loans",
-        language: "en",
-        inputs: &INPUTS,
-        response: input,
-    };
+    let request = AnswerRequest::new("branch-loans", "en", &INPUTS, input);
     render_answer(&CATALOG, &request)
 }
 

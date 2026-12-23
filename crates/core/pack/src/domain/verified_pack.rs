@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nolishido_trust::{KeyId, PackId, PublisherId, Version};
+use nolishido_trust::{ApiHost, KeyId, PackId, PublisherId, Version};
 
 use super::{Catalog, Manifest};
 
@@ -40,6 +40,12 @@ impl VerifiedPack {
     #[must_use]
     pub fn version(&self) -> Version {
         self.manifest.version()
+    }
+
+    /// The API host of the pack: the only host its requests may go to.
+    #[must_use]
+    pub fn api_host(&self) -> &ApiHost {
+        self.manifest.api_host()
     }
 
     /// The catalog of the pack, as it was checked with the pack.

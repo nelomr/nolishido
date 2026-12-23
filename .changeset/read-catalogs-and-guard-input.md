@@ -16,7 +16,8 @@ A load takes the modules built into the app and refuses a pack that requires ano
 
 `nolishido-pack` is on crates.io for the first time, as is the new crate `nolishido-engine`. The latter
 guards a text that a person writes before anything reads it: `InputGuard` refuses one of over 2,000
-characters and one that holds a private key, and `AdmittedText` is the text that passed.
+characters, one that holds a private key, and one with a character that turns the direction of the text;
+`AdmittedText` is the text that passed.
 
 Breaking: `verify_pack` refuses a pack that requires modules until `LoadRequest::with_built_in_modules` gives
 them.

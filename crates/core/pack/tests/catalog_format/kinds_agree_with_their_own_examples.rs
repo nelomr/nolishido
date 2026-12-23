@@ -5,7 +5,7 @@
 //! Requirement "Kinds agree with their own examples": what a kind says of itself fits it, and no alias
 //! replaces a value it accepts.
 
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::minimal_catalog::{Edit, append, minimal_catalog_with};
 use crate::{refusal, refused};
@@ -69,6 +69,108 @@ fn alias_that_hides_a_valid_value_is_refused() {
     assert_eq!(
         refusal(&catalog),
         Some(refused("Catalog.Kind", "/kinds/shelf/aliases/a"))
+    );
+}
+
+/// The minimal catalog in `schema` with one more kind, of the form `form`, whose alias `name` stands for
+/// `target`.
+fn catalog_with_alias(
+    schema: u64,
+    form: &Value,
+    name: &str,
+    target: &str,
+) -> Result<String, serde_json::Error> {
+    minimal_catalog_with(|catalog| {
+        catalog["catalog_schema"] = json!(schema);
+        let mut kind = form.clone();
+        kind["hint"] = json!({ "en": "A shelf" });
+        kind["aliases"] = json!({ name: target });
+        catalog["kinds"]["shelf"] = kind;
+    })
+}
+
+#[test]
+fn alias_that_is_another_value_in_another_case_is_refused() {
+    for (form, name, another_value, same_value) in [
+        (
+            json!({ "is": "choice", "values": ["LAW", "ART"] }),
+            "law",
+            "ART",
+            "LAW",
+        ),
+        (
+            json!({ "is": "choice", "values": ["Law", "Art"] }),
+            "LAW",
+            "Art",
+            "Law",
+        ),
+        (
+            json!({ "is": "pattern", "pattern": "[A-Z]{3}" }),
+            "law",
+            "ART",
+            "LAW",
+        ),
+        (
+            json!({ "is": "pattern", "pattern": "[a-z]{3}" }),
+            "LAW",
+            "art",
+            "law",
+        ),
+        (
+            json!({ "is": "pattern", "pattern": "[A-Z][a-z]{2}" }),
+            "law",
+            "Art",
+            "Law",
+        ),
+    ] {
+        let refusal_at_the_alias = refused("Catalog.Kind", &format!("/kinds/shelf/aliases/{name}"));
+        for (schema, target, expected) in [
+            (1, another_value, Some(&refusal_at_the_alias)),
+            (2, another_value, Some(&refusal_at_the_alias)),
+            (1, same_value, None),
+            (2, same_value, None),
+        ] {
+            let catalog = catalog_with_alias(schema, &form, name, target)
+                .expect("the minimal catalog is JSON");
+
+            assert_eq!(
+                refusal(&catalog).as_ref(),
+                expected,
+                "{form} with {name} for {target}, in schema {schema}"
+            );
+        }
+    }
+}
+
+#[test]
+fn alias_in_another_case_is_judged_by_the_most_nested_pattern() {
+    // One group more is refused.
+    let pattern = format!("{}[A-Z]{{3}}{}", "(?:".repeat(32), ")".repeat(32));
+    let form = json!({ "is": "pattern", "pattern": pattern });
+
+    let refusals = ["ART", "LAW"].map(|target| {
+        let catalog =
+            catalog_with_alias(2, &form, "law", target).expect("the minimal catalog is JSON");
+        refusal(&catalog)
+    });
+
+    assert_eq!(
+        refusals,
+        [
+            Some(refused("Catalog.Kind", "/kinds/shelf/aliases/law")),
+            None
+        ]
+    );
+}
+
+#[test]
+fn alias_from_a_value_to_the_same_one_in_another_case_is_refused() {
+    let form = json!({ "is": "choice", "values": ["law", "LAW"] });
+    let catalog = catalog_with_alias(2, &form, "law", "LAW").expect("the minimal catalog is JSON");
+
+    assert_eq!(
+        refusal(&catalog),
+        Some(refused("Catalog.Kind", "/kinds/shelf/aliases/law"))
     );
 }
 

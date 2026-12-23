@@ -16,9 +16,9 @@ mod response_json;
 mod seen_pack_versions;
 mod unique_name_map;
 mod value_count;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", feature = "wasm-exports"))]
 mod wasm_exports;
-#[cfg(target_arch = "wasm32")]
+#[cfg(all(target_arch = "wasm32", feature = "wasm-exports"))]
 mod wasm_preview_exports;
 
 pub use catalog_json::parse_catalog;

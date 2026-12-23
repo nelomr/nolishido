@@ -13,7 +13,7 @@ use super::{
 const LONGEST_TEXT: usize = 1_000;
 
 /// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show, and whose
-/// words of a reading aid each have a letter or a digit.
+/// keywords, example questions and words of the reading aids each have a letter.
 ///
 /// # Errors
 ///
@@ -48,10 +48,7 @@ fn require_safe_languages(
             require_text(is_safe_template(text), &at.member(language))
         }),
         ReadableText::List(texts) => texts.iter().try_for_each(|(language, texts)| {
-            require_safe_list(&at.member(language), texts, is_safe_text)
-        }),
-        ReadableText::AidWords(words) => words.iter().try_for_each(|(language, words)| {
-            require_safe_list(&at.member(language), words, is_aid_word)
+            require_safe_list(&at.member(language), texts, is_safe_word)
         }),
     }
 }
@@ -91,9 +88,9 @@ fn require_text(is_safe: bool, at: &MemberPointer<'_>) -> Result<(), CatalogErro
     }
 }
 
-/// Whether `word`, of a reading aid, is safe to show and has a letter or a digit.
-fn is_aid_word(word: &str) -> bool {
-    is_safe_text(word) && has_letter_or_digit(word)
+/// Whether `word`, an entry of a list of texts, is safe to show and has a letter of any script.
+fn is_safe_word(word: &str) -> bool {
+    is_safe_text(word) && word.chars().any(char::is_alphabetic)
 }
 
 /// Whether some character of `text` is a letter or a digit of any script.

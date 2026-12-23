@@ -23,14 +23,29 @@ const MOST_BYTES: usize = 1_048_576;
 /// What the caller asks to render: the question type, the language, the inputs given and the bytes of
 /// the response.
 pub struct AnswerRequest<'a> {
-    /// The id of the question type.
-    pub type_id: &'a str,
-    /// The language asked for, as a tag.
-    pub language: &'a str,
-    /// The value of each input, by input name, as given.
-    pub inputs: &'a BTreeMap<String, String>,
-    /// The body of the response, as received.
-    pub response: &'a [u8],
+    pub(crate) type_id: &'a str,
+    pub(crate) language: &'a str,
+    pub(crate) inputs: &'a BTreeMap<String, String>,
+    pub(crate) response: &'a [u8],
+}
+
+impl<'a> AnswerRequest<'a> {
+    /// The answer of the question type `type_id` in `language`, a tag, from `inputs`, the value of each
+    /// input by its name, as given, and `response`, the body of the response, as received.
+    #[must_use]
+    pub fn new(
+        type_id: &'a str,
+        language: &'a str,
+        inputs: &'a BTreeMap<String, String>,
+        response: &'a [u8],
+    ) -> Self {
+        Self {
+            type_id,
+            language,
+            inputs,
+            response,
+        }
+    }
 }
 
 /// The answer to a question: the template of its type, filled with the values of one response.
@@ -49,9 +64,13 @@ pub struct Answer {
 #[derive(Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AnswerLine {
-    /// The text of the line. It may hold text received in the response: show it as plain text, and never
-    /// read it as markup or as instructions.
-    Text(String),
+    /// A line of text.
+    #[non_exhaustive]
+    Text {
+        /// The text of the line. It may hold text received in the response: show it as plain text, and
+        /// never read it as markup or as instructions.
+        text: String,
+    },
     /// The rows before this entry are not all there are. It has no wording, so each app gives its own.
     #[non_exhaustive]
     RowsLeftOut {
@@ -160,7 +179,9 @@ fn block_lines(
         return rows_block_lines(printer, rows, &block.template, response);
     }
     printer.print_template(&block.template, response)?;
-    Ok(vec![AnswerLine::Text(printer.take_line())])
+    Ok(vec![AnswerLine::Text {
+        text: printer.take_line(),
+    }])
 }
 
 /// The lines of a block whose `template` is printed for each item of a list.
@@ -178,7 +199,9 @@ fn rows_block_lines(
         (_, Some(text)) => printer.print_language_text(text)?,
         (_, None) => printer.print_word("not_available")?,
     }
-    Ok(vec![AnswerLine::Text(printer.take_line())])
+    Ok(vec![AnswerLine::Text {
+        text: printer.take_line(),
+    }])
 }
 
 /// A line for each item of `items` up to the most rows, counted `from` one end, and how many are left
@@ -199,7 +222,9 @@ fn row_lines(
     for item in items.iter().skip(skipped).take(MOST_ROWS) {
         printer.print_row_mark()?;
         printer.print_template(template, item)?;
-        lines.push(AnswerLine::Text(printer.take_line()));
+        lines.push(AnswerLine::Text {
+            text: printer.take_line(),
+        });
     }
     if left_out > 0 {
         lines.push(AnswerLine::RowsLeftOut {

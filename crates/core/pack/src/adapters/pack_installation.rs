@@ -2,6 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::collections::BTreeSet;
+
 use nolishido_trust::{FullPackId, PackEntry, Publisher, RootKind, review};
 
 use super::pack_verification::{sha256_of, verified_pack};
@@ -9,7 +11,7 @@ use super::publisher_peek::peek_publisher;
 use super::seen_pack_versions::{record_pack, seen_pack};
 use crate::domain::{
     InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, VerifiedPack,
-    listed_trust_root, require_allowed_hosts, require_built_in_modules, require_entry,
+    listed_trust_root, require_allowed_host, require_built_in_modules, require_entry,
     require_entry_size, require_manifest_matches, require_not_rolled_back, require_pack_size,
     require_recorded_publisher, require_sha256,
 };
@@ -100,7 +102,7 @@ fn require_matching_entry<'a>(
     Ok(entry)
 }
 
-/// Steps 9 and 10: the manifest's API hosts within the publisher's allowed hosts, then its required
+/// Steps 9 and 10: the manifest's API host among the publisher's allowed hosts, then its required
 /// modules built in.
 fn require_manifest_policies(
     request: &InstallRequest<'_>,
@@ -108,12 +110,12 @@ fn require_manifest_policies(
     verified: &VerifiedPack,
 ) -> Result<(), PackError> {
     let manifest = verified.manifest();
-    require_allowed_hosts(manifest.api_hosts(), publisher.api_hosts())?;
+    require_allowed_host(manifest.api_host(), publisher.api_hosts())?;
     require_built_in_modules(manifest.modules(), request.built_in_modules())
 }
 
 /// Step 11: the installed pack `full_id`, carrying the `sha256` of its envelope, the review made of
-/// the listed root's `kind`, the request's accepted record and the manifest's hosts and modules, and
+/// the listed root's `kind`, the request's accepted record and the manifest's host and modules, and
 /// the manifest.
 fn installed_pack(
     request: &InstallRequest<'_>,
@@ -126,7 +128,7 @@ fn installed_pack(
     let review = review(
         kind,
         request.accepted(),
-        manifest.api_hosts(),
+        &BTreeSet::from([manifest.api_host().clone()]),
         manifest.modules(),
     );
     InstalledPack::new(full_id, sha256, review, manifest)

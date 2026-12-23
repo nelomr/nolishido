@@ -27,7 +27,9 @@ pub(crate) fn require_entry_size(entry: &PackEntry, envelope_len: usize) -> Resu
     if u64::try_from(envelope_len).is_ok_and(|len| len == entry.size()) {
         Ok(())
     } else {
-        Err(PackError::EntryMismatch(EntryField::Size))
+        Err(PackError::EntryMismatch {
+            field: EntryField::Size,
+        })
     }
 }
 
@@ -40,7 +42,9 @@ pub(crate) fn require_sha256(expected: [u8; 32], sha256: [u8; 32]) -> Result<(),
     if sha256 == expected {
         Ok(())
     } else {
-        Err(PackError::EntryMismatch(EntryField::Sha256))
+        Err(PackError::EntryMismatch {
+            field: EntryField::Sha256,
+        })
     }
 }
 
@@ -56,10 +60,14 @@ pub(crate) fn require_manifest_matches(
     verified: &VerifiedPack,
 ) -> Result<(), PackError> {
     if verified.id() != pack {
-        return Err(PackError::EntryMismatch(EntryField::Id));
+        return Err(PackError::EntryMismatch {
+            field: EntryField::Id,
+        });
     }
     if verified.version() != version {
-        return Err(PackError::EntryMismatch(EntryField::Version));
+        return Err(PackError::EntryMismatch {
+            field: EntryField::Version,
+        });
     }
     Ok(())
 }

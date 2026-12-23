@@ -103,12 +103,8 @@ fn rendered(
     inputs: &[(&str, &str)],
     response: &str,
 ) -> Result<Answer, PreviewError> {
-    let request = AnswerRequest {
-        type_id,
-        language,
-        inputs: &given_inputs(inputs),
-        response: response.as_bytes(),
-    };
+    let inputs = given_inputs(inputs);
+    let request = AnswerRequest::new(type_id, language, &inputs, response.as_bytes());
     render_answer(catalog, &request)
 }
 

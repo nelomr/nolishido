@@ -39,14 +39,20 @@ fn manifest_with_a_repeated_name_inside_a_map_is_refused() {
     assert!(
         matches!(
             asset_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a repeated asset name, got {asset_result:?}"
     );
     assert!(
         matches!(
             language_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a repeated language key, got {language_result:?}"
     );

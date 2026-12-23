@@ -154,6 +154,7 @@ examine_globs = [
   "crates/core/engine/src/domain/admitted_text.rs",
   "crates/core/engine/src/domain/byte_list.rs",
   "crates/core/engine/src/domain/clean_copy.rs",
+  "crates/core/engine/src/domain/direction_control.rs",
   "crates/core/engine/src/domain/input_guard.rs",
   "crates/core/engine/src/domain/private_key_opening.rs",
   "crates/core/engine/src/domain/secret_detector.rs",

@@ -2,10 +2,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::iter;
+
 use super::checked_catalog::ReadableText;
 use super::{
-    AnswerBlock, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, MemberPointer,
-    QuestionType,
+    AnswerBlock, CatalogError, CatalogFault, CatalogParts, InputKind, KindForm, LanguageTexts,
+    MemberPointer, QuestionType,
 };
 
 /// The most kinds a catalog holds.
@@ -16,6 +18,9 @@ const MOST_ENTRIES: usize = 1_000;
 
 /// The most characters all the texts to match with patterns add up to.
 const MOST_CHARACTERS_TO_MATCH: usize = 65_536;
+
+/// The most characters all the keywords, the words of the reading aids and the alias names add up to.
+const MOST_CHARACTERS_OF_WORDS: usize = 1_048_576;
 
 /// The most JSON values a catalog holds, or a response, itself included.
 pub(crate) const MOST_VALUES: usize = 100_000;
@@ -37,11 +42,12 @@ pub(crate) fn require_bounded_values(is_over_limit: bool) -> Result<(), CatalogE
     }
 }
 
-/// Accepts a catalog whose lists, maps and texts to match are within their limits.
+/// Accepts a catalog whose lists, maps, texts to match and words are within their limits.
 ///
 /// # Errors
 ///
-/// [`CatalogFault::Limit`] at the list or map over its limit, or at the kinds for the texts to match.
+/// [`CatalogFault::Limit`] at the list or map over its limit, at the kinds for the texts to match, or at
+/// the whole catalog for the words.
 pub(crate) fn require_limits(catalog: &CatalogParts) -> Result<(), CatalogError> {
     require_bounded_parts(catalog)?;
     catalog
@@ -56,7 +62,12 @@ pub(crate) fn require_limits(catalog: &CatalogParts) -> Result<(), CatalogError>
         require_at_most(MOST_ENTRIES, template.values.len(), &at.member("values"))
     })?;
     catalog.try_each_text(&mut |at, text| require_bounded_text(at, &text))?;
-    require_bounded_matching(catalog)
+    require_bounded_matching(catalog)?;
+    require_at_most(
+        MOST_CHARACTERS_OF_WORDS,
+        characters_of_words(catalog),
+        &MemberPointer::Catalog,
+    )
 }
 
 /// The lists and maps of the catalog itself, its tables and its kinds.
@@ -130,7 +141,7 @@ fn require_bounded_text(
         ReadableText::Plain(text) | ReadableText::Template(text) => {
             require_at_most(MOST_ENTRIES, text.len(), at)
         }
-        ReadableText::List(texts) | ReadableText::AidWords(texts) => {
+        ReadableText::List(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {
                 require_at_most(MOST_ENTRIES, texts.len(), &at.member(language))
@@ -161,6 +172,27 @@ fn characters_to_match(kind: &InputKind) -> usize {
         .chain(kind.aliases.values())
         .map(|text| text.chars().count())
         .sum()
+}
+
+/// The characters of the keywords, the words of the reading aids and the alias names of `catalog`.
+fn characters_of_words(catalog: &CatalogParts) -> usize {
+    let of_scopes = catalog.scopes.iter().map(|scope| &scope.keywords);
+    let of_types = catalog.types.iter().flat_map(word_lists);
+    of_scopes
+        .chain(of_types)
+        .flat_map(|words| words.values().flatten())
+        .chain(catalog.kinds.values().flat_map(|kind| kind.aliases.keys()))
+        .map(|word| word.chars().count())
+        .sum()
+}
+
+/// The keywords of `question_type` and the words of the reading aids of its inputs.
+fn word_lists(question_type: &QuestionType) -> impl Iterator<Item = &LanguageTexts> {
+    let of_inputs = question_type
+        .inputs
+        .iter()
+        .flat_map(|input| input.marks.iter().chain(&input.not_beside));
+    iter::once(&question_type.keywords).chain(of_inputs)
 }
 
 fn require_at_most(

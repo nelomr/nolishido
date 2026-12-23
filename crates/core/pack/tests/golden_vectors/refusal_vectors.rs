@@ -106,10 +106,7 @@ fn native_outcome(case: &RefusalCase) -> Result<String, String> {
         .map_err(|error| format!("case {}: {error}", case.id))?;
     let publisher_keys: Vec<PublisherKeyPair<'_>> = raw_keys
         .iter()
-        .map(|key| PublisherKeyPair {
-            ed25519: &key.ed25519,
-            ml_dsa_65: &key.ml_dsa_65,
-        })
+        .map(|key| PublisherKeyPair::new(&key.ed25519, &key.ml_dsa_65))
         .collect();
     let envelope = serde_json::to_vec(&case.envelope)
         .map_err(|error| format!("case {}: envelope {error}", case.id))?;

@@ -49,7 +49,8 @@ The examples come from a sample catalog of a library:
 | `profile` | `id`, `title` `L`, `description` `L`, `default_mode` |
 
 `default_mode` is `minimal`, `balanced` or `extended`. `keywords` and `examples` hold words or phrases;
-how the app finds them in a question is not part of the format.
+how the app finds them in a question is not part of the format. Each has at least one letter: as a keyword,
+a number alone would take the place of an amount.
 
 `catalog_schema` is read first. `1` and `2` are known, and `2` is `1` with the
 [reading aids](#reading-aids) of an input. Another integer, negative ones included, is refused as
@@ -86,7 +87,10 @@ and the words for `null` that values name.
 Every kind also has `hint` `L` and may have `example`. `aliases` is {name: value}: a name a user may type
 that stands for a value. The values of a `choice` are distinct. `min` is not over `max`. The `example` and
 every alias target must fit the kind; the `example` may also be an alias name. An alias name the kind
-accepts must have that same text as target, so no alias replaces a valid value.
+accepts must have that same text as target, so no alias replaces a valid value. Nor does it take the place
+of one in another case. When a `choice` or a `pattern` accepts the name with the case of ASCII letters
+ignored, its target is that same text but for the case: with the values `LAW` and `ART`, `law` can only
+stand for `LAW`.
 
 ```json
 "branch": { "is": "choice", "values": ["central", "north"], "aliases": { "Main Desk": "central" },
@@ -169,12 +173,14 @@ input from a question. They change no answer, no request and no check of a given
 | `only_marked`? | boolean | `true`: a question gives this input a value only right after one of its marks |
 | `not_beside`?  | `[L]`   | Words that, next to a number, say that it is no value of this input           |
 
-`marks` and `not_beside` have every declared language. The list of a language may be empty, when it has
-no such word, but not the lists of all of them. A word is a [safe text](#safe-texts) with a letter or a
-digit. An input takes numbers when its kind is `decimal` or `integer`, or is a `pattern` whose `example`,
-or the value the example stands for, is ASCII digits with an optional fraction; so a pattern for numbers
-has a number as `example`. `not_beside` only matters for an input that takes numbers, and is accepted on
-any other. In schema 1 each of the three members is `Catalog.Shape`.
+`marks` and `not_beside` have every declared language. The list of a language may be empty, when it has no
+such word, but not the lists of all of them. A word is a [safe text](#safe-texts) with a letter. A mark
+comes before its value. Never write a unit, such as `days`, as a mark or as a keyword: in a question with
+two numbers, each could be read as the other. The format has no member for the unit of a number, so an app
+that meets one should ask. An input takes numbers when its kind is `decimal` or `integer`, or is a `pattern`
+whose `example`, or the value the example stands for, is ASCII digits with an optional fraction; so a
+pattern for numbers has a number as `example`. `not_beside` only matters for an input that takes numbers,
+and is accepted on any other. In schema 1 each of the three members is `Catalog.Shape`.
 
 A whole catalog with the three:
 
@@ -362,12 +368,14 @@ patterns. A pattern outside these rules is `Catalog.Pattern`:
 - Outside a class, an unescaped `{` opens a count, which is exactly `{n}`, `{n,}` or `{n,m}` in ASCII
   digits.
 - A count follows only a character (`.` and a literal `}` included), an escape (`\b` included) or a class.
-  It never comes first, nor after `^`, `$`, `|`, a parenthesis, `*`, `+`, `?` or another count. A `?` right
-  after a count makes it lazy.
+  It never comes first, nor after `^`, `$`, `|`, a parenthesis, `*`, `+`, `?` or another count. Nor does
+  `*`, `+` or `?` come after a count or after another of them: `a**`, `a+?` and `a{2}?` are refused.
 - The largest numbers of all the counts add up to a [limit](#limits).
+- The groups one inside another are within the [limits](#limits).
 - Inside a class, `[` is escaped, and `]` never comes first, after `[` or `[^`. So POSIX classes such as
   `[[:alpha:]]` are refused; write `[A-Za-z]`.
-- `\x{`, `\u{` and `\U{` are refused; `\xE9` and `\u00E9` say the same.
+- `\xE9`, `\u00E9` and `\U000000E9` name a character outside ASCII, with no braces; an ASCII character is
+  written as it is.
 
 `.`, `\S` and `[^a]` match any character, non-ASCII included. A back-reference, or anything else `regex-lite`
 cannot compile, is refused too. Example: `[0-9]{4}-[0-9]{2}-[0-9]{2}`.
@@ -388,6 +396,8 @@ refusals is: unknown names (`Input.Unknown`), then each input in the order of th
 `Input.Value`).
 
 ## Requests
+
+A request is an HTTPS `GET` with no body, so a route must be one that only reads.
 
 The request of an answered type is its route with each path value in its place, with no host and, when
 there are query inputs given, `?` and each under its wire name, joined by `&` in the order of the type.
@@ -482,9 +492,11 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | Characters of a route                                                                     | 512                   | `Catalog.Route`         |
 | Characters of a pattern                                                                   | 1 to 512              | `Catalog.Pattern`       |
 | Sum of the largest numbers of the counts of a pattern                                     | 256                   | `Catalog.Pattern`       |
+| Groups one inside another of a pattern                                                    | 32                    | `Catalog.Pattern`       |
 | Kinds                                                                                     | 100                   | `Catalog.Limit`         |
 | Entries in any other list or map, `languages`, `L`, `[L]` and `values` included           | 1,000                 | `Catalog.Limit`         |
 | Characters of the examples, alias names and targets of all `pattern` kinds together       | 65,536                | `Catalog.Limit`         |
+| Characters of all the keywords, words of the reading aids and alias names together        | 1,048,576             | `Catalog.Limit`         |
 | JSON values of a catalog (every object, list, text, number, boolean and `null`; no names) | 100,000               | `Catalog.Limit`         |
 | Characters of a value of an input (each item of a list)                                   | 1 to 1,024            | `Input.Value`           |
 | JSON values of a response, counted as those of a catalog                                  | 100,000               | `Preview.Limit`         |
@@ -509,17 +521,17 @@ values given is up to the program that reads them.
 | An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type, the words of a reading aid and the lists with their own row   | `Catalog.Shape`         |
 | `catalog_schema` is another integer                                                                                                                                 | `Catalog.UnknownSchema` |
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
-| A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a word of a reading aid with no letter or digit                                        | `Catalog.Text`          |
+| A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a keyword, an example question or a word of a reading aid with no letter               | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
 | Repeated: an id in its list, a profile or an input name in a type, a wire name, an alias name in a kind                                                             | `Catalog.Id`            |
 | A name that nothing declares, malformed ones included, or a fixed word missing                                                                                      | `Catalog.Reference`     |
 | A pattern outside [Patterns](#patterns)                                                                                                                             | `Catalog.Pattern`       |
-| `min` over `max`, a repeated choice, an example or alias target its kind refuses, or an alias that replaces a valid value                                           | `Catalog.Kind`          |
+| `min` over `max`, a repeated choice, an example or alias target its kind refuses, or an alias that replaces a valid value, in its own case or in another            | `Catalog.Kind`          |
 | A route too long or with a segment not allowed, a repeated placeholder, or placeholders that are not the path inputs                                                | `Catalog.Route`         |
 | No `answer` or not one route in an answered type; `inputs`, `answer` or `refusals` in a listed-only one; no `routes`; an empty `answer` of a type                   | `Catalog.Answer`        |
 | An input nothing uses, an optional or list path input, a `split` where it is not allowed, or a rule over a list or non-number input                                 | `Catalog.Input`         |
-| A list, a map, the texts to match or the values over their [limit](#limits)                                                                                         | `Catalog.Limit`         |
+| A list, a map, the texts to match, the values, or the keywords, words of the reading aids and alias names together over their [limit](#limits)                      | `Catalog.Limit`         |
 
 ## Order of checks
 
@@ -554,21 +566,21 @@ cannot be decoded; levels of nesting count from the manifest.
 
 The pointer of each code:
 
-| Code            | Points at                                                                                                                              |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group; a reading aid with no word       |
-| `UnknownSchema` | `/catalog_schema`                                                                                                                      |
-| `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                              |
-| `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`); for a key its holder (`/kinds/k/aliases`, `/tables/t`) |
-| `Placeholder`   | The text of the language that differs (`/types/0/answer/1/text/en`)                                                                    |
-| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`); for a key its holder (`/kinds`)                                       |
-| `Reference`     | The member that names it (`/types/1/topic`); `/words` for a fixed word                                                                 |
-| `Pattern`       | `/kinds/k/pattern`                                                                                                                     |
-| `Kind`          | `/kinds/k/min`, `/kinds/k/values/2` (the later choice), `/kinds/k/example`, `/kinds/k/aliases/<name>`                                  |
-| `Route`         | `/types/0/routes/0`                                                                                                                    |
-| `Answer`        | `/types/0`                                                                                                                             |
-| `Input`         | `/types/0/inputs/1`, or `/types/0/refusals/0/over/input` for a rule                                                                    |
-| `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values                                                  |
+| Code            | Points at                                                                                                                                                       |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group; a reading aid with no word                                |
+| `UnknownSchema` | `/catalog_schema`                                                                                                                                               |
+| `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                                                       |
+| `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`); for a key its holder (`/kinds/k/aliases`, `/tables/t`)                          |
+| `Placeholder`   | The text of the language that differs (`/types/0/answer/1/text/en`)                                                                                             |
+| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`); for a key its holder (`/kinds`)                                                                |
+| `Reference`     | The member that names it (`/types/1/topic`); `/words` for a fixed word                                                                                          |
+| `Pattern`       | `/kinds/k/pattern`                                                                                                                                              |
+| `Kind`          | `/kinds/k/min`, `/kinds/k/values/2` (the later choice), `/kinds/k/example`, `/kinds/k/aliases/<name>`                                                           |
+| `Route`         | `/types/0/routes/0`                                                                                                                                             |
+| `Answer`        | `/types/0`                                                                                                                                                      |
+| `Input`         | `/types/0/inputs/1`, or `/types/0/refusals/0/over/input` for a rule                                                                                             |
+| `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values, and for the keywords, words of the reading aids and alias names together |
 
 A pointer never holds a key that is no [safe text](#safe-texts): it ends at the object that holds it, so
 an alias whose name has U+200D is placed at `/kinds/k/aliases`.

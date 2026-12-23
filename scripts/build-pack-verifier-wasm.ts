@@ -4,14 +4,15 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Builds the Rust pack verifier to wasm for `@nolishido/pack-sdk`: `cargo rustc --locked --profile pack-wasm
-// -p nolishido-pack --target wasm32-unknown-unknown --lib --crate-type cdylib`, then `wasm-bindgen --target
-// experimental-nodejs-module --remove-name-section` into the gitignored `packages/core/pack-sdk/wasm/`. The
-// crate type is given on the command line because cargo passes no LTO to a crate that is also an rlib. That
-// cargo command alone also gets `--remap-path-prefix`, added to the flags the environment holds, so the wasm
-// does not carry the path of the home folder. Refuses to go on unless the `wasm-bindgen` CLI is the version
-// `Cargo.lock` holds. The build ends with an error that names both numbers when the wasm it wrote is larger
-// than `SIZE_LIMIT`. With `--copy-into-dist` it only copies `nolishido_pack_bg.wasm` into
-// `packages/core/pack-sdk/dist/`.
+// -p nolishido-pack --features wasm-exports --target wasm32-unknown-unknown --lib --crate-type cdylib`, then
+// `wasm-bindgen --target experimental-nodejs-module --remove-name-section` into the gitignored
+// `packages/core/pack-sdk/wasm/`. The crate exports its functions to JavaScript only with the feature
+// `wasm-exports`. The crate type is given on the command line because the crate is only an rlib, and cargo
+// passes no LTO to a crate that is both. That cargo command alone also gets `--remap-path-prefix`, added to
+// the flags the environment holds, so the wasm does not carry the path of the home folder. Refuses to go on
+// unless the `wasm-bindgen` CLI is the version `Cargo.lock` holds. The build ends with an error that names
+// both numbers when the wasm it wrote is larger than `SIZE_LIMIT`. With `--copy-into-dist` it only copies
+// `nolishido_pack_bg.wasm` into `packages/core/pack-sdk/dist/`.
 import { execFileSync } from "node:child_process";
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
@@ -100,6 +101,8 @@ const build = (): void => {
     "pack-wasm",
     "-p",
     "nolishido-pack",
+    "--features",
+    "wasm-exports",
     "--target",
     "wasm32-unknown-unknown",
     "--lib",

@@ -88,7 +88,13 @@ fn tampered_pack_is_refused() {
     let result = chain.install(&tampered);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Sha256))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Sha256,
+                ..
+            })
+        ),
         "expected EntryMismatch(Sha256), got {result:?}"
     );
 }
@@ -129,7 +135,13 @@ fn pack_whose_size_differs_from_its_registry_entry_is_refused() {
     let result = chain.install(&envelope, &InMemorySeenVersions::default());
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Size))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Size,
+                ..
+            })
+        ),
         "expected EntryMismatch(Size), got {result:?}"
     );
 }
@@ -150,7 +162,13 @@ fn pack_whose_version_differs_from_its_registry_entry_is_refused() {
     let result = chain.install(&envelope, &InMemorySeenVersions::default());
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Version))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Version,
+                ..
+            })
+        ),
         "expected EntryMismatch(Version), got {result:?}"
     );
 }
@@ -167,7 +185,13 @@ fn pack_whose_manifest_id_is_not_the_requested_id_is_refused() {
     let result = chain.install(&envelope);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Id))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Id,
+                ..
+            })
+        ),
         "expected EntryMismatch(Id), got {result:?}"
     );
 }

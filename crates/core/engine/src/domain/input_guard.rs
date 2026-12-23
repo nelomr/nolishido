@@ -4,14 +4,15 @@
 
 use super::byte_list::holds_key_bytes;
 use super::clean_copy::clean_copy;
+use super::direction_control::holds_direction_control;
 use super::private_key_opening::opens_a_private_key;
 use super::{AdmittedText, SecretDetector, TextRefusal};
 
 /// The most characters of a text.
 const LONGEST_TEXT: usize = 2_000;
 
-/// The guard of the texts that a person writes: it refuses those that are too long or hold a secret, before
-/// anything else reads them.
+/// The guard of the texts that a person writes: it refuses those that are too long, hold a secret, or hold
+/// a character that may turn their direction, before anything else reads them.
 ///
 /// With no detector it knows two general forms of a private key, anywhere in a text:
 ///
@@ -62,7 +63,8 @@ impl InputGuard {
     ///
     /// [`TextRefusal::TooLong`] when `text` has over 2,000 characters, before anything searches it;
     /// [`TextRefusal::Secret`] when it holds a private key of a general form, or a detector finds a secret
-    /// in it.
+    /// in it; [`TextRefusal::DirectionControl`] when it holds neither, and has a character that may turn
+    /// the direction of the text.
     pub fn admit<'t>(&self, text: &'t str) -> Result<AdmittedText<'t>, TextRefusal> {
         if text.chars().nth(LONGEST_TEXT).is_some() {
             return Err(TextRefusal::TooLong);
@@ -73,6 +75,9 @@ impl InputGuard {
             .any(|searched| self.finds_secret_in(searched));
         if holds_a_secret {
             return Err(TextRefusal::Secret);
+        }
+        if holds_direction_control(text) {
+            return Err(TextRefusal::DirectionControl);
         }
         Ok(AdmittedText::new(text))
     }

@@ -62,10 +62,10 @@ impl InstalledPack {
         self.review
     }
 
-    /// The manifest's API hosts, empty when the manifest names none.
+    /// The API host of the pack: the only host its requests may go to.
     #[must_use]
-    pub fn api_hosts(&self) -> &BTreeSet<ApiHost> {
-        self.manifest.api_hosts()
+    pub fn api_host(&self) -> &ApiHost {
+        self.manifest.api_host()
     }
 
     /// The manifest's required modules, empty when the manifest names none.

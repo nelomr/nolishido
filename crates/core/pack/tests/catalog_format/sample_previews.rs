@@ -127,12 +127,12 @@ impl AnswerCase {
 
     /// The answer of `catalog` to the case, asked in `language`.
     pub fn rendered(&self, catalog: &Catalog, language: &str) -> Result<Answer, PreviewError> {
-        let request = AnswerRequest {
-            type_id: &self.type_id,
+        let request = AnswerRequest::new(
+            &self.type_id,
             language,
-            inputs: &self.inputs,
-            response: self.response.as_bytes(),
-        };
+            &self.inputs,
+            self.response.as_bytes(),
+        );
         render_answer(catalog, &request)
     }
 }

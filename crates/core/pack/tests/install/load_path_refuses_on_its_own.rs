@@ -86,7 +86,13 @@ fn installed_pack_whose_manifest_is_a_json_array_is_refused_at_load() {
 
     // THEN it is refused as malformed.
     assert!(
-        matches!(result, Err(PackError::Malformed(MalformedReason::Shape))),
+        matches!(
+            result,
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
+        ),
         "expected Malformed(Shape), got {result:?}"
     );
 }
@@ -111,7 +117,13 @@ fn oversized_installed_pack_is_refused_at_load() {
 
     // THEN it is refused as oversized before any parse.
     assert!(
-        matches!(result, Err(PackError::Oversized(Oversize::Pack))),
+        matches!(
+            result,
+            Err(PackError::Oversized {
+                limit: Oversize::Pack,
+                ..
+            })
+        ),
         "expected Oversized(Pack), got {result:?}"
     );
 }

@@ -36,14 +36,20 @@ fn manifest_with_an_unknown_member_is_refused() {
     assert!(
         matches!(
             top_level_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a top-level member, got {top_level_result:?}"
     );
     assert!(
         matches!(
             in_api_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a member inside api, got {in_api_result:?}"
     );
@@ -67,14 +73,20 @@ fn manifest_or_section_given_as_a_non_object_json_value_is_refused() {
     assert!(
         matches!(
             array_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a manifest array, got {array_result:?}"
     );
     assert!(
         matches!(
             catalog_result,
-            Err(PackError::Malformed(MalformedReason::Shape))
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
         ),
         "expected Malformed(Shape) for a catalog array, got {catalog_result:?}"
     );
@@ -104,7 +116,15 @@ fn manifest_with_a_null_section_is_refused() {
         let chain = ValidChain::listing(&envelope).expect("the valid chain lists the pack");
         (member, chain.install(&envelope).map(|_| "installed"))
     })
-    .filter(|(_, result)| !matches!(result, Err(PackError::Malformed(MalformedReason::Shape))))
+    .filter(|(_, result)| {
+        !matches!(
+            result,
+            Err(PackError::Malformed {
+                reason: MalformedReason::Shape,
+                ..
+            })
+        )
+    })
     .collect();
 
     assert!(

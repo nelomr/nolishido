@@ -302,14 +302,12 @@ fn word_of_blank_letters_is_refused() {
 }
 
 #[test]
-fn word_with_a_letter_or_a_digit_of_any_script_is_accepted() {
+fn word_with_a_letter_of_any_script_is_accepted() {
     for word in [
         "library card",
         "no.",
-        "7",
         "\u{043E}\u{0442}",
         "\u{304B}\u{3089}",
-        "\u{0663}",
         "\u{0645}\u{06CC} \u{0634}\u{0648}\u{062F}",
     ] {
         for aid in AIDS_OF_WORDS {

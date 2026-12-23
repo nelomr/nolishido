@@ -12,15 +12,15 @@ use crate::{Reply, Request, RequestError};
 #[cfg(test)]
 mod tests;
 
-/// Asks the one host that the build names, through the proxy of the system.
+/// Asks the one host that the build names, through the HTTP proxy that the system has set, if any.
 pub struct FixedHostClient {
     host: &'static str,
     client: Client,
 }
 
 impl FixedHostClient {
-    /// The client that asks `host` and no other. The proxy of the system is read once, here: a change
-    /// that comes later needs another client.
+    /// The client that asks `host` and no other. The proxy is read once, here: a change that comes
+    /// later needs another client.
     ///
     /// # Errors
     ///

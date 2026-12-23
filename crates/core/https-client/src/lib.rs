@@ -15,6 +15,7 @@ mod public_lookup;
 mod reply;
 mod request;
 mod request_error;
+mod request_thread;
 
 /// Compiles the examples of the README as documentation tests.
 #[cfg(doctest)]

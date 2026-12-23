@@ -12,17 +12,20 @@ use reqwest::header::{ACCEPT, ACCEPT_ENCODING, HeaderMap, HeaderValue};
 use reqwest::redirect::Policy;
 use reqwest::{Client, ClientBuilder, Url, retry};
 use rustls::crypto::CryptoProvider;
+use tokio::time::timeout;
 
+use crate::request_thread::on_a_thread;
 use crate::{Reply, RequestError};
 
 #[cfg(test)]
 mod tests;
 
-/// The longest that a connection may take: the lookup, the tunnel of a proxy and TLS.
+/// The longest that a connection may take: the lookup, the tunnel of a proxy and TLS. It is not
+/// looked at while a certificate is checked.
 const CONNECT_LIMIT: Duration = Duration::from_secs(10);
 
 /// The longest from the start of a request to the head of its reply, and then between two bytes of
-/// the body.
+/// the body. It is not looked at while a certificate is checked.
 const STALL_LIMIT: Duration = Duration::from_secs(30);
 
 /// The rules that both clients start from. Those that repeat a default are here because another
@@ -59,26 +62,28 @@ pub(crate) fn build(rules: ClientBuilder) -> Result<Client, RequestError> {
     rules.build().map_err(|_| RequestError::TlsUnavailable)
 }
 
-/// The reply of `address` to a `GET`, which may take `time_limit` from the lookup to the last byte
-/// of the body.
+/// The reply of `address` to a `GET`, which may take `time_limit` from this call to the last byte of
+/// the body, with the check of the certificate. The request has a thread of its own, so nothing slow
+/// in it holds the thread that waits here. Dropping this future cancels the request: what was not
+/// sent is not sent later.
 ///
 /// # Errors
 ///
 /// [`RequestError::HostNotPublic`] when the lookup of the client refuses the host,
-/// [`RequestError::NotConnected`] only when it is certain that nothing was sent, and
+/// [`RequestError::NotConnected`] only when it is certain that nothing was sent, as when the system
+/// gives no thread, and
 /// [`RequestError::NoReply`] for any other failure.
 pub(crate) async fn send(
     client: &Client,
     address: Url,
     time_limit: Duration,
 ) -> Result<Reply, RequestError> {
-    client
-        .get(address)
-        .timeout(time_limit)
-        .send()
+    let request = client.get(address).timeout(time_limit);
+    let exchange = async { request.send().await.map_err(|error| failure(&error)) };
+    let (response, thread) = timeout(time_limit, on_a_thread(exchange))
         .await
-        .map(Reply::new)
-        .map_err(|error| failure(&error))
+        .map_err(|_| RequestError::NoReply)??;
+    Ok(Reply::new(response, thread))
 }
 
 /// What `error` tells of a request, without the address that its text holds. A refusal of the lookup

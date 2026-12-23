@@ -13,8 +13,11 @@ use crate::RequestError;
 #[cfg(test)]
 mod tests;
 
+/// The most bytes of an address that can be sent.
+const LONGEST_ADDRESS: usize = 65_534;
+
 /// What is asked of a host: a path with its query, and the longest it may take from the lookup to
-/// the last byte.
+/// the last byte, with the check of the certificate.
 pub struct Request<'a> {
     path: &'a str,
     pub(crate) time_limit: Duration,
@@ -32,18 +35,27 @@ impl<'a> Request<'a> {
     ///
     /// # Errors
     ///
-    /// [`RequestError::AddressRefused`] when the host is not a plain name, or the path does not
-    /// begin with `/`, has a fragment or would be written in another way.
+    /// [`RequestError::AddressRefused`] when the host is not a plain name, when the path does not
+    /// begin with `/`, has a fragment or would be written in another way, or when the address has
+    /// more than [`LONGEST_ADDRESS`] bytes.
     pub(crate) fn address(&self, host: &str) -> Result<Url, RequestError> {
         let asked = format!("https://{host}{}", self.path);
         Url::parse(&asked)
             .ok()
             .filter(|url| {
                 self.path.starts_with('/')
+                    && is_plain(host)
+                    && asked.len() <= LONGEST_ADDRESS
                     && url.domain() == Some(host)
                     && url.fragment().is_none()
                     && url.as_str() == asked
             })
             .ok_or(RequestError::AddressRefused)
     }
+}
+
+/// Whether `host` has only the characters of a name in lower case. A URL parser keeps others too.
+fn is_plain(host: &str) -> bool {
+    host.bytes()
+        .all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.'))
 }

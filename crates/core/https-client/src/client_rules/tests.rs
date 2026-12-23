@@ -6,11 +6,20 @@
 //! this computer sees it.
 
 use std::error::Error;
-use std::iter::successors;
+use std::future::ready;
+use std::iter::{once, successors};
 use std::net::{SocketAddr, TcpListener};
+use std::sync::Arc;
+use std::time::Duration;
 
-use super::send;
-use crate::loopback_server::{FAR, LoopbackServer, Then, answer, client, run, url};
+use reqwest::Url;
+use reqwest::dns::{Addrs, Name, Resolve, Resolving};
+use tokio::time::{sleep, timeout};
+
+use super::{client_rules, send};
+use crate::loopback_server::{
+    BlockedLookup, FAR, LoopbackServer, TICK, Then, answer, client, run, url,
+};
 use crate::{FixedHostClient, GivenHostClient, RequestError};
 
 /// The status of the reply of `server` to a request for `path`.
@@ -178,5 +187,57 @@ fn app_with_no_tls_provider() {
         failures,
         [Some(RequestError::TlsUnavailable); 2],
         "each client must fail with an error that says so"
+    );
+}
+
+/// The time that a request sent after the end of its lookup has to arrive, on this computer.
+const ARRIVAL: Duration = Duration::from_millis(200);
+
+/// A resolver that blocks its thread and then gives `server` for every name.
+struct BlockingResolver {
+    lookup: Arc<BlockedLookup>,
+    server: SocketAddr,
+}
+
+impl Resolve for BlockingResolver {
+    fn resolve(&self, _: Name) -> Resolving {
+        self.lookup.block();
+        Box::pin(ready(Ok(Box::new(once(self.server)) as Addrs)))
+    }
+}
+
+/// The lookup is released only once the request is dropped, so it ends after that.
+#[test]
+fn request_dropped_while_its_lookup_blocks() {
+    let requests = run(async {
+        let server = LoopbackServer::start(answer("200 OK", b""), Then::Close).await;
+        let lookup = Arc::new(BlockedLookup::default());
+        let resolver = BlockingResolver {
+            lookup: Arc::clone(&lookup),
+            server: server.address,
+        };
+        let client = client_rules().no_proxy().dns_resolver(resolver).build();
+        let client = client.expect("a client");
+        let address = format!("http://books.example.org:{}/books", server.address.port());
+        let address = Url::parse(&address).expect("an address");
+
+        let mut request = Box::pin(send(&client, address, FAR));
+        while !lookup.has_begun() {
+            let early = timeout(TICK, &mut request).await;
+            assert!(early.is_err(), "the request must wait for its lookup");
+        }
+        drop(request);
+        lookup.release();
+        while !lookup.has_ended() {
+            sleep(TICK).await;
+        }
+        sleep(ARRIVAL).await;
+        server.requests()
+    });
+
+    assert_eq!(
+        requests,
+        Ok(Vec::new()),
+        "a request that nobody waits for must not be sent when its lookup ends"
     );
 }

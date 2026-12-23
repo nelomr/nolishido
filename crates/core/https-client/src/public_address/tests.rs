@@ -136,6 +136,7 @@ fn edges_of_each_ipv6_block() {
 fn ipv4_address_inside_an_ipv6_one() {
     let not_public: &[Judged] = &[
         ("NAT64 of 10.0.0.1", &["64:ff9b::a00:1"]),
+        ("beside NAT64, with 8.8.8.8", &["64:ff9b::1:808:808"]),
         ("8.8.8.8 mapped", &["::ffff:8.8.8.8"]),
         ("6to4 of 8.8.8.8", &["2002:808:808::1"]),
     ];

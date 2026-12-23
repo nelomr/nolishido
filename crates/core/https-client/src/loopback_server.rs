@@ -11,7 +11,9 @@ use std::env;
 use std::io::{self, ErrorKind};
 use std::net::SocketAddr;
 use std::process::{Command, Stdio};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::{Duration, Instant};
 
 use reqwest::{Client, Url};
@@ -42,6 +44,9 @@ const PROXY_VARIABLES: [&str; 5] = [
     "NO_PROXY",
     "REQUEST_METHOD",
 ];
+
+/// The time between two looks at something that a test waits for.
+pub(crate) const TICK: Duration = Duration::from_millis(5);
 
 /// A limit of time that is never over within a test.
 pub(crate) const FAR: Duration = Duration::from_mins(1);
@@ -76,6 +81,43 @@ pub(crate) fn url(server: SocketAddr, path: &str) -> Url {
 /// say nothing of it.
 pub(crate) fn answer(head: &str, body: &[u8]) -> Vec<u8> {
     [format!("HTTP/1.1 {head}\r\n\r\n").as_bytes(), body].concat()
+}
+
+/// What a lookup does that blocks its thread, as the check of a certificate does, and how far it is.
+#[derive(Default)]
+pub(crate) struct BlockedLookup {
+    begun: AtomicBool,
+    released: AtomicBool,
+    ended: AtomicBool,
+}
+
+impl BlockedLookup {
+    /// Blocks this thread until [`Self::release`], and for two seconds when it does not come.
+    pub(crate) fn block(&self) {
+        self.begun.store(true, Ordering::SeqCst);
+        let start = Instant::now();
+        while !self.released.load(Ordering::SeqCst) && start.elapsed() < Duration::from_secs(2) {
+            thread::sleep(TICK);
+        }
+        self.ended.store(true, Ordering::SeqCst);
+    }
+
+    pub(crate) fn release(&self) {
+        self.released.store(true, Ordering::SeqCst);
+    }
+
+    pub(crate) fn has_begun(&self) -> bool {
+        self.begun.load(Ordering::SeqCst)
+    }
+
+    pub(crate) fn has_ended(&self) -> bool {
+        self.ended.load(Ordering::SeqCst)
+    }
+
+    /// Whether it has begun and has not ended.
+    pub(crate) fn is_blocking(&self) -> bool {
+        self.has_begun() && !self.has_ended()
+    }
 }
 
 /// Whether this test runs again beside a proxy, which is then certain to be on this computer.
@@ -115,7 +157,7 @@ pub(crate) async fn run_beside_proxy(test: &str, proxy: SocketAddr) -> (bool, St
             child.kill().expect("its end");
             break;
         }
-        sleep(Duration::from_millis(5)).await;
+        sleep(TICK).await;
     }
     let ended = child.wait_with_output().expect("what it wrote");
     sleep(SETTLING).await;

@@ -12,13 +12,13 @@ pub enum RequestError {
     /// cannot start.
     #[error("TLS cannot be used: the app has installed no provider, or its checks cannot start")]
     TlsUnavailable,
-    /// The host is not a plain name, or the path would change the address.
+    /// The host is not a plain name, or the path would change the address or make it too long.
     #[error("the host and the path make no plain https address")]
     AddressRefused,
     /// At least one address of the host is not public.
     #[error("the host has an address that is not public")]
     HostNotPublic,
-    /// The lookup, the connection, the tunnel or TLS failed.
+    /// The lookup, the connection, the tunnel or TLS failed, or the system gave no thread to ask with.
     #[error("no connection to the host")]
     NotConnected,
     /// The request left, or may have, and its reply did not come whole.
@@ -27,7 +27,7 @@ pub enum RequestError {
     /// The body has more bytes than its reader allows.
     #[error("the body is over its limit")]
     BodyTooLong,
-    /// The reply has a `Content-Encoding`.
+    /// The reply has a `Content-Encoding`, or a `Transfer-Encoding` other than `chunked`.
     #[error("the body is encoded")]
     BodyEncoded,
 }

@@ -16,11 +16,10 @@ reqwest = { version = "0.13", default-features = false, features = [
 ] }
 rustls = { version = "0.23", default-features = false }
 thiserror = "2.0"
-tokio = { version = "1", features = ["net"] }
+tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
 
 [dev-dependencies]
 rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
-tokio = { version = "1", features = ["rt", "time"] }
 
 [lints]
 workspace = true

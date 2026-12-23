@@ -38,6 +38,7 @@ fn host_that_is_no_plain_name() {
         ("api.example.org:8443", "/books"),
         ("user@api.example.org", "/books"),
         ("API.example.org", "/books"),
+        ("a{b.example", "/books"),
     ]);
 
     assert!(
@@ -48,6 +49,9 @@ fn host_that_is_no_plain_name() {
 
 #[test]
 fn path_that_would_change_the_address() {
+    let filling = "a".repeat(65_535 - "https://api.example.org/".len());
+    let too_long = format!("/{filling}");
+
     let accepted = not_refused(&[
         ("api.example.org", "books"),
         ("api.example.org", ""),
@@ -55,6 +59,7 @@ fn path_that_would_change_the_address() {
         ("api.example.org", "/a/../books"),
         ("api.example.org", "/a b"),
         ("api.example.org", "/books#one"),
+        ("api.example.org", &too_long),
     ]);
 
     assert!(

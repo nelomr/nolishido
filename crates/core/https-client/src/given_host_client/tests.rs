@@ -8,14 +8,16 @@
 
 use std::future::ready;
 use std::net::{Ipv4Addr, SocketAddr};
+use std::sync::Arc;
 use std::time::Duration;
 
 use reqwest::Url;
+use tokio::time::sleep;
 
 use super::GivenHostClient;
 use crate::client_rules::send;
 use crate::loopback_server::{
-    FAR, LoopbackServer, Then, answer, is_beside_proxy, run, run_beside_proxy,
+    BlockedLookup, FAR, LoopbackServer, TICK, Then, answer, is_beside_proxy, run, run_beside_proxy,
 };
 use crate::{Request, RequestError};
 
@@ -94,4 +96,38 @@ fn host_named_by_data_beside_a_proxy() {
         "the proxy must see no connection; the request wrote:\n{written}"
     );
     assert!(passed, "the request beside the proxy failed:\n{written}");
+}
+
+/// The runtime has one thread. The other task ends once it has seen the lookup block, so it can end
+/// only while that thread is free.
+#[test]
+fn lookup_that_blocks_for_longer_than_the_limit() {
+    let lookup = Arc::new(BlockedLookup::default());
+    let (blocked, watched) = (Arc::clone(&lookup), Arc::clone(&lookup));
+
+    let seen = run(async {
+        let client = GivenHostClient::with_lookup(move |_| {
+            blocked.block();
+            ready(Ok(vec![SocketAddr::from((Ipv4Addr::LOCALHOST, 0))]))
+        })
+        .expect("a client");
+        let other = tokio::spawn(async move {
+            while !watched.is_blocking() {
+                sleep(TICK).await;
+            }
+        });
+        let request = Request::new("/books", Duration::from_millis(300));
+        let reply = client.get("books.example.org", &request).await;
+        (
+            reply.map(|reply| reply.status()),
+            lookup.is_blocking(),
+            other.is_finished(),
+        )
+    });
+
+    assert_eq!(
+        seen,
+        Ok((Err(RequestError::NoReply), true, true)),
+        "no reply must have come, with the lookup still blocking and the other task gone on"
+    );
 }

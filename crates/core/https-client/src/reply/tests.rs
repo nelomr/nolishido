@@ -53,14 +53,19 @@ fn body_one_byte_over_its_limit() {
 #[test]
 fn body_of_exactly_its_limit() {
     let sent = b"0123456789".repeat(100);
-    let answer = answer("200 OK\r\nContent-Length: 1000", &sent);
+    let half = "0123456789".repeat(50);
+    let chunks = format!("1f4\r\n{half}\r\n1f4\r\n{half}\r\n0\r\n\r\n");
 
-    let received = run(body(answer, Then::Close, FAR, FAR));
+    let received = [
+        answer("200 OK\r\nContent-Length: 1000", &sent),
+        answer("200 OK\r\nTransfer-Encoding: chunked", chunks.as_bytes()),
+    ]
+    .map(|answer| run(body(answer, Then::Close, FAR, FAR)));
 
     assert_eq!(
         received,
-        Ok(Ok(sent)),
-        "a body of 1,000 bytes must be given whole"
+        [Ok(Ok(sent.clone())), Ok(Ok(sent))],
+        "a body of 1,000 bytes, announced and then in chunks, must be given whole"
     );
 }
 
@@ -114,18 +119,26 @@ fn body_cut_short() {
 
 #[test]
 fn encoded_body() {
-    let received = ["gzip", "identity"].map(|encoding| {
-        let head = format!("200 OK\r\nContent-Length: 2\r\nContent-Encoding: {encoding}");
-        run(body(answer(&head, b"{}"), Then::Close, FAR, FAR))
+    let whole: &[u8] = b"{}";
+    let received = [
+        ("Content-Length: 2\r\nContent-Encoding: gzip", whole),
+        ("Content-Length: 2\r\nContent-Encoding: identity", whole),
+        ("Transfer-Encoding: gzip, chunked", b"2\r\n{}\r\n0\r\n\r\n"),
+    ]
+    .map(|(headers, sent)| {
+        let head = format!("200 OK\r\n{headers}");
+        run(body(answer(&head, sent), Then::Close, FAR, FAR))
     });
 
     assert_eq!(
         received,
         [
             Ok(Err(RequestError::BodyEncoded)),
+            Ok(Err(RequestError::BodyEncoded)),
             Ok(Err(RequestError::BodyEncoded))
         ],
-        "a body with any Content-Encoding, gzip and then identity, must be refused"
+        "a body with any Content-Encoding, gzip and then identity, or a Transfer-Encoding with gzip \
+         must be refused"
     );
 }
 

@@ -4,6 +4,8 @@
 
 import type { FrameTexts } from "@nolishido/ui";
 
+import { ABOUT_TEXTS } from "../features/about/components/about-texts.ts";
+
 const frame: FrameTexts = {
   navigation: "Main",
   toggleSidebar: "Toggle sidebar",
@@ -15,11 +17,5 @@ export const SHELL_TEXTS = {
   brandName: "Nolishido Core",
   frame,
   systemGroup: "System",
-  about: {
-    title: "About",
-    product: "Product",
-    version: "Version",
-    identifier: "Identifier",
-    unavailable: "App information is unavailable.",
-  },
+  about: ABOUT_TEXTS,
 } as const;

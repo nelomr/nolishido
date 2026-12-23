@@ -7,21 +7,22 @@
 <script setup lang="ts">
 import { FieldRow, ScreenHeader } from "@nolishido/ui";
 
-import { SHELL_TEXTS } from "../../../app/shell-texts.ts";
 import type { AppInfo } from "../ports/app-info-port.ts";
+import type { AboutTexts } from "./about-texts.ts";
 
 defineProps<{
   info: AppInfo | undefined;
   failed: boolean;
+  texts: AboutTexts;
 }>();
 </script>
 
 <template>
-  <ScreenHeader :title="SHELL_TEXTS.about.title" />
+  <ScreenHeader :title="texts.title" />
   <dl v-if="info !== undefined">
-    <FieldRow :label="SHELL_TEXTS.about.product" :value="info.productName" />
-    <FieldRow :label="SHELL_TEXTS.about.version" :value="info.version" />
-    <FieldRow :label="SHELL_TEXTS.about.identifier" :value="info.identifier" machine />
+    <FieldRow :label="texts.product" :value="info.productName" />
+    <FieldRow :label="texts.version" :value="info.version" />
+    <FieldRow :label="texts.identifier" :value="info.identifier" machine />
   </dl>
-  <p v-else-if="failed" role="alert">{{ SHELL_TEXTS.about.unavailable }}</p>
+  <p v-else-if="failed" role="alert">{{ texts.unavailable }}</p>
 </template>

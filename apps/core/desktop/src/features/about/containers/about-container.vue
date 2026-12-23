@@ -6,11 +6,13 @@
 
 <script setup lang="ts">
 import AboutPanel from "../components/about-panel.vue";
+import type { AboutTexts } from "../components/about-texts.ts";
 import { useAppInfo } from "../composables/use-app-info.ts";
 
+defineProps<{ texts: AboutTexts }>();
 const { data, error } = useAppInfo();
 </script>
 
 <template>
-  <AboutPanel :info="data" :failed="error !== null" />
+  <AboutPanel :info="data" :failed="error !== null" :texts="texts" />
 </template>

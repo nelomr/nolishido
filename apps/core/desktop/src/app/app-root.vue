@@ -29,6 +29,6 @@ const groups: readonly SidebarGroup[] = [
     :texts="SHELL_TEXTS.frame"
   >
     <template #brand-mark><ShellIcon /></template>
-    <AboutContainer />
+    <AboutContainer :texts="SHELL_TEXTS.about" />
   </AppFrame>
 </template>

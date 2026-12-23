@@ -46,8 +46,68 @@ const TYPE_SAFETY = {
 const LINE_OPTIONS = { skipBlankLines: true, skipComments: true } as const;
 
 const DOMAIN_PATTERN = {
-  group: ["**/adapters/**", "@tauri-apps/*", "vue", "node:*"],
+  group: ["**/adapters/**", "@tauri-apps/**", "vue", "vue/**", "node:*", "node:*/**"],
   message: "Domain imports only ports and domain modules.",
+};
+
+/** Layers of an app (docs/architecture/frontend.md). */
+const TAURI_PATTERN = {
+  group: ["@tauri-apps/**"],
+  message: "Only an adapter talks to Tauri.",
+};
+
+/** Two steps up from a layer folder leave the feature. */
+const FEATURE_OWN_PATTERN = {
+  regex: "^\\.\\./\\.\\./",
+  message: "A feature imports its own files and packages.",
+};
+
+const FEATURE_PATTERNS = [
+  TAURI_PATTERN,
+  { group: ["**/adapters/**"], message: "A feature talks to its port; app/ gives the adapter." },
+  FEATURE_OWN_PATTERN,
+];
+
+const COMPOSABLE_PATTERN = {
+  group: ["**/containers/**"],
+  message: "A composable does not know the screen.",
+};
+
+const PRESENTATIONAL_MESSAGE = "Presentational: props in, events out.";
+
+const PRESENTATIONAL_PATTERNS = [
+  {
+    group: ["pinia", "@pinia/**", "**/composables/**", "**/containers/**"],
+    message: PRESENTATIONAL_MESSAGE,
+  },
+  { group: ["**/ports/**"], allowTypeImports: true, message: PRESENTATIONAL_MESSAGE },
+];
+
+/** What neither an adapter nor a port knows: the screen and its state. */
+const SCREEN_IMPORTS = [
+  "vue",
+  "vue/**",
+  "pinia",
+  "@pinia/**",
+  "**/composables/**",
+  "**/components/**",
+  "**/containers/**",
+];
+
+const ADAPTER_PATTERN = {
+  group: SCREEN_IMPORTS,
+  message: "An adapter knows its port and the platform.",
+};
+
+const PORT_PATTERN = {
+  group: [...SCREEN_IMPORTS, "@tauri-apps/**", "**/adapters/**"],
+  message: "A port is types: it knows nobody.",
+};
+
+/** The blocks of the UI package know neither the shell nor where data comes from. */
+const BLOCK_PATTERN = {
+  group: ["@tauri-apps/**", "pinia", "@pinia/**", "**/adapters/**", "**/ports/**"],
+  message: PRESENTATIONAL_MESSAGE,
 };
 
 const TEST_FILES = ["**/tests/**", "**/*.test.ts", "**/*.spec.ts"];
@@ -113,6 +173,13 @@ export default defineConfig({
       "vitest/expect-expect": ["error", { assertFunctionNames: ["expect", "expect*"] }],
     },
     overrides: [
+      // Before the rule of domain/, which replaces it there.
+      {
+        files: ["packages/core/ui/src/**"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [BLOCK_PATTERN] }],
+        },
+      },
       {
         files: ["packages/core/*/src/domain/**"],
         rules: {
@@ -121,6 +188,49 @@ export default defineConfig({
             "error",
             { object: "Date", property: "now", message: "Use a clock port." },
           ],
+        },
+      },
+      // From the widest to the narrowest: the last one that matches a file is the one that applies.
+      {
+        files: ["apps/*/*/src/**"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [TAURI_PATTERN] }],
+        },
+      },
+      {
+        files: ["apps/*/*/src/features/*/*/**"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: FEATURE_PATTERNS }],
+        },
+      },
+      {
+        files: ["apps/*/*/src/features/*/composables/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...FEATURE_PATTERNS, COMPOSABLE_PATTERN] },
+          ],
+        },
+      },
+      {
+        files: ["apps/*/*/src/features/*/components/**"],
+        rules: {
+          "no-restricted-imports": [
+            "error",
+            { patterns: [...FEATURE_PATTERNS, ...PRESENTATIONAL_PATTERNS] },
+          ],
+        },
+      },
+      {
+        files: ["apps/*/*/src/**/adapters/**"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [FEATURE_OWN_PATTERN, ADAPTER_PATTERN] }],
+        },
+      },
+      {
+        files: ["apps/*/*/src/**/ports/**"],
+        rules: {
+          "no-restricted-imports": ["error", { patterns: [FEATURE_OWN_PATTERN, PORT_PATTERN] }],
         },
       },
       {

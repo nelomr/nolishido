@@ -4,7 +4,7 @@
 
 // What a component draws, read back from its server rendering with the parser that `vue` ships, so that
 // a test asks for elements, names and texts rather than for a piece of markup.
-import { type Component, createSSRApp } from "vue";
+import { type App, type Component, createSSRApp } from "vue";
 import { parse } from "vue/compiler-sfc";
 import { renderToString } from "vue/server-renderer";
 
@@ -25,10 +25,23 @@ export interface DrawnText {
   readonly isolation: MarkupElement | null;
 }
 
+/** The markup of an app. A warning of Vue while it draws, such as a wrong prop, is an error. */
+export const renderedWithoutWarnings = async (app: App): Promise<string> => {
+  const warnings: string[] = [];
+  app.config.warnHandler = (message) => {
+    warnings.push(message);
+  };
+  const html = await renderToString(app);
+  if (warnings.length > 0) {
+    throw new Error(`Vue warned while drawing: ${warnings.join("; ")}`);
+  }
+  return html;
+};
+
 export const rendered = (
   component: Component,
   props: Record<string, unknown> = {},
-): Promise<string> => renderToString(createSSRApp(component, props));
+): Promise<string> => renderedWithoutWarnings(createSSRApp(component, props));
 
 const collapsed = (text: string): string => text.replaceAll(/\s+/g, " ").trim();
 

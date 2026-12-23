@@ -30,7 +30,7 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
   texts.
 - **Request and answer.** `build_request` gives the path and query of the one request of a question type for
   the values given, with no host, and sends nothing; `render_answer` gives the lines of its answer from the
-  response.
+  response, each with its pieces; `readable_response` gives the whole response as text for people.
 
 The formats are described in
 [pack.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/pack.md) and
@@ -73,6 +73,57 @@ fn show(pack: &VerifiedPack, asked: &str) {
         }
     }
 }
+```
+
+## Show an answer
+
+A line of an answer may hold text received in the response. Its pieces, joined, are its text, and they say who
+wrote each part: the words are the pack's, and a value counts as received whole. So an app can mark what was
+received, and never pass it on as its own words:
+
+```rust
+use nolishido_pack::{Answer, AnswerLine, LinePiece, ValueForm};
+
+fn show(answer: &Answer) {
+    for line in &answer.lines {
+        match line {
+            AnswerLine::Text { pieces, .. } => pieces.iter().for_each(show_piece),
+            AnswerLine::RowsLeftOut { shown, total, .. } => println!("{shown} of {total} rows"),
+            _ => {}
+        }
+    }
+}
+
+fn show_piece(piece: &LinePiece) {
+    match piece {
+        LinePiece::Words { text, .. } => println!("words: {text}"),
+        LinePiece::Value { form: ValueForm::Missing, text, .. } => println!("not received: {text}"),
+        // Such as "Day to return it", 2030-02-01, read at `loans[].due`.
+        LinePiece::Value { label, path, text, .. } => {
+            println!("received: {} = {text}", label.as_ref().unwrap_or(path));
+        }
+        _ => {}
+    }
+}
+```
+
+`readable_response` gives all that was received, with a member or an item in each line. Line breaks and invisible
+characters are escaped, so nothing received can pass for another member, and the text reads back as the same
+values:
+
+```rust
+let text = nolishido_pack::readable_response(br#"{"title":"Dune","due":null,"copies":[2]}"#)?;
+assert_eq!(
+    text,
+    r#"{
+  "copies": [
+    2
+  ],
+  "due": null,
+  "title": "Dune"
+}"#
+);
+# Ok::<(), nolishido_pack::PreviewError>(())
 ```
 
 ## Stability

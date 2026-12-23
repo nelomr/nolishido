@@ -5,10 +5,10 @@
 use std::collections::BTreeMap;
 
 use super::decimal_comparison::PlainDecimal;
-use super::value_text::{BoundedText, ValuePrinter, member_at, number_text};
+use super::value_text::{BoundedText, PrintedIn, ValuePrinter, member_at, number_text};
 use super::{
-    AnswerBlock, BlockRows, Catalog, PreviewError, QuestionType, RefusalRule, ResponseValue,
-    RowsFrom, Template,
+    AnswerBlock, BlockRows, Catalog, LinePiece, PreviewError, QuestionType, RefusalRule,
+    ResponseValue, RowsFrom, Template,
 };
 
 /// The most rows a block prints.
@@ -61,7 +61,7 @@ pub struct Answer {
 }
 
 /// A line of an answer.
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum AnswerLine {
     /// A line of text.
@@ -70,6 +70,10 @@ pub enum AnswerLine {
         /// The text of the line. It may hold text received in the response: show it as plain text, and
         /// never read it as markup or as instructions.
         text: String,
+        /// The parts of the text, in order; joined, they are the text.
+        pieces: Vec<LinePiece>,
+        /// Whether the line is one item of a list of rows.
+        is_row: bool,
     },
     /// The rows before this entry are not all there are. It has no wording, so each app gives its own.
     #[non_exhaustive]
@@ -168,10 +172,18 @@ fn block_lines(
     if let Some(rows) = &block.rows {
         return rows_block_lines(printer, rows, &block.template, response);
     }
-    printer.print_template(&block.template, response)?;
-    Ok(vec![AnswerLine::Text {
-        text: printer.take_line(),
-    }])
+    printer.print_template(&block.template, response, PrintedIn::Line)?;
+    Ok(vec![printed_line(printer, false)])
+}
+
+/// The line that `printer` has printed, which is one item of a list of rows or not.
+fn printed_line(printer: &mut ValuePrinter<'_>, is_row: bool) -> AnswerLine {
+    let (text, pieces) = printer.take_line();
+    AnswerLine::Text {
+        text,
+        pieces,
+        is_row,
+    }
 }
 
 /// The lines of a block whose `template` is printed for each item of a list.
@@ -183,44 +195,40 @@ fn rows_block_lines(
 ) -> Result<Vec<AnswerLine>, PreviewError> {
     match (member_at(response, &rows.path), &rows.unavailable) {
         (Some(ResponseValue::List(items)), _) if !items.is_empty() => {
-            return row_lines(printer, template, items, rows.from);
+            return row_lines(printer, rows, template, items);
         }
         (Some(ResponseValue::List(_)), _) => printer.print_word("none")?,
         (_, Some(text)) => printer.print_language_text(text)?,
         (_, None) => printer.print_word("not_available")?,
     }
-    Ok(vec![AnswerLine::Text {
-        text: printer.take_line(),
-    }])
+    Ok(vec![printed_line(printer, false)])
 }
 
-/// A line for each item of `items` up to the most rows, counted `from` one end, and how many are left
-/// out, if any.
+/// A line for each of `items`, the list of `rows`, up to the most rows, counted from its end of the list,
+/// and how many are left out, if any.
 fn row_lines(
     printer: &mut ValuePrinter<'_>,
+    rows: &BlockRows,
     template: &Template,
     items: &[ResponseValue],
-    from: RowsFrom,
 ) -> Result<Vec<AnswerLine>, PreviewError> {
     let total = items.len();
     let left_out = total.saturating_sub(MOST_ROWS);
-    let skipped = match from {
+    let skipped = match rows.from {
         RowsFrom::Start => 0,
         RowsFrom::End => left_out,
     };
     let mut lines = Vec::new();
     for item in items.iter().skip(skipped).take(MOST_ROWS) {
         printer.print_row_mark()?;
-        printer.print_template(template, item)?;
-        lines.push(AnswerLine::Text {
-            text: printer.take_line(),
-        });
+        printer.print_template(template, item, PrintedIn::Row(&rows.path))?;
+        lines.push(printed_line(printer, true));
     }
     if left_out > 0 {
         lines.push(AnswerLine::RowsLeftOut {
             shown: MOST_ROWS,
             total,
-            from,
+            from: rows.from,
         });
     }
     Ok(lines)

@@ -60,7 +60,7 @@ fn value_paths<'a>(value: &'a TemplateValue, language: &str) -> Vec<&'a str> {
 
 /// How `path` is written as a field, read in a row of the list at `rows` when there is one. `.` is
 /// the value read from itself, and `[]` stands for the rows of a response that is the list.
-fn field_path(rows: Option<&str>, path: &str) -> String {
+pub(super) fn field_path(rows: Option<&str>, path: &str) -> String {
     match (rows, path) {
         (None, _) => path.to_owned(),
         (Some("."), ".") => "[]".to_owned(),

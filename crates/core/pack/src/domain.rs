@@ -26,16 +26,16 @@ mod verified_pack;
 
 pub(crate) use api_host_policy::require_allowed_host;
 pub use catalog::{
-    Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, Mode, PreviewError, Profile,
-    QuestionType, RowsFrom, Scope, Topic, TypeInput, answer_fields, build_request,
-    is_hidden_character,
+    Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, LinePiece, Mode, PreviewError,
+    Profile, QuestionType, RowsFrom, Scope, Topic, TypeInput, ValueForm, answer_fields,
+    build_request, is_hidden_character,
 };
 pub(crate) use catalog::{
     AnswerBlock, BlockRows, CatalogFault, CatalogParts, ChoiceValues, InputKind, KindForm,
     LanguageText, LanguageTexts, MOST_VALUES, MemberPointer, NameTable, RefusalRule, RequestPart,
     ResponseNumber, ResponseValue, Template, TemplateValue, ValueFormat, ValuePattern, ValueSplit,
-    WireParameter, answer_from, answered_type, require_bounded_values, require_declared_names,
-    require_given_inputs,
+    WireParameter, answer_from, answered_type, readable_text, require_bounded_values,
+    require_declared_names, require_given_inputs,
 };
 pub use install_request::{InstallMetadata, InstallPorts, InstallRequest};
 pub use installed_pack::InstalledPack;

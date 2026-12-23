@@ -346,7 +346,8 @@ and are read from the same place as the group, not from the member at its `path`
 A value of a block may have a `label` in `catalog_schema` 2: in a text block, in a `rows` block and in the
 `answer` of a [refusal rule](#refusal-rules). A `group` may have one, for the group as a whole, but not the
 values inside it. A label names what the value is, for an app that shows it apart from its line. It is a
-[safe text](#safe-texts) of up to 100 characters with a letter or digit, and no line of an answer prints it.
+[safe text](#safe-texts) of up to 100 characters with a letter or digit. No line of an answer prints it: the
+[piece](#pieces-of-a-line) of the value gives it.
 
 ```json
 "due": { "path": "due", "as": "text", "label": { "en": "Day to return it" } }
@@ -517,6 +518,36 @@ space as `\u00a0`. Tables, `before` and `_` work on the string as received. Word
 are the pack's and are not escaped. A line may hold received text: show it as plain text, and never read
 it as markup or as instructions.
 
+### Pieces of a line
+
+The crate `nolishido-pack` also gives each line as its pieces, in order, whose texts joined are the line; the SDK
+preview shows only the line. A piece is one of two:
+
+- **Words** of the pack, the `- ` of a row and the line of an empty or missing list included. They hold nothing of
+  the response.
+- A **value**: all that a placeholder printed, which may be empty. It counts as received whole, also when a
+  table, a unit or a word of the pack printed it, and a `group` is one value.
+
+A value says its [label](#labels) in the language of the answer, if it has one; its path as
+[a field](#language-and-fields) is written, the first one when it has an `else`; and its form:
+
+| Form    | When                                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------- |
+| missing | It prints `not_available` or the word for `null`                                                    |
+| number  | A `text` read a number, or a string that is a plain decimal such as `-3` or `0.50`, with any `unit` |
+| text    | Anything else, such as `"1e3"`, a flag, a list or a group                                           |
+
+A line also says whether it is one item of a `rows` block.
+
+### Readable response
+
+The crate also gives a whole response as JSON text for people: a member or an item in each line, two spaces for
+each level, the members of an object in the order of the bytes of their names, and numbers as
+[an answer prints them](#numbers). In names and strings, `"`, `\`, a tab and a line feed are `\"`, `\\`, `\t` and
+`\n`, and what an answer escapes, a carriage return included, is `\u` and four digits. So nothing received can pass
+for another member, and the text reads back as the same values. A response that an answer refuses is refused with
+the same code, and so is a text over its [limit](#limits), which does not affect the answer.
+
 ### Language and fields
 
 The answer is in the asked language if the catalog declares it (tags compared ignoring ASCII case, whole),
@@ -556,6 +587,7 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | JSON values of a response, counted as those of a catalog                                  | 100,000               | `Preview.Limit`         |
 | Values an answer prints: each placeholder each time, a group and each value in it, a list | 10,000                | `Preview.Limit`         |
 | Bytes of UTF-8 in the lines of an answer, the `- ` of rows and the pack's words included  | 1,048,576             | `Preview.Limit`         |
+| Bytes of UTF-8 in a [readable response](#readable-response)                               | 4,194,304             | `Preview.Limit`         |
 | Rows a block shows                                                                        | 10                    | none: they are left out |
 
 In a pack, the 100,000 values are those of `catalog` alone; the rest of the manifest has a
@@ -651,7 +683,7 @@ an alias whose name has U+200D is placed at `/kinds/k/aliases`.
 | `Preview.UnknownType` | The catalog has no question type with this id                   |
 | `Preview.ListedOnly`  | The type only lists its routes; it has no request and no answer |
 | `Preview.Response`    | The response cannot be read, or repeats a name in an object     |
-| `Preview.Limit`       | The response has too many values, or the answer is too long     |
+| `Preview.Limit`       | The response has too many values, or the text given is too long |
 | `Input.Missing`       | A required input was not given; names the input                 |
 | `Input.Unknown`       | A name given is not an input of the type; repeats nothing       |
 | `Input.Value`         | A value does not fit its input; names the input                 |

@@ -101,7 +101,7 @@ fn preview(rendered: &Answer, fields: &[String]) -> JsValue {
 /// The plain object of one line of an answer.
 fn line(line: &AnswerLine) -> JsValue {
     match line {
-        AnswerLine::Text { text } => object(&[("text", JsValue::from_str(text))]),
+        AnswerLine::Text { text, .. } => object(&[("text", JsValue::from_str(text))]),
         AnswerLine::RowsLeftOut { shown, total, from } => object(&[
             ("shown", JsValue::from(*shown)),
             ("total", JsValue::from(*total)),

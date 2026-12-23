@@ -25,4 +25,4 @@ pub use catalog_json::parse_catalog;
 pub use pack_installation::install;
 pub use pack_validation::{PublisherKeyPair, validate_pack};
 pub use pack_verification::verify_pack;
-pub use response_json::render_answer;
+pub use response_json::{readable_response, render_answer};

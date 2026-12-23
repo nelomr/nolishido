@@ -5,17 +5,20 @@
 use std::fmt::Write;
 use std::{iter, mem};
 
+use super::answer_fields::field_path;
+use super::decimal_comparison::PlainDecimal;
+use super::line_pieces::WrittenLine;
 use super::text_check::is_plain_character;
 use super::{
-    CatalogParts, LanguageText, NameTable, PreviewError, ResponseNumber, ResponseValue, Template,
-    TemplateValue, ValueFormat,
+    CatalogParts, LanguageText, LinePiece, NameTable, PreviewError, ResponseNumber, ResponseValue,
+    Template, TemplateValue, ValueForm, ValueFormat,
 };
 
 /// What an answer prints, with the room it has left. There is one for the whole of an answer, and
 /// nothing gives it room again, so the limits hold over all its lines.
 pub(crate) struct BoundedText {
     /// The line being written.
-    line: String,
+    line: WrittenLine,
     values_left: usize,
     bytes_left: usize,
 }
@@ -24,7 +27,7 @@ impl BoundedText {
     /// A text with room for `most_values` printed values and `most_bytes` of UTF-8.
     pub(crate) fn new(most_values: usize, most_bytes: usize) -> Self {
         Self {
-            line: String::new(),
+            line: WrittenLine::default(),
             values_left: most_values,
             bytes_left: most_bytes,
         }
@@ -36,17 +39,28 @@ impl BoundedText {
         Ok(())
     }
 
-    /// Adds `piece` to the line, when there is room for the whole of it.
-    fn push(&mut self, piece: &str) -> Result<(), PreviewError> {
-        self.bytes_left = room_after(self.bytes_left, piece.len())?;
-        self.line.push_str(piece);
+    /// Adds `part` to the line, when there is room for the whole of it.
+    fn push(&mut self, part: &str) -> Result<(), PreviewError> {
+        self.bytes_left = room_after(self.bytes_left, part.len())?;
+        self.line.push(part);
         Ok(())
     }
 }
 
 /// The room left of `room` once `used` is taken; [`PreviewError::Limit`] when it does not fit.
-fn room_after(room: usize, used: usize) -> Result<usize, PreviewError> {
+pub(super) fn room_after(room: usize, used: usize) -> Result<usize, PreviewError> {
     room.checked_sub(used).ok_or(PreviewError::Limit)
+}
+
+/// Where the values of a template are printed.
+#[derive(Clone, Copy)]
+pub(crate) enum PrintedIn<'a> {
+    /// A line of a block that is printed once: each value is a piece of it.
+    Line,
+    /// The line of a row of the list at this path: each value is a piece of it.
+    Row(&'a str),
+    /// A group, whose values are all in the piece of the group.
+    Group,
 }
 
 /// Prints the values of a response in one language, with the words and the tables of a catalog, on the
@@ -71,9 +85,9 @@ impl<'a> ValuePrinter<'a> {
         }
     }
 
-    /// The line printed so far; the next one starts empty.
-    pub(crate) fn take_line(&mut self) -> String {
-        mem::take(&mut self.text.line)
+    /// The text of the line printed so far and its pieces; the next one starts empty.
+    pub(crate) fn take_line(&mut self) -> (String, Vec<LinePiece>) {
+        mem::take(&mut self.text.line).finish()
     }
 
     /// Prints `template`, read once from the left, each placeholder replaced by its value in `source`.
@@ -81,12 +95,13 @@ impl<'a> ValuePrinter<'a> {
         &mut self,
         template: &Template,
         source: &ResponseValue,
+        printed_in: PrintedIn<'_>,
     ) -> Result<(), PreviewError> {
         let (before, placeholders) = template_parts(self.in_language(&template.text));
         self.text.push(before)?;
         for (name, after) in placeholders {
             if let Some(value) = template.values.get(name) {
-                self.print_value(value, source)?;
+                self.print_value(value, source, printed_in)?;
             }
             self.text.push(after)?;
         }
@@ -121,12 +136,36 @@ impl<'a> ValuePrinter<'a> {
         text.get(self.language).map_or("", String::as_str)
     }
 
-    /// Prints the first member of `value` that its format reads, else the word for the last one.
+    /// Prints `value`, as a piece of the line unless it is in a group.
     fn print_value(
         &mut self,
         value: &TemplateValue,
         source: &ResponseValue,
+        printed_in: PrintedIn<'_>,
     ) -> Result<(), PreviewError> {
+        let rows = match printed_in {
+            PrintedIn::Group => return self.print_first_read(value, source).map(drop),
+            PrintedIn::Line => None,
+            PrintedIn::Row(path) => Some(path),
+        };
+        self.text.line.end_words();
+        let form = self.print_first_read(value, source)?;
+        let label = value.label.as_ref().map(|label| self.in_language(label));
+        self.text.line.end_value(
+            label.map(str::to_owned),
+            field_path(rows, &value.path),
+            form,
+        );
+        Ok(())
+    }
+
+    /// Prints the first member of `value` that its format reads, else the word for the last one, and says
+    /// the form of what it read.
+    fn print_first_read(
+        &mut self,
+        value: &TemplateValue,
+        source: &ResponseValue,
+    ) -> Result<ValueForm, PreviewError> {
         self.text.count_value()?;
         let mut last_read = None;
         for path in iter::once(&value.path).chain(&value.second_path) {
@@ -134,10 +173,11 @@ impl<'a> ValuePrinter<'a> {
             if let Some(member) = last_read
                 && self.print_member(&value.format, member, source)?
             {
-                return Ok(());
+                return Ok(form_of(&value.format, member));
             }
         }
-        self.print_word(missing_word(value, last_read))
+        self.print_word(missing_word(value, last_read))?;
+        Ok(ValueForm::Missing)
     }
 
     /// Prints `member` as `format` and says whether it did: a member of a type the format does not read
@@ -168,7 +208,9 @@ impl<'a> ValuePrinter<'a> {
                 self.print_list(table.as_ref(), items)
             }
             (ValueFormat::Group(_), ResponseValue::Null) => return Ok(false),
-            (ValueFormat::Group(template), _) => self.print_template(template, source),
+            (ValueFormat::Group(template), _) => {
+                self.print_template(template, source, PrintedIn::Group)
+            }
             _ => return Ok(false),
         }?;
         Ok(true)
@@ -238,6 +280,19 @@ impl<'a> ValuePrinter<'a> {
     fn table_text(&self, table: &str, key: &str) -> Option<&'a str> {
         let text = self.catalog.tables.get(table)?.get(key)?;
         Some(self.in_language(text))
+    }
+}
+
+/// The form of a `member` that `format` reads.
+fn form_of(format: &ValueFormat, member: &ResponseValue) -> ValueForm {
+    match (format, member) {
+        (ValueFormat::Text { .. }, ResponseValue::Number(_)) => ValueForm::Number,
+        (ValueFormat::Text { .. }, ResponseValue::Text(received))
+            if PlainDecimal::read(received).is_some() =>
+        {
+            ValueForm::Number
+        }
+        _ => ValueForm::Text,
     }
 }
 
@@ -315,7 +370,7 @@ fn escaped(received: &str) -> String {
 }
 
 /// Adds `character` to `text` as an escape for each of its UTF-16 units.
-fn push_escapes(text: &mut String, character: char) {
+pub(super) fn push_escapes(text: &mut String, character: char) {
     for unit in character.encode_utf16(&mut [0; 2]) {
         // Writing to a `String` cannot fail.
         let _ = write!(text, "\\u{unit:04x}");

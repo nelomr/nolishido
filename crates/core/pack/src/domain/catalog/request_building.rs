@@ -12,6 +12,10 @@ use super::{Catalog, PreviewError, RequestPart, answered_type};
 /// The one request of a question type for the values of `inputs`, by input name, as given: its route,
 /// then `?` and the query when there is one, with no host. It is sent as a `GET` with no body.
 ///
+/// It only checks that the values fit the catalog: no guard has searched them for a secret, no check has
+/// said that they are genuine and no person has seen what would be sent. To send a request, make a plan with
+/// `Engine::plan` of the crate `nolishido-engine`, and send the request that the plan gives.
+///
 /// # Errors
 ///
 /// [`PreviewError`] with the first fault, in this order: `Preview.UnknownType` when the catalog has no

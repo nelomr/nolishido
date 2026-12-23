@@ -95,7 +95,7 @@ pub(crate) fn answer_from(
     request: &AnswerRequest<'_>,
     response: &ResponseValue,
 ) -> Result<Answer, PreviewError> {
-    let language = answer_language(&catalog.parts().languages, request.language);
+    let language = catalog.language(request.language);
     let refusal = question_type
         .refusals
         .iter()
@@ -150,16 +150,6 @@ fn is_within(limit: &str, member: Option<&ResponseValue>) -> bool {
         (Some(amount), Some(limit)) => amount <= limit,
         _ => false,
     }
-}
-
-/// The one of `languages` that is `asked`, ignoring ASCII case, else the first. A checked catalog
-/// declares at least one.
-fn answer_language<'a>(languages: &'a [String], asked: &str) -> &'a str {
-    languages
-        .iter()
-        .find(|language| language.eq_ignore_ascii_case(asked))
-        .or(languages.first())
-        .map_or("", String::as_str)
 }
 
 /// The lines of `block`; none when it depends on a member that `response` lacks.

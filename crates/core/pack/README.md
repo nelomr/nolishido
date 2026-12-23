@@ -26,7 +26,8 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
 - **Validate.** `validate_pack` checks a signed envelope against the public keys of its publisher, with no
   registry, for the tool that authors a pack.
 - **Catalog.** `parse_catalog` reads a catalog of `catalog_schema` 1 or 2 and checks it; a loaded pack gives
-  its own. A checked catalog gives its languages, scopes and question types.
+  its own. A checked catalog gives its languages, scopes, topics, profiles and question types, with their
+  texts.
 - **Request and answer.** `build_request` gives the path and query of the one request of a question type for
   the values given, with no host, and sends nothing; `render_answer` gives the lines of its answer from the
   response.
@@ -34,6 +35,45 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
 The formats are described in
 [pack.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/pack.md) and
 [catalog-format.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md).
+
+## Read a loaded pack
+
+A loaded pack gives its name, its legal text, the modules it requires and its catalog. Ask the catalog which
+of its languages to read in, then read every text in that one: a language spelled in another way gives nothing.
+This lists what the pack of a library says, under the topics of its catalog:
+
+```rust
+use nolishido_pack::VerifiedPack;
+
+fn show(pack: &VerifiedPack, asked: &str) {
+    let catalog = pack.catalog();
+    // `EN` gives `en`; a language that the catalog lacks gives its first one.
+    let language = catalog.language(asked);
+    println!("{}", pack.name(language).unwrap_or_default());
+    println!("{}", pack.legal_text(language).unwrap_or_default());
+    for module in pack.required_modules() {
+        println!("requires {}", module.as_str());
+    }
+    for topic in catalog.topics() {
+        println!("{}", topic.title(language).unwrap_or_default());
+        for question_type in catalog.question_types().filter(|one| one.topic() == topic.id()) {
+            // Such as "Loans of a reader at a branch".
+            println!("  {}", question_type.title(language).unwrap_or_default());
+            for input in question_type.inputs() {
+                println!(
+                    "    {}: {}",
+                    input.description(language).unwrap_or_default(),
+                    catalog.hint(input, language).unwrap_or_default(),
+                );
+                // The name that people use for what would be sent, such as `Main Desk` for `central`.
+                if let Some(name) = catalog.name_of(input, "central") {
+                    println!("    central is {name}");
+                }
+            }
+        }
+    }
+}
+```
 
 ## Stability
 

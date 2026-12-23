@@ -39,6 +39,38 @@ impl QuestionType {
         self.scope.as_deref()
     }
 
+    /// The title of the type in `language`, one that the catalog declares, spelled as it spells it;
+    /// nothing in another one.
+    #[must_use]
+    pub fn title(&self, language: &str) -> Option<&str> {
+        self.title.get(language).map(String::as_str)
+    }
+
+    /// The example questions of the type in `language`, one that the catalog declares, spelled as it
+    /// spells it; nothing in another one.
+    #[must_use]
+    pub fn examples(&self, language: &str) -> Option<&[String]> {
+        self.examples.get(language).map(Vec::as_slice)
+    }
+
+    /// The id of the topic of the type.
+    #[must_use]
+    pub fn topic(&self) -> &str {
+        &self.topic
+    }
+
+    /// The ids of the profiles of the type, as the catalog lists them.
+    #[must_use]
+    pub fn profiles(&self) -> &[String] {
+        &self.profiles
+    }
+
+    /// The routes of the type, as the catalog writes them.
+    #[must_use]
+    pub fn routes(&self) -> &[String] {
+        &self.routes
+    }
+
     /// The words that name the type in a question: each language, by its tag, with its words.
     pub fn keywords(&self) -> impl Iterator<Item = (&str, &[String])> {
         texts_by_language(&self.keywords)
@@ -90,6 +122,19 @@ impl TypeInput {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// What the input is, for people, in `language`, one that the catalog declares, spelled as it spells
+    /// it; nothing in another one.
+    #[must_use]
+    pub fn description(&self, language: &str) -> Option<&str> {
+        self.description.get(language).map(String::as_str)
+    }
+
+    /// Whether a request sends the value of the input.
+    #[must_use]
+    pub fn is_sent(&self) -> bool {
+        self.send.is_some()
     }
 
     /// The id of the kind of its values.

@@ -18,7 +18,7 @@ use super::catalog_json::{
 use super::unique_name_map::UniqueNameMap;
 use crate::domain::{
     AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, ChoiceValues, InputKind,
-    KindForm, LanguageText, LanguageTexts, MemberPointer, NameTable, Profile, QuestionType,
+    KindForm, LanguageText, LanguageTexts, MemberPointer, Mode, NameTable, Profile, QuestionType,
     RefusalRule, RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput,
     ValueFormat, ValuePattern, ValueSplit, WireParameter,
 };
@@ -114,17 +114,13 @@ fn scope(at: &MemberPointer<'_>, dto: ScopeDto) -> Checked<Scope> {
 }
 
 fn profile(at: &MemberPointer<'_>, dto: ProfileDto) -> Checked<Profile> {
-    require(
-        matches!(
-            dto.default_mode.as_str(),
-            "minimal" | "balanced" | "extended"
-        ),
-        &at.member("default_mode"),
-    )?;
+    let default_mode =
+        Mode::from_name(&dto.default_mode).ok_or_else(|| shape(&at.member("default_mode")))?;
     Ok(Profile {
         id: dto.id,
         title: language_text(dto.title),
         description: language_text(dto.description),
+        default_mode,
     })
 }
 

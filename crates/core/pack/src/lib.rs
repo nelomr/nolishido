@@ -7,12 +7,17 @@
 mod adapters;
 mod domain;
 
+/// Compiles the examples of the README as documentation tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 pub use adapters::{
     PublisherKeyPair, install, parse_catalog, render_answer, validate_pack, verify_pack,
 };
 pub use domain::{
     Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, EntryField, InstallMetadata,
-    InstallPorts, InstallRequest, InstalledPack, LoadRequest, MemberFault, Oversize, PackError,
-    PreviewError, QuestionType, RowsFrom, Scope, Section, TypeInput, VerifiedPack, answer_fields,
-    build_request, is_hidden_character,
+    InstallPorts, InstallRequest, InstalledPack, LoadRequest, MemberFault, Mode, Oversize,
+    PackError, PreviewError, Profile, QuestionType, RowsFrom, Scope, Section, Topic, TypeInput,
+    VerifiedPack, answer_fields, build_request, is_hidden_character,
 };

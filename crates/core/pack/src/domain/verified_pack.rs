@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-use nolishido_trust::{ApiHost, KeyId, PackId, PublisherId, Version};
+use nolishido_trust::{ApiHost, KeyId, ModuleId, PackId, PublisherId, Version};
 
 use super::{Catalog, Manifest};
 
@@ -52,6 +52,25 @@ impl VerifiedPack {
     #[must_use]
     pub fn catalog(&self) -> &Catalog {
         &self.catalog
+    }
+
+    /// The name of the pack in `language`, one that the catalog declares, spelled as it spells it;
+    /// nothing in another one.
+    #[must_use]
+    pub fn name(&self, language: &str) -> Option<&str> {
+        self.manifest.name(language)
+    }
+
+    /// The legal text of the pack in `language`, one that the catalog declares, spelled as it spells it;
+    /// nothing in another one.
+    #[must_use]
+    pub fn legal_text(&self, language: &str) -> Option<&str> {
+        self.manifest.legal_text(language)
+    }
+
+    /// The modules the pack requires, each once, in alphabetical order.
+    pub fn required_modules(&self) -> impl Iterator<Item = &ModuleId> {
+        self.manifest.modules().iter()
     }
 
     /// The distinct keys of the publisher that signed the pack.

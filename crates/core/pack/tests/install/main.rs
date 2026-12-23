@@ -58,6 +58,8 @@
 //! - load path refuses on its own (through `verify_pack` alone): an envelope of another payload
 //!   type, a manifest given as a JSON array, and an oversized envelope;
 //! - catalog of a loaded pack: the sample pack, loaded with its record;
+//! - name, legal text and modules of a loaded pack: the texts in each declared language and the modules
+//!   each once, and a pack with no required module;
 //! - loaded pack is the one recorded: a record of another hash, of another id and of another version,
 //!   an envelope cut short, and a digest that cannot be computed;
 //! - install reports what to record: the publisher and the SHA-256 of the installed envelope;
@@ -85,6 +87,7 @@ mod install_of_a_signed_version;
 mod install_reports_what_to_record;
 mod installed_pack_runs_offline;
 mod load_path_refuses_on_its_own;
+mod loaded_pack_gives_its_texts;
 mod loaded_pack_is_the_one_recorded;
 mod media_types_of_assets;
 mod names_and_legal_texts;

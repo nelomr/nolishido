@@ -145,6 +145,10 @@
             "not_beside": {
               "en": ["days"]
             },
+            "when_left_out": {
+              "en": "Loans of any balance"
+            },
+            "counts": "branch",
             "description": {
               "en": "The highest balance to accept"
             }
@@ -163,6 +167,9 @@
               },
               "count": {
                 "path": "count",
+                "label": {
+                  "en": "Books on loan"
+                },
                 "as": "text"
               }
             }
@@ -268,8 +275,21 @@
               "in": "query",
               "name": "since"
             }
+          },
+          {
+            "name": "until",
+            "kind": "date",
+            "required": false,
+            "description": {
+              "en": "The last day to show"
+            },
+            "send": {
+              "in": "query",
+              "name": "until"
+            }
           }
         ],
+        "by_order": ["from", "until"],
         "routes": ["/v1/events"],
         "answer": [
           {

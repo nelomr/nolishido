@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-/// Why an answer was not rendered, the fields of a question type not listed, or a request not built. It
-/// holds nothing of the response, and of the inputs only the name the question type declares.
-#[derive(Debug, thiserror::Error)]
+/// Why an answer was not rendered, a response not given as readable text, the fields of a question type not
+/// listed, or a request not built. It holds nothing of the response, and of the inputs only the name the question type declares.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{}", self.code())]
 #[non_exhaustive]
 pub enum PreviewError {
@@ -14,7 +14,8 @@ pub enum PreviewError {
     ListedOnly,
     /// The response cannot be read, or repeats a name in an object.
     Response,
-    /// The response holds too many values, or the answer prints too many values or bytes.
+    /// The response holds too many values, the answer prints too many values or bytes, or the readable text
+    /// of the response has too many bytes.
     Limit,
     /// A required input was not given.
     #[non_exhaustive]

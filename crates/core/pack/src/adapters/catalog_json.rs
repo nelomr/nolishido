@@ -125,6 +125,8 @@ pub(super) struct TypeDto {
     pub(super) examples: LanguageTextsDto,
     pub(super) keywords: LanguageTextsDto,
     pub(super) inputs: Vec<JsonObject<InputDto>>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) by_order: Option<Vec<String>>,
     pub(super) routes: Vec<String>,
     #[serde(default, deserialize_with = "present")]
     pub(super) listed_only: Option<bool>,
@@ -151,6 +153,10 @@ pub(super) struct InputDto {
     pub(super) only_marked: Option<bool>,
     #[serde(default, deserialize_with = "present")]
     pub(super) not_beside: Option<LanguageTextsDto>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) when_left_out: Option<LanguageTextDto>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) counts: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -220,6 +226,8 @@ pub(super) struct ValueDto {
     pub(super) text: Option<LanguageTextDto>,
     #[serde(default, deserialize_with = "present")]
     pub(super) values: Option<UniqueNameMap<JsonObject<ValueDto>>>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) label: Option<LanguageTextDto>,
 }
 
 /// Parses a catalog: its `catalog_schema`, then its number of values, then the strict

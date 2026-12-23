@@ -67,13 +67,15 @@ pub(crate) struct ManifestParts {
     pub(crate) assets: Vec<(String, String)>,
 }
 
-/// The members of a pack manifest the install reads: its bare ids, its version, the API host it
-/// names and the modules it requires.
+/// The members of a pack manifest the install and a loaded pack read: its bare ids, its version, its
+/// name and legal text, the API host it names and the modules it requires.
 #[derive(Debug)]
 pub(crate) struct Manifest {
     id: PackId,
     publisher: PublisherId,
     version: Version,
+    name: LanguageText,
+    legal_text: LanguageText,
     api_host: ApiHost,
     modules: BTreeSet<ModuleId>,
 }
@@ -91,6 +93,8 @@ impl Manifest {
             id: PackId::new(parts.id),
             publisher: PublisherId::new(parts.publisher),
             version: Version::new(parts.version),
+            name: parts.name,
+            legal_text: parts.disclaimer,
             api_host: one_api_host(parts.api_hosts)?,
             modules: module_set(parts.required_modules),
         })
@@ -109,6 +113,16 @@ impl Manifest {
     /// The pack version.
     pub(crate) fn version(&self) -> Version {
         self.version
+    }
+
+    /// The name of the pack in `language`, spelled as the catalog spells it.
+    pub(crate) fn name(&self, language: &str) -> Option<&str> {
+        self.name.get(language).map(String::as_str)
+    }
+
+    /// The legal text of the pack in `language`, spelled as the catalog spells it.
+    pub(crate) fn legal_text(&self, language: &str) -> Option<&str> {
+        self.legal_text.get(language).map(String::as_str)
     }
 
     /// The one host of the `api` section.

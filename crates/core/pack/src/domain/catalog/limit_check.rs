@@ -111,6 +111,7 @@ fn require_bounded_type(
     for (name, entries) in [
         ("profiles", question_type.profiles.len()),
         ("inputs", question_type.inputs.len()),
+        ("by_order", question_type.by_order.len()),
         ("routes", question_type.routes.len()),
         ("refusals", question_type.refusals.len()),
     ] {
@@ -138,9 +139,10 @@ fn require_bounded_text(
     text: &ReadableText<'_>,
 ) -> Result<(), CatalogError> {
     match text {
-        ReadableText::Plain(text) | ReadableText::Template(text) => {
-            require_at_most(MOST_ENTRIES, text.len(), at)
-        }
+        ReadableText::Plain(text)
+        | ReadableText::Template(text)
+        | ReadableText::Label(text)
+        | ReadableText::WhenLeftOut(text) => require_at_most(MOST_ENTRIES, text.len(), at),
         ReadableText::List(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {

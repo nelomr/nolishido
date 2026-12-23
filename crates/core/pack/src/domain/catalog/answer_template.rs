@@ -51,6 +51,8 @@ pub(crate) struct TemplateValue {
     /// The id of the word that stands for `null`.
     pub(crate) null_word: Option<String>,
     pub(crate) format: ValueFormat,
+    /// The name of the value for people, which no line prints.
+    pub(crate) label: Option<LanguageText>,
 }
 
 /// How a value of the response is printed; a table and a unit are given by id.

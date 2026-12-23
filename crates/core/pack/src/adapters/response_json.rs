@@ -14,7 +14,7 @@ use super::unique_name_map::UniqueNameMap;
 use super::value_count::holds_more_values;
 use crate::domain::{
     Answer, AnswerRequest, Catalog, MOST_VALUES, PreviewError, ResponseNumber, ResponseValue,
-    answer_from, answered_type, require_declared_names, require_given_inputs,
+    answer_from, answered_type, readable_text, require_declared_names, require_given_inputs,
 };
 
 /// Renders the answer of a question type from one response: its values are copied as received, never
@@ -37,6 +37,19 @@ pub fn render_answer(
     require_given_inputs(question_type, request.inputs)?;
     let response = read_response(request.response)?;
     answer_from(catalog, question_type, request, &response)
+}
+
+/// The JSON text `response` as people read it: a member or an item in each line, two spaces for each level,
+/// the members of an object in the order of the bytes of their names, and each number as an answer prints
+/// it. Nothing received can add a line or hide in one: a quotation mark, a backslash, a tab, a line feed and
+/// what an answer escapes are JSON escapes, so the text reads back as the same values.
+///
+/// # Errors
+///
+/// [`PreviewError::Response`] and [`PreviewError::Limit`] for a response that [`render_answer`] refuses with
+/// them, and [`PreviewError::Limit`] when the text passes 4,194,304 bytes.
+pub fn readable_response(response: &[u8]) -> Result<String, PreviewError> {
+    readable_text(&read_response(response)?)
 }
 
 /// The value of the JSON text `response`, whose values are only counted before any of them is built.

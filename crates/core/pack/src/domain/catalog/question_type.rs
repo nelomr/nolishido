@@ -16,6 +16,8 @@ pub struct QuestionType {
     pub(crate) examples: LanguageTexts,
     pub(crate) keywords: LanguageTexts,
     pub(crate) inputs: Vec<TypeInput>,
+    /// The names of the inputs whose values the order tells apart; none when the catalog lists none.
+    pub(crate) by_order: Vec<String>,
     pub(crate) routes: Vec<String>,
     /// Whether the type only shows its routes, and answers nothing.
     pub(crate) listed_only: bool,
@@ -37,6 +39,38 @@ impl QuestionType {
         self.scope.as_deref()
     }
 
+    /// The title of the type in `language`, one that the catalog declares, spelled as it spells it;
+    /// nothing in another one.
+    #[must_use]
+    pub fn title(&self, language: &str) -> Option<&str> {
+        self.title.get(language).map(String::as_str)
+    }
+
+    /// The example questions of the type in `language`, one that the catalog declares, spelled as it
+    /// spells it; nothing in another one.
+    #[must_use]
+    pub fn examples(&self, language: &str) -> Option<&[String]> {
+        self.examples.get(language).map(Vec::as_slice)
+    }
+
+    /// The id of the topic of the type.
+    #[must_use]
+    pub fn topic(&self) -> &str {
+        &self.topic
+    }
+
+    /// The ids of the profiles of the type, as the catalog lists them.
+    #[must_use]
+    pub fn profiles(&self) -> &[String] {
+        &self.profiles
+    }
+
+    /// The routes of the type, as the catalog writes them.
+    #[must_use]
+    pub fn routes(&self) -> &[String] {
+        &self.routes
+    }
+
     /// The words that name the type in a question: each language, by its tag, with its words.
     pub fn keywords(&self) -> impl Iterator<Item = (&str, &[String])> {
         texts_by_language(&self.keywords)
@@ -51,6 +85,14 @@ impl QuestionType {
     #[must_use]
     pub fn is_listed_only(&self) -> bool {
         self.listed_only
+    }
+
+    /// The names of the inputs whose values the order in which they are given tells apart, in the order of
+    /// the inputs. In every language, each value is of the first of them that can take it and has none yet.
+    /// None when the catalog says nothing of the order.
+    #[must_use]
+    pub fn by_order(&self) -> &[String] {
+        &self.by_order
     }
 }
 
@@ -70,6 +112,10 @@ pub struct TypeInput {
     pub(crate) only_marked: bool,
     /// The words that, next to a number, say that it is no value of this input.
     pub(crate) not_beside: Option<LanguageTexts>,
+    /// What is asked, for people, when the input gets no value.
+    pub(crate) when_left_out: Option<LanguageText>,
+    /// The name of the input whose value this one is an amount of.
+    pub(crate) counts: Option<String>,
 }
 
 impl TypeInput {
@@ -77,6 +123,19 @@ impl TypeInput {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// What the input is, for people, in `language`, one that the catalog declares, spelled as it spells
+    /// it; nothing in another one.
+    #[must_use]
+    pub fn description(&self, language: &str) -> Option<&str> {
+        self.description.get(language).map(String::as_str)
+    }
+
+    /// Whether a request sends the value of the input.
+    #[must_use]
+    pub fn is_sent(&self) -> bool {
+        self.send.is_some()
     }
 
     /// The id of the kind of its values.
@@ -113,6 +172,23 @@ impl TypeInput {
     /// with its words, which may be none. No language when the input has no such aid.
     pub fn not_beside(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.not_beside.iter().flat_map(texts_by_language)
+    }
+
+    /// What is asked, for people, when the input gets no value, in `language`, one that the catalog declares,
+    /// spelled as it spells it; nothing when the catalog does not say it.
+    #[must_use]
+    pub fn when_left_out(&self, language: &str) -> Option<&str> {
+        self.when_left_out
+            .as_ref()
+            .and_then(|text| text.get(language))
+            .map(String::as_str)
+    }
+
+    /// The name of the input of the same type whose value this input is an amount of, one that is required
+    /// when this one is; nothing when it counts none.
+    #[must_use]
+    pub fn counts(&self) -> Option<&str> {
+        self.counts.as_deref()
     }
 }
 

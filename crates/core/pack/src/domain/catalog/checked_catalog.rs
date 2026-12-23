@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::input_check::input_text;
-use super::input_use_check::require_input_uses;
+use super::input_use_check::{require_counted_inputs, require_input_uses};
 use super::kind_check::require_consistent_kinds;
 use super::language_check::{require_every_language, texts_by_language};
 use super::limit_check::require_limits;
@@ -18,7 +18,7 @@ use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
     AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
-    QuestionType, Template, TypeInput, ValueFormat,
+    Profile, QuestionType, Template, Topic, TypeInput, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -47,6 +47,7 @@ impl Catalog {
         require_input_uses(&catalog.parts)?;
         compile_patterns(&mut catalog.parts.kinds)?;
         require_consistent_kinds(&mut catalog.parts.kinds)?;
+        require_counted_inputs(&catalog.parts)?;
         Ok(catalog)
     }
 
@@ -63,6 +64,55 @@ impl Catalog {
     /// The scopes a question can be limited to, in the order of the catalog; none when it declares none.
     pub fn scopes(&self) -> impl Iterator<Item = &Scope> {
         self.parts.scopes.iter()
+    }
+
+    /// The language that `asked` gives: the declared one it names, ignoring the case of ASCII letters,
+    /// else the first declared one.
+    #[must_use]
+    pub fn language(&self, asked: &str) -> &str {
+        let languages = &self.parts.languages;
+        languages
+            .iter()
+            .find(|language| language.eq_ignore_ascii_case(asked))
+            .or(languages.first())
+            .map_or("", String::as_str)
+    }
+
+    /// The topics, in the order of the catalog.
+    pub fn topics(&self) -> impl Iterator<Item = &Topic> {
+        self.parts.topics.iter()
+    }
+
+    /// The profiles, in the order of the catalog.
+    pub fn profiles(&self) -> impl Iterator<Item = &Profile> {
+        self.parts.profiles.iter()
+    }
+
+    /// The hint of the kind of `input`, one of this catalog, in `language`, one that the catalog declares,
+    /// spelled as it spells it; nothing in another one.
+    #[must_use]
+    pub fn hint(&self, input: &TypeInput, language: &str) -> Option<&str> {
+        self.kind_of(input)
+            .and_then(|kind| kind.hint.get(language))
+            .map(String::as_str)
+    }
+
+    /// The example of the kind of `input`, one of this catalog; nothing when the kind has none.
+    #[must_use]
+    pub fn example(&self, input: &TypeInput) -> Option<&str> {
+        self.kind_of(input).and_then(|kind| kind.example.as_deref())
+    }
+
+    /// The name that stands for `text`, a value that `input`, one of this catalog, would send: the first
+    /// alias of its kind, in alphabetical order of the bytes, whose target is `text` and which is not
+    /// `text`; nothing when there is none.
+    #[must_use]
+    pub fn name_of(&self, input: &TypeInput, text: &str) -> Option<&str> {
+        self.kind_of(input)?
+            .aliases
+            .iter()
+            .find(|(name, target)| *target == text && *name != text)
+            .map(|(name, _)| name.as_str())
     }
 
     /// The question types, answered and listed only, in the order of the catalog.
@@ -158,31 +208,27 @@ impl Scope {
         &self.id
     }
 
+    /// The title of the scope in `language`, one that the catalog declares, spelled as it spells it;
+    /// nothing in another one.
+    #[must_use]
+    pub fn title(&self, language: &str) -> Option<&str> {
+        self.title.get(language).map(String::as_str)
+    }
+
     /// The words that name the scope in a question: each language, by its tag, with its words.
     pub fn keywords(&self) -> impl Iterator<Item = (&str, &[String])> {
         texts_by_language(&self.keywords)
     }
 }
 
-/// A heading that question types are listed under.
-#[derive(Debug)]
-pub(crate) struct Topic {
-    pub(crate) id: String,
-    pub(crate) title: LanguageText,
-}
-
-/// A kind of user that question types are chosen for.
-#[derive(Debug)]
-pub(crate) struct Profile {
-    pub(crate) id: String,
-    pub(crate) title: LanguageText,
-    pub(crate) description: LanguageText,
-}
-
 /// A text of the catalog that people read, given in each language.
 pub(crate) enum ReadableText<'a> {
     Plain(&'a LanguageText),
     Template(&'a LanguageText),
+    /// The label of a value.
+    Label(&'a LanguageText),
+    /// What is asked when an input gets no value.
+    WhenLeftOut(&'a LanguageText),
     /// Keywords, example questions or the words of a reading aid, which a language may have none of.
     List(&'a LanguageTexts),
 }
@@ -206,7 +252,7 @@ impl CatalogParts {
                 .filter_map(|rows| rows.unavailable.as_ref())
                 .try_for_each(|text| visit(&at.member("unavailable"), ReadableText::Plain(text)))?;
             try_each_template_of(at, &block.template, &mut |at, template| {
-                visit(&at.member("text"), ReadableText::Template(&template.text))
+                try_each_template_text(at, template, visit)
             })
         })
     }
@@ -341,7 +387,10 @@ fn try_each_input_text<'a>(
             visit(&at.member(name), ReadableText::List(words))?;
         }
     }
-    Ok(())
+    input
+        .when_left_out
+        .iter()
+        .try_for_each(|text| visit(&at.member("when_left_out"), ReadableText::WhenLeftOut(text)))
 }
 
 fn try_each_block_of<'a>(
@@ -353,6 +402,25 @@ fn try_each_block_of<'a>(
         .iter()
         .enumerate()
         .try_for_each(|(index, block)| visit(&at.entry(index), block))
+}
+
+/// Gives `visit` the text of the `template` at `at`, then the labels of its values.
+fn try_each_template_text<'a>(
+    at: &MemberPointer<'_>,
+    template: &'a Template,
+    visit: Visit<'_, ReadableText<'a>>,
+) -> Result<(), CatalogError> {
+    visit(&at.member("text"), ReadableText::Template(&template.text))?;
+    let values = at.member("values");
+    for (name, value) in &template.values {
+        if let Some(label) = &value.label {
+            visit(
+                &values.member(name).member("label"),
+                ReadableText::Label(label),
+            )?;
+        }
+    }
+    Ok(())
 }
 
 /// Gives `visit` the `template` at `at`, then the ones of its groups.

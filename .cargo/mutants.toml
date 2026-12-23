@@ -177,4 +177,6 @@ examine_globs = [
   "crates/core/engine/src/domain/secret_detector.rs",
   "crates/core/engine/src/domain/value_admission.rs",
   "crates/core/engine/src/domain/value_check.rs",
+  "crates/core/https-client/src/public_address.rs",
+  "crates/core/https-client/src/request.rs",
 ]

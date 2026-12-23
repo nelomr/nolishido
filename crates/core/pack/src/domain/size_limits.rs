@@ -7,8 +7,9 @@
 
 use super::{Oversize, PackError};
 
-/// 25 MiB: the limit on the byte length of the pack envelope bytes.
-const PACK_LIMIT: usize = 26_214_400;
+/// The most bytes that a signed pack may have, its envelope as a whole: 25 MiB (MiB = 2^20 bytes). A pack
+/// of exactly this length is accepted.
+pub const MOST_PACK_BYTES: usize = 26_214_400;
 
 /// 5 MiB: the limit on the byte length of each decoded asset.
 const ASSET_LIMIT: usize = 5_242_880;
@@ -22,7 +23,7 @@ pub(crate) const MOST_MANIFEST_VALUES: usize = 200_000;
 ///
 /// [`PackError::Oversized`] with [`Oversize::Pack`] when `envelope_len` is over the limit.
 pub(crate) fn require_pack_size(envelope_len: usize) -> Result<(), PackError> {
-    if envelope_len > PACK_LIMIT {
+    if envelope_len > MOST_PACK_BYTES {
         Err(PackError::Oversized {
             limit: Oversize::Pack,
         })

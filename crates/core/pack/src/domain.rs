@@ -53,6 +53,7 @@ pub(crate) use registry_entry_check::{
     require_entry, require_entry_size, require_manifest_matches, require_sha256,
 };
 pub(crate) use seen_pack::SeenPack;
+pub use size_limits::MOST_PACK_BYTES;
 pub(crate) use size_limits::{
     MOST_MANIFEST_VALUES, require_asset_size, require_manifest_values, require_pack_size,
 };

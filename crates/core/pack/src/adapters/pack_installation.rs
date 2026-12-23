@@ -10,7 +10,7 @@ use super::pack_verification::{sha256_of, verified_pack};
 use super::publisher_peek::peek_publisher;
 use super::seen_pack_versions::{record_pack, seen_pack};
 use crate::domain::{
-    InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, VerifiedPack,
+    InstallMetadata, InstallPorts, InstallRequest, InstalledPack, PackError, VerifiedManifest,
     listed_trust_root, require_allowed_host, require_built_in_modules, require_entry,
     require_entry_size, require_manifest_matches, require_not_rolled_back, require_pack_size,
     require_recorded_publisher, require_sha256,
@@ -58,11 +58,11 @@ pub fn install(
     let seen = seen_pack(&full_id, publisher.keys(), ports.seen_versions())?;
     require_recorded_publisher(
         request.recorded_publisher(),
-        verified.publisher(),
-        verified.version(),
+        verified.manifest().publisher(),
+        verified.manifest().version(),
         &seen,
     )?;
-    require_not_rolled_back(verified.version(), seen.floor)?;
+    require_not_rolled_back(verified.manifest().version(), seen.floor)?;
     require_manifest_policies(request, publisher, &verified)?;
     record_pack(&full_id, &verified, ports.seen_versions())?;
     Ok(installed_pack(
@@ -107,7 +107,7 @@ fn require_matching_entry<'a>(
 fn require_manifest_policies(
     request: &InstallRequest<'_>,
     publisher: &Publisher,
-    verified: &VerifiedPack,
+    verified: &VerifiedManifest,
 ) -> Result<(), PackError> {
     let manifest = verified.manifest();
     require_allowed_host(manifest.api_host(), publisher.api_hosts())?;
@@ -122,7 +122,7 @@ fn installed_pack(
     full_id: FullPackId,
     sha256: [u8; 32],
     kind: RootKind,
-    verified: VerifiedPack,
+    verified: VerifiedManifest,
 ) -> InstalledPack {
     let manifest = verified.into_manifest();
     let review = review(

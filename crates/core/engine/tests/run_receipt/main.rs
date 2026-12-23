@@ -14,6 +14,7 @@
 mod ended_run;
 mod one_reply_ends_one_run;
 mod only_json_of_status_200_is_read;
+mod reply_says_whether_its_body_is_read;
 mod response_that_gives_no_answer;
 mod run_is_not_for_a_log;
 mod run_with_no_reply;

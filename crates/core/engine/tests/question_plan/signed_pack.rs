@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A pack signed in the test and loaded through `verify_pack`. The publisher has one key, made of filler
-//! bytes; a signature of it is the SHA-256 of the algorithm, the key and the message, so it holds for no
-//! other text.
+//! A pack signed in the test and loaded through `verify_pack`. The publisher has two keys, made of
+//! filler bytes, and one of them is enough; a signature of a key is the SHA-256 of the algorithm, the key and
+//! the message, so it holds for no other text.
 
 use std::collections::BTreeSet;
 use std::num::NonZeroU32;
@@ -20,9 +20,27 @@ use nolishido_trust::{
 use serde_json::{Value, json};
 
 const PACK_PAYLOAD_TYPE: &str = "application/vnd.nolishido.pack+json";
-const KEY_ID: &str = "sample-key";
-const ED25519_KEY: [u8; 32] = [0xa1; 32];
-const ML_DSA_65_KEY: [u8; 1952] = [0xa2; 1952];
+
+/// A key of the publisher.
+pub struct PublisherKey {
+    id: &'static str,
+    ed25519: [u8; 32],
+    ml_dsa_65: [u8; 1952],
+}
+
+/// The keys of the publisher. [`loaded`] signs with the first.
+pub static PUBLISHER_KEYS: [PublisherKey; 2] = [
+    PublisherKey {
+        id: "sample-key",
+        ed25519: [0xa1; 32],
+        ml_dsa_65: [0xa2; 1952],
+    },
+    PublisherKey {
+        id: "second-key",
+        ed25519: [0xa3; 32],
+        ml_dsa_65: [0xa4; 1952],
+    },
+];
 
 struct FakeAlgorithm {
     id: AlgorithmId,
@@ -44,9 +62,9 @@ impl FakeAlgorithm {
         sha256(&[self.wire_id.as_bytes(), public_key, message].concat())
     }
 
-    fn entry(&self, public_key: &[u8], message: &[u8]) -> Result<Value, TrustError> {
+    fn entry(&self, key_id: &str, public_key: &[u8], message: &[u8]) -> Result<Value, TrustError> {
         let signature = STANDARD.encode(self.sign(public_key, message)?);
-        Ok(json!({ "alg": self.wire_id, "keyid": KEY_ID, "sig": signature }))
+        Ok(json!({ "alg": self.wire_id, "keyid": key_id, "sig": signature }))
     }
 }
 
@@ -67,15 +85,15 @@ fn sha256(data: &[u8]) -> Result<[u8; 32], TrustError> {
         .map_err(|_| TrustError::DigestUnavailable)
 }
 
-/// The envelope that carries `payload`, signed by the publisher with both algorithms.
-fn signed_envelope(payload: &str) -> Result<String, TrustError> {
+/// The envelope that carries `payload`, signed by `key` with both algorithms.
+fn signed_envelope(key: &PublisherKey, payload: &str) -> Result<String, TrustError> {
     let message = pre_authentication_encoding(PACK_PAYLOAD_TYPE, payload.as_bytes());
     Ok(json!({
         "payloadType": PACK_PAYLOAD_TYPE,
         "payload": STANDARD.encode(payload),
         "signatures": [
-            ED25519.entry(&ED25519_KEY, &message)?,
-            ML_DSA_65.entry(&ML_DSA_65_KEY, &message)?,
+            ED25519.entry(key.id, &key.ed25519, &message)?,
+            ML_DSA_65.entry(key.id, &key.ml_dsa_65, &message)?,
         ],
     })
     .to_string())
@@ -87,13 +105,24 @@ pub fn loaded(
     manifest: &Value,
     modules: &BTreeSet<ModuleId>,
 ) -> Result<Arc<VerifiedPack>, PackError> {
-    let envelope = signed_envelope(&manifest.to_string())?;
-    let key = RoleKey::new(
-        KeyId::new(KEY_ID.to_owned()),
-        ED25519_KEY.to_vec(),
-        ML_DSA_65_KEY.to_vec(),
-    );
-    let publisher_keys = RoleKeys::new(vec![key], NonZeroU32::MIN);
+    loaded_signed_by(&PUBLISHER_KEYS[0], manifest, modules)
+}
+
+/// As [`loaded`], signed by `key`.
+pub fn loaded_signed_by(
+    key: &PublisherKey,
+    manifest: &Value,
+    modules: &BTreeSet<ModuleId>,
+) -> Result<Arc<VerifiedPack>, PackError> {
+    let envelope = signed_envelope(key, &manifest.to_string())?;
+    let listed_keys = PUBLISHER_KEYS.iter().map(|key| {
+        RoleKey::new(
+            KeyId::new(key.id.to_owned()),
+            key.ed25519.to_vec(),
+            key.ml_dsa_65.to_vec(),
+        )
+    });
+    let publisher_keys = RoleKeys::new(listed_keys.collect(), NonZeroU32::MIN);
     let request = LoadRequest::new(
         PackId::new(manifest["id"].as_str().unwrap_or_default().to_owned()),
         Version::new(manifest["version"].as_u64().unwrap_or_default()),

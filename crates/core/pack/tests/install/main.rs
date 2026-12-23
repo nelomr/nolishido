@@ -62,6 +62,8 @@
 //!   each once, and a pack with no required module;
 //! - loaded pack is the one recorded: a record of another hash, of another id and of another version,
 //!   an envelope cut short, and a digest that cannot be computed;
+//! - two loaded packs can be compared: the same bytes loaded twice, the same manifest signed by another key
+//!   of its publisher, another version, and other content under the same id, version and key;
 //! - install reports what to record: the publisher and the SHA-256 of the installed envelope;
 //! - a pack keeps its publisher: a pack of another publisher, also below the highest version seen, an
 //!   update from the recorded publisher, and with no publisher recorded an update, a version already
@@ -117,6 +119,7 @@ mod size_limits;
 mod sized_pack;
 mod texts_in_every_declared_language;
 mod trusted_root;
+mod two_loaded_packs_can_be_compared;
 mod unknown_members_refused;
 mod unreadable_seen_versions;
 mod unwritable_seen_versions;

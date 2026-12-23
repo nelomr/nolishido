@@ -12,7 +12,7 @@ use super::NoReply;
 pub enum Failure {
     /// The request never left.
     NotSent,
-    /// The request left, or may have, and no reply came.
+    /// The request left, or may have, and no whole reply came.
     Unanswered,
     /// The reply asks for a payment: status 402.
     PaymentAsked,
@@ -58,6 +58,7 @@ impl Failure {
         match no_reply {
             NoReply::NotSent => Self::NotSent,
             NoReply::Unanswered => Self::Unanswered,
+            NoReply::BodyTooLong => Self::TooLarge,
         }
     }
 

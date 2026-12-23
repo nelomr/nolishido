@@ -33,3 +33,23 @@ fn request_that_was_not_sent_and_one_with_no_reply() {
         ]
     );
 }
+
+#[test]
+fn reply_whose_body_was_too_long_to_keep() {
+    let request = central_loans_request().expect("the question is planned");
+
+    let run = request.finish(Err(NoReply::BodyTooLong), end_time());
+
+    assert_eq!(
+        (ended(&run), shown(&run.receipt).requests),
+        (
+            Ended::Failure("Run.TooLarge", None),
+            vec![(
+                "api.example.org",
+                "/v1/branches/central/loans",
+                false,
+                Cost::NoCharge
+            )]
+        )
+    );
+}

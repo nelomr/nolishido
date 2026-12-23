@@ -6,7 +6,7 @@ use nolishido_trust::{Digest, RoleKeys, SignatureAlgorithm, TrustError, verify_e
 
 use super::manifest_json::parse_manifest;
 use crate::domain::{
-    LoadRequest, PackError, VerifiedPack, pack_payload, require_built_in_modules,
+    LoadRequest, PackError, VerifiedManifest, VerifiedPack, pack_payload, require_built_in_modules,
     require_manifest_matches, require_pack_size, require_sha256,
 };
 
@@ -33,11 +33,12 @@ pub fn verify_pack(
     algorithms: &[&dyn SignatureAlgorithm],
 ) -> Result<VerifiedPack, PackError> {
     require_pack_size(request.envelope().len())?;
-    require_sha256(request.sha256(), sha256_of(request.envelope(), digest)?)?;
+    let sha256 = sha256_of(request.envelope(), digest)?;
+    require_sha256(request.sha256(), sha256)?;
     let verified = verified_pack(request.envelope(), request.publisher_keys(), algorithms)?;
     require_manifest_matches(request.pack(), request.version(), &verified)?;
     require_built_in_modules(verified.manifest().modules(), request.built_in_modules())?;
-    Ok(verified)
+    Ok(VerifiedPack::new(verified, sha256))
 }
 
 /// Verifies a pack envelope against the publisher's keys. The total size is checked first, then the
@@ -51,11 +52,11 @@ pub(super) fn verified_pack(
     envelope: &[u8],
     publisher: &RoleKeys,
     algorithms: &[&dyn SignatureAlgorithm],
-) -> Result<VerifiedPack, PackError> {
+) -> Result<VerifiedManifest, PackError> {
     require_pack_size(envelope.len())?;
     let verified = verify_envelope(envelope, publisher, algorithms)?;
     let (manifest, catalog) = parse_manifest(pack_payload(&verified)?)?;
-    Ok(VerifiedPack::new(
+    Ok(VerifiedManifest::new(
         manifest,
         catalog,
         verified.signing_keys().to_vec(),

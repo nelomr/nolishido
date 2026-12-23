@@ -28,11 +28,16 @@ library does no I/O and builds for native targets and for `wasm32-unknown-unknow
 - **`ValueCheck`** says whether a text is a genuine value of an input kind, such as a code with the right check digit.
   It is a function with the id of its module, asked only about the packs that require that module.
 - **`Plan`** shows all that will be sent, and gives one `PlannedRequest`: a `GET` with no body. Neither can be copied.
+  `Plan::is_from` says whether a loaded pack is the one that it was made from, by its signed bytes. After an update, or
+  when the pack was signed again, plan the question again with `Plan::given`.
 - **`PlanRefusal`** says why there is no plan. It has a stable code and the name of the input, and holds nothing of a
   value.
 - **`PlannedRequest::finish`** takes the `HttpReply`, or why there is none, and the time, and gives the `Run`: an
   `Outcome`, which is an answer or a `Failure`, and a `Receipt` of what was asked and what it cost. Only a reply of
   status 200 and type `application/json`, of up to 1 MiB, is read, and no text of an error is given.
+- **`HttpReply::needs_body`** says, from the status and the type, whether the body is read, so a program can skip any
+  other. `HttpReply::with_body` adds it later. A body over the limit need not be kept: end the run with
+  `NoReply::BodyTooLong`.
 - **`Answered::detail`** gives what follows the lines of an answer in a mode: nothing, each value with its name, or the
   whole response as text.
 

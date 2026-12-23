@@ -63,6 +63,18 @@ impl HttpReply {
         }
     }
 
+    /// Whether the body of this reply is read: only with status 200 and the type of JSON.
+    #[must_use]
+    pub fn needs_body(&self) -> bool {
+        self.require_json_of_200().is_ok()
+    }
+
+    /// This reply with `body`, in the place of the one that it had.
+    #[must_use]
+    pub fn with_body(self, body: Vec<u8>) -> Self {
+        Self { body, ..self }
+    }
+
     /// The body, when it can be read as a response.
     ///
     /// # Errors
@@ -70,23 +82,28 @@ impl HttpReply {
     /// The first [`Failure`] in this order: that of a status that is not 200, [`Failure::NotJson`] for
     /// another type, and [`Failure::TooLarge`] for more than [`MOST_BODY_BYTES`](Self::MOST_BODY_BYTES).
     pub(super) fn into_response(self) -> Result<Vec<u8>, Failure> {
-        match self.status {
-            200 => {}
-            402 => return Err(Failure::PaymentAsked),
-            429 => {
-                return Err(Failure::TooManyRequests {
-                    retry_after: self.retry_after,
-                });
-            }
-            status => return Err(Failure::Status { status }),
-        }
-        if !self.is_json {
-            return Err(Failure::NotJson);
-        }
+        self.require_json_of_200()?;
         if self.body.len() > Self::MOST_BODY_BYTES {
             return Err(Failure::TooLarge);
         }
         Ok(self.body)
+    }
+
+    /// Accepts a reply of status 200 and the type of JSON, whatever its body.
+    ///
+    /// # Errors
+    ///
+    /// The [`Failure`] of a status that is not 200, then [`Failure::NotJson`] for another type.
+    fn require_json_of_200(&self) -> Result<(), Failure> {
+        match self.status {
+            200 if self.is_json => Ok(()),
+            200 => Err(Failure::NotJson),
+            402 => Err(Failure::PaymentAsked),
+            429 => Err(Failure::TooManyRequests {
+                retry_after: self.retry_after,
+            }),
+            status => Err(Failure::Status { status }),
+        }
     }
 }
 
@@ -120,7 +137,7 @@ fn seconds_to_wait(retry_after: &str) -> Option<u32> {
         .filter(|seconds| *seconds <= MOST_SECONDS)
 }
 
-/// Why a request got no reply.
+/// Why a request got no reply, or none that was kept.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum NoReply {
@@ -128,4 +145,6 @@ pub enum NoReply {
     NotSent,
     /// The request left, or may have, and no whole reply came.
     Unanswered,
+    /// A reply came whose body is over [`HttpReply::MOST_BODY_BYTES`] and was not kept.
+    BodyTooLong,
 }

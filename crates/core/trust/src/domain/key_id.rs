@@ -20,6 +20,12 @@ impl KeyId {
         Self(id)
     }
 
+    /// The key id as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
     /// Computes the key id of the raw public key pair (`ed25519`, `ml_dsa_65`) through `digest`:
     /// the lowercase hex of the SHA-256 of the label `nolishido-key-id-v1` followed by each key
     /// prefixed with its byte length as a big-endian `u64`, Ed25519 first.

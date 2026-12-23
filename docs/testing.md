@@ -9,8 +9,9 @@ the repository unless a section says otherwise. Start with `pnpm install` and
 
 ## Tests named after the behavior
 
-A test states what must hold, and fails when it no longer does. Rust tests live in `crates/core/*/tests/`,
-TypeScript tests in `packages/core/*/tests/` and `scripts/tests/`. For example:
+A test states what must hold, and fails when it no longer does. Rust tests live in `crates/core/*/tests/` and
+`apps/core/desktop/src-tauri/tests/`, TypeScript tests in `packages/core/*/tests/`, `apps/core/desktop/tests/`
+and `scripts/tests/`. For example:
 
 - [a value cannot change the route of a request](../crates/core/pack/tests/catalog_format/values_cannot_change_the_route.rs)
 - [the text of a response cannot add a line](../crates/core/pack/tests/catalog_format/response_text_cannot_add_a_line.rs)

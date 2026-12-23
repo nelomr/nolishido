@@ -41,8 +41,9 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 - **Close to tray.** Closing the main window hides it and the app keeps running; Show and Quit are in the
   tray menu.
 - **Deny-by-default IPC.** The frontend is untrusted. Each app declares its own commands, and each
-  command is granted per window through Tauri capabilities. The shell registers one command,
-  `app_info`, which returns the identity of the running app.
+  command is granted per window through Tauri capabilities. The shell registers two commands:
+  `app_info`, which returns the identity of the running app, and `report_ui_error`, which writes an
+  unexpected error of a window to the log, with no field for its message.
 - **Content security policy.** The Nolishido Core app ships a strict CSP: no remote scripts, local
   resources only.
 - **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files.
@@ -74,17 +75,20 @@ flowchart LR
 
 ## Quick start
 
-Add the crate and `tauri` to your app, declare the `app_info` command in `build.rs` and pass your
-Tauri context and tray icons to `run_with`:
+Add the crate and `tauri` to your app, declare the commands you use (`app_info`, `report_ui_error`) in
+`build.rs`, grant each to the windows that call it, and pass your Tauri context and tray icons to `run_with`:
 
 ```toml
 [dependencies]
-nolishido-shell = "0.1"
+nolishido-shell = "0.4"
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 
 [build-dependencies]
 tauri-build = "2.8"
 ```
+
+`report_ui_error` comes with the first release after 0.4.0. With 0.4, leave it out of `build.rs` and of the
+capability.
 
 ```rust
 use nolishido_shell::tray_icons::{StateIcons, TrayIcons};

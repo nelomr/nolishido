@@ -123,8 +123,8 @@ a `clip-path` whose default is `inset(50% 0 0)`, on the root. Nothing else moves
 
 ### `LoadNotice`
 
-What a screen says while it has no data: that the load runs, or that it failed, with a button to try again.
-Draw it beside the data, for as long as there is none.
+What a screen says about a load: that it runs, or that it failed, with a button to try again. Draw it beside
+the data while there is none, and above the old data after a refresh that failed, with a text of its own.
 
 ```vue
 <dl v-if="state.status === 'success'">…</dl>
@@ -158,7 +158,8 @@ type LoadState<Value> =
   | { readonly status: "success"; readonly data: Value };
 ```
 
-`LoadState` is what a screen knows of its data, with the names of Pinia Colada.
+`LoadState` is what a screen knows of its data, with the names of Pinia Colada. Its `error` holds no data: a
+screen that keeps the old data after a failed refresh passes it in a prop of its own.
 
 - The message is an alert and the running load a status. Both places are there from the start, so that
   a screen reader announces what arrives in them.
@@ -168,6 +169,8 @@ type LoadState<Value> =
   can take the focus (`tabindex="-1"`), as that of `AppFrame`. Otherwise nothing happens.
 - A load that is switched off neither runs nor fails, so the notice says nothing: say what the screen
   waits for instead.
+
+Not checked: screen readers, and Windows (WebView2, a high contrast theme).
 
 ## The frame of a window
 

@@ -17,15 +17,14 @@ mod tests;
 /// the last byte.
 pub struct Request<'a> {
     path: &'a str,
+    pub(crate) time_limit: Duration,
 }
 
 impl<'a> Request<'a> {
     /// The request for `path`, which may take `time_limit` in all.
     #[must_use]
     pub const fn new(path: &'a str, time_limit: Duration) -> Self {
-        // Nothing is sent yet, so there is no time to limit.
-        let _ = time_limit;
-        Self { path }
+        Self { path, time_limit }
     }
 
     /// The address of this request on `host`: exactly the text that the two make, which no parser

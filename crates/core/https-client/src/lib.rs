@@ -5,8 +5,11 @@
 //! HTTPS client facade: rules that cannot be turned off, for a host named by the build and for one
 //! named by data. No request leaves yet: each client refuses all of them.
 
+mod client_rules;
 mod fixed_host_client;
 mod given_host_client;
+#[cfg(test)]
+mod loopback_server;
 mod public_address;
 mod reply;
 mod request;

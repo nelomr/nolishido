@@ -6,6 +6,7 @@
 
 use std::future::ready;
 
+use crate::client_rules::{client_rules, send};
 use crate::{Reply, Request, RequestError};
 
 /// Asks the one host that the build names, through the proxy of the system.
@@ -29,7 +30,12 @@ impl FixedHostClient {
     ///
     /// The [`RequestError`] that says why there is none.
     pub async fn get(&self, request: &Request<'_>) -> Result<Reply, RequestError> {
-        request.address(self.host)?;
-        ready(Err(RequestError::NotConnected)).await
+        let address = request.address(self.host)?;
+        // No request leaves yet: this always fails, so nothing below it runs.
+        ready(Err::<(), _>(RequestError::NotConnected)).await?;
+        let client = client_rules()
+            .build()
+            .map_err(|_| RequestError::TlsUnavailable)?;
+        send(&client, address, request.time_limit).await
     }
 }

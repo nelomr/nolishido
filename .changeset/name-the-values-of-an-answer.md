@@ -2,9 +2,14 @@
 default: minor
 ---
 
-# Name the values of an answer for people
+# Say in a catalog what its values are and how its inputs are read
 
-In a catalog with `catalog_schema` 2, a value of an answer may have a `label`, its name for people. An input that
-is not required may have `when_left_out`, which says what is asked when it gets no value. `nolishido-pack` checks
-both: a text in every declared language, with a letter or digit, of up to 100 characters for a `label` and 200 for
-`when_left_out`. They change no line of an answer and no request. Schema 1 refuses them.
+A catalog with `catalog_schema` 2 has four more optional members, which `nolishido-pack` and
+`@nolishido/pack-sdk` check. Schema 1 refuses them, and none changes a request or a line of an answer.
+
+- `label`, in a value of an answer: its name for people, of up to 100 characters.
+- `when_left_out`, in an input that is not required: what is asked when it gets no value, of up to 200 characters.
+- `counts`, in an input that takes one number: the input before it whose value it is an amount of.
+- `by_order`, in a question type: the inputs whose values can be told apart by their order alone.
+
+`TypeInput::when_left_out`, `TypeInput::counts` and `QuestionType::by_order` read them from a checked catalog.

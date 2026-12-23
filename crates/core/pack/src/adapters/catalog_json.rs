@@ -125,6 +125,8 @@ pub(super) struct TypeDto {
     pub(super) examples: LanguageTextsDto,
     pub(super) keywords: LanguageTextsDto,
     pub(super) inputs: Vec<JsonObject<InputDto>>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) by_order: Option<Vec<String>>,
     pub(super) routes: Vec<String>,
     #[serde(default, deserialize_with = "present")]
     pub(super) listed_only: Option<bool>,
@@ -153,6 +155,8 @@ pub(super) struct InputDto {
     pub(super) not_beside: Option<LanguageTextsDto>,
     #[serde(default, deserialize_with = "present")]
     pub(super) when_left_out: Option<LanguageTextDto>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) counts: Option<String>,
 }
 
 #[derive(Deserialize)]

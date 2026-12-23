@@ -78,17 +78,23 @@ fn require_distinct_aliases(
     require_id(kind.make_aliases_ready(), &at.member("aliases"))
 }
 
-/// The profiles, the input names and the wire names of a question type.
+/// The profiles, the input names, the wire names and the inputs that the order fills of a question type.
 fn require_type_names(
     at: &MemberPointer<'_>,
     question_type: &QuestionType,
 ) -> Result<(), CatalogError> {
-    let profiles = at.member("profiles");
+    require_each_once(&at.member("profiles"), &question_type.profiles)?;
+    require_input_names(&at.member("inputs"), &question_type.inputs)?;
+    require_each_once(&at.member("by_order"), &question_type.by_order)
+}
+
+/// The list `names` at `at`, which names nothing twice.
+fn require_each_once(at: &MemberPointer<'_>, names: &[String]) -> Result<(), CatalogError> {
     let mut seen = BTreeSet::new();
-    for (index, profile) in question_type.profiles.iter().enumerate() {
-        require_id(seen.insert(profile.as_str()), &profiles.entry(index))?;
-    }
-    require_input_names(&at.member("inputs"), &question_type.inputs)
+    names
+        .iter()
+        .enumerate()
+        .try_for_each(|(index, name)| require_id(seen.insert(name.as_str()), &at.entry(index)))
 }
 
 fn require_input_names(at: &MemberPointer<'_>, inputs: &[TypeInput]) -> Result<(), CatalogError> {

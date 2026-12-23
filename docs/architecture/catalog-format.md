@@ -53,10 +53,10 @@ how the app finds them in a question is not part of the format. Each has at leas
 a number alone would take the place of an amount.
 
 `catalog_schema` is read first. `1` and `2` are known, and `2` is `1` with the
-[reading aids](#reading-aids) of an input, its [`when_left_out`](#inputs) and the [label](#labels) of a value.
-Another integer, negative ones included, is refused as `Catalog.UnknownSchema` before any other member is
-judged. A missing one, `-0`, or a number with a fraction or an exponent is `Catalog.Shape`. A change of
-member or of meaning is a new number.
+[reading aids](#reading-aids) of an input, its [`when_left_out` and `counts`](#inputs), the
+[`by_order`](#types) of a question type and the [label](#labels) of a value. Another integer, negative ones
+included, is refused as `Catalog.UnknownSchema` before any other member is judged. A missing one, `-0`, or a
+number with a fraction or an exponent is `Catalog.Shape`. A change of member or of meaning is a new number.
 
 Accepted on purpose: a topic, profile, scope, kind, table or word that nothing uses, a repeated keyword
 or example, and the same route twice in a listed-only type. In the reading aids also: a word in upper
@@ -100,20 +100,21 @@ stand for `LAW`.
 
 ### Types
 
-| Member         | Type                           | Meaning                                     |
-| -------------- | ------------------------------ | ------------------------------------------- |
-| `id`           | id                             | The name of the question type               |
-| `topic`        | id of a topic                  |                                             |
-| `scope`?       | id of a scope                  |                                             |
-| `profiles`     | list of profile ids            | Each once                                   |
-| `title`        | `L`                            |                                             |
-| `examples`     | `[L]`                          | Example questions                           |
-| `keywords`     | `[L]`                          |                                             |
-| `inputs`       | list of [input](#inputs)       | The values the question takes; may be empty |
-| `routes`       | list of [route](#routes)       |                                             |
-| `listed_only`? | boolean                        | `false` when left out                       |
-| `answer`?      | list of [block](#blocks)       |                                             |
-| `refusals`?    | list of [rule](#refusal-rules) |                                             |
+| Member         | Type                           | Meaning                                         |
+| -------------- | ------------------------------ | ----------------------------------------------- |
+| `id`           | id                             | The name of the question type                   |
+| `topic`        | id of a topic                  |                                                 |
+| `scope`?       | id of a scope                  |                                                 |
+| `profiles`     | list of profile ids            | Each once                                       |
+| `title`        | `L`                            |                                                 |
+| `examples`     | `[L]`                          | Example questions                               |
+| `keywords`     | `[L]`                          |                                                 |
+| `inputs`       | list of [input](#inputs)       | The values the question takes; may be empty     |
+| `by_order`?    | list of names of inputs        | The inputs whose values their order tells apart |
+| `routes`       | list of [route](#routes)       |                                                 |
+| `listed_only`? | boolean                        | `false` when left out                           |
+| `answer`?      | list of [block](#blocks)       |                                                 |
+| `refusals`?    | list of [rule](#refusal-rules) |                                                 |
 
 A type is one of two things. An **answered** type has exactly one route and an `answer`. A **listed-only**
 type has `listed_only: true`, one or more routes to show, and no inputs, `answer` or `refusals`; it has no
@@ -133,17 +134,27 @@ request and no answer.
 }
 ```
 
+`by_order`, only in `catalog_schema` 2, names two or more inputs of the type, each once. It says that the order
+in which a question gives their values is enough to know which value goes to which input. Without it the order
+says nothing, and an app that cannot tell two values apart should ask. It changes no request. For a type that
+moves a copy between two branches, with the inputs `from` and `to`:
+
+```json
+"by_order": ["from", "to"]
+```
+
 ### Inputs
 
-| Member           | Type         | Meaning                                                  |
-| ---------------- | ------------ | -------------------------------------------------------- |
-| `name`           | name         | Unique in its type                                       |
-| `kind`           | id of a kind |                                                          |
-| `required`       | boolean      |                                                          |
-| `description`    | `L`          |                                                          |
-| `send`?          | `send`       | Where the value goes in the request                      |
-| `max_items`?     | integer      | Its presence makes the value a [list](#values-of-inputs) |
-| `when_left_out`? | `L`          | What is asked, for people, when the input gets no value  |
+| Member           | Type             | Meaning                                                  |
+| ---------------- | ---------------- | -------------------------------------------------------- |
+| `name`           | name             | Unique in its type                                       |
+| `kind`           | id of a kind     |                                                          |
+| `required`       | boolean          |                                                          |
+| `description`    | `L`              |                                                          |
+| `send`?          | `send`           | Where the value goes in the request                      |
+| `max_items`?     | integer          | Its presence makes the value a [list](#values-of-inputs) |
+| `when_left_out`? | `L`              | What is asked, for people, when the input gets no value  |
+| `counts`?        | name of an input | The input whose value this one is an amount of           |
 
 An input of a `catalog_schema` 2 catalog may also have [reading aids](#reading-aids).
 
@@ -171,6 +182,22 @@ answer. Write what the API does with no value, so a person can see what the ques
 
 ```json
 "when_left_out": { "en": "Loans of any balance" }
+```
+
+`counts`, only in `catalog_schema` 2, says what an amount is of. The input that has it takes one
+[number](#reading-aids) and no list. The one it names is another input of the same type, stands before it, and
+takes one value that is no number. No two inputs count the same one. It changes no request. In a type that asks
+for some copies of a book, with the input `book` before it:
+
+```json
+{
+  "name": "copies",
+  "kind": "number",
+  "required": false,
+  "description": { "en": "How many copies to set aside" },
+  "send": { "in": "query", "name": "copies" },
+  "counts": "book"
+}
 ```
 
 ### Reading aids
@@ -515,6 +542,7 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | Characters of a member name in a path                                                     | 1 to 64               | `Catalog.Shape`         |
 | `min` and `max` of an integer kind                                                        | 0 to 9007199254740991 | `Catalog.Shape`         |
 | `max_items`                                                                               | 1 to 1,000            | `Catalog.Shape`         |
+| Names in a `by_order`, at least                                                           | 2                     | `Catalog.Shape`         |
 | Characters of a route                                                                     | 512                   | `Catalog.Route`         |
 | Characters of a pattern                                                                   | 1 to 512              | `Catalog.Pattern`       |
 | Sum of the largest numbers of the counts of a pattern                                     | 256                   | `Catalog.Pattern`       |
@@ -545,6 +573,7 @@ values given is up to the program that reads them.
 | A `before`, `at`, `max_items`, `min`, `max` or path out of its shape or range                                                                                       | `Catalog.Shape`         |
 | A reading aid in schema 1, or with no word in any language                                                                                                          | `Catalog.Shape`         |
 | A `label` in schema 1 or on a value inside a `group`; a `when_left_out` in schema 1 or on a `required` input                                                        | `Catalog.Shape`         |
+| A `counts` or a `by_order` in schema 1, or a `by_order` with fewer than two names                                                                                   | `Catalog.Shape`         |
 | An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type, the words of a reading aid and the lists with their own row   | `Catalog.Shape`         |
 | `catalog_schema` is another integer                                                                                                                                 | `Catalog.UnknownSchema` |
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
@@ -552,13 +581,14 @@ values given is up to the program that reads them.
 | A `label` or a `when_left_out` over its [limit](#limits), or with no letter and no digit                                                                            | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
-| Repeated: an id in its list, a profile or an input name in a type, a wire name, an alias name in a kind                                                             | `Catalog.Id`            |
+| Repeated: an id in its list, a profile, an input name or a name of `by_order` in a type, a wire name, an alias name in a kind                                       | `Catalog.Id`            |
 | A name that nothing declares, malformed ones included, or a fixed word missing                                                                                      | `Catalog.Reference`     |
 | A pattern outside [Patterns](#patterns)                                                                                                                             | `Catalog.Pattern`       |
 | `min` over `max`, a repeated choice, an example or alias target its kind refuses, or an alias that replaces a valid value, in its own case or in another            | `Catalog.Kind`          |
 | A route too long or with a segment not allowed, a repeated placeholder, or placeholders that are not the path inputs                                                | `Catalog.Route`         |
 | No `answer` or not one route in an answered type; `inputs`, `answer` or `refusals` in a listed-only one; no `routes`; an empty `answer` of a type                   | `Catalog.Answer`        |
 | An input nothing uses, an optional or list path input, a `split` where it is not allowed, or a rule over a list or non-number input                                 | `Catalog.Input`         |
+| A `counts` in an input that takes no number or takes a list, or that names one that does not stand before it, takes numbers or a list, or is counted already        | `Catalog.Input`         |
 | A list, a map, the texts to match, the values, or the keywords, words of the reading aids and alias names together over their [limit](#limits)                      | `Catalog.Limit`         |
 
 ## Order of checks
@@ -567,7 +597,8 @@ Checking stops at the first fault. Two orders are promised: `catalog_schema` bef
 catalog after the number of values, the shape, the sections and the assets of a manifest. Inside the
 catalog, each check covers all of it before the next: version, number of values, the strict reading
 (`Shape`), the other shape rules, the other limits, `Language`, `Text`, `Id`, `Reference`, `Placeholder`,
-`Answer`, `Route`, `Input`, `Pattern`, `Kind`. The list of `languages` is judged before any text, and all
+`Answer`, `Route`, `Input`, `Pattern`, `Kind`, and last the `Input` of each `counts`, since a kind says whether
+it takes numbers only once it is judged. The list of `languages` is judged before any text, and all
 limits before any pattern is compiled or matched.
 
 ## Places
@@ -601,13 +632,13 @@ The pointer of each code:
 | `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                                                       |
 | `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`); for a key its holder (`/kinds/k/aliases`, `/tables/t`)                          |
 | `Placeholder`   | The text of the language that differs (`/types/0/answer/1/text/en`)                                                                                             |
-| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`); for a key its holder (`/kinds`)                                                                |
-| `Reference`     | The member that names it (`/types/1/topic`); `/words` for a fixed word                                                                                          |
+| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`, `/types/0/by_order/1`); for a key its holder (`/kinds`)                                         |
+| `Reference`     | The member that names it (`/types/1/topic`, `/types/0/inputs/1/counts`, `/types/0/by_order/1`); `/words` for a fixed word                                       |
 | `Pattern`       | `/kinds/k/pattern`                                                                                                                                              |
 | `Kind`          | `/kinds/k/min`, `/kinds/k/values/2` (the later choice), `/kinds/k/example`, `/kinds/k/aliases/<name>`                                                           |
 | `Route`         | `/types/0/routes/0`                                                                                                                                             |
 | `Answer`        | `/types/0`                                                                                                                                                      |
-| `Input`         | `/types/0/inputs/1`, or `/types/0/refusals/0/over/input` for a rule                                                                                             |
+| `Input`         | `/types/0/inputs/1`, `/types/0/refusals/0/over/input` for a rule, or `/types/0/inputs/1/counts`                                                                 |
 | `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values, and for the keywords, words of the reading aids and alias names together |
 
 A pointer never holds a key that is no [safe text](#safe-texts): it ends at the object that holds it, so

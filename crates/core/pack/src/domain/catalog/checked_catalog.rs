@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use super::input_check::input_text;
-use super::input_use_check::require_input_uses;
+use super::input_use_check::{require_counted_inputs, require_input_uses};
 use super::kind_check::require_consistent_kinds;
 use super::language_check::{require_every_language, texts_by_language};
 use super::limit_check::require_limits;
@@ -47,6 +47,7 @@ impl Catalog {
         require_input_uses(&catalog.parts)?;
         compile_patterns(&mut catalog.parts.kinds)?;
         require_consistent_kinds(&mut catalog.parts.kinds)?;
+        require_counted_inputs(&catalog.parts)?;
         Ok(catalog)
     }
 

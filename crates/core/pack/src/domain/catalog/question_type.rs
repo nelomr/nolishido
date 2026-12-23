@@ -16,6 +16,8 @@ pub struct QuestionType {
     pub(crate) examples: LanguageTexts,
     pub(crate) keywords: LanguageTexts,
     pub(crate) inputs: Vec<TypeInput>,
+    /// The names of the inputs whose values the order tells apart; none when the catalog lists none.
+    pub(crate) by_order: Vec<String>,
     pub(crate) routes: Vec<String>,
     /// Whether the type only shows its routes, and answers nothing.
     pub(crate) listed_only: bool,
@@ -52,6 +54,13 @@ impl QuestionType {
     pub fn is_listed_only(&self) -> bool {
         self.listed_only
     }
+
+    /// The names of the inputs whose values the order in which they are given tells apart, as the catalog
+    /// lists them; none when it says nothing of the order.
+    #[must_use]
+    pub fn by_order(&self) -> &[String] {
+        &self.by_order
+    }
 }
 
 /// An input of a question type.
@@ -72,6 +81,8 @@ pub struct TypeInput {
     pub(crate) not_beside: Option<LanguageTexts>,
     /// What is asked, for people, when the input gets no value.
     pub(crate) when_left_out: Option<LanguageText>,
+    /// The name of the input whose value this one is an amount of.
+    pub(crate) counts: Option<String>,
 }
 
 impl TypeInput {
@@ -115,6 +126,23 @@ impl TypeInput {
     /// with its words, which may be none. No language when the input has no such aid.
     pub fn not_beside(&self) -> impl Iterator<Item = (&str, &[String])> {
         self.not_beside.iter().flat_map(texts_by_language)
+    }
+
+    /// What is asked, for people, when the input gets no value, in `language`, one that the catalog declares,
+    /// spelled as it spells it; nothing when the catalog does not say it.
+    #[must_use]
+    pub fn when_left_out(&self, language: &str) -> Option<&str> {
+        self.when_left_out
+            .as_ref()
+            .and_then(|text| text.get(language))
+            .map(String::as_str)
+    }
+
+    /// The name of the input of the same type whose value this input is an amount of; nothing when it counts
+    /// none.
+    #[must_use]
+    pub fn counts(&self) -> Option<&str> {
+        self.counts.as_deref()
     }
 }
 

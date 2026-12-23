@@ -25,24 +25,33 @@ use crate::domain::{
 
 /// The members that only some schemas have, by the object that takes them.
 struct LaterMembers {
-    of_input: &'static [&'static str],
+    question_type: &'static [&'static str],
+    input: &'static [&'static str],
     /// Those of a value of a block; a value inside a group takes none.
-    of_block_value: &'static [&'static str],
+    block_value: &'static [&'static str],
 }
 
 /// Schema 1, which has none of them.
 const NO_LATER_MEMBERS: LaterMembers = LaterMembers {
-    of_input: &[],
-    of_block_value: &[],
+    question_type: &[],
+    input: &[],
+    block_value: &[],
 };
 
 /// The first `catalog_schema` with [`MEMBERS_OF_SCHEMA_2`].
 const FIRST_SCHEMA_WITH_LATER_MEMBERS: u64 = 2;
 
-/// What schema 2 adds: the reading aids of an input and the texts that say more to people.
+/// What schema 2 adds: the members that say how to read a question and the texts that say more to people.
 const MEMBERS_OF_SCHEMA_2: LaterMembers = LaterMembers {
-    of_input: &["marks", "only_marked", "not_beside", "when_left_out"],
-    of_block_value: &["label"],
+    question_type: &["by_order"],
+    input: &[
+        "marks",
+        "only_marked",
+        "not_beside",
+        "when_left_out",
+        "counts",
+    ],
+    block_value: &["label"],
 };
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
@@ -50,6 +59,9 @@ const HIGHEST_INTEGER: u64 = 9_007_199_254_740_991;
 
 /// The most values an input can take.
 const MOST_ITEMS: u64 = 1_000;
+
+/// The fewest inputs whose values an order tells apart.
+const FEWEST_BY_ORDER: usize = 2;
 
 /// The most characters of a path.
 const LONGEST_PATH: usize = 512;
@@ -168,12 +180,21 @@ fn given_bound(at: &MemberPointer<'_>, name: &str, bound: Option<u64>) -> Checke
     Ok(bound)
 }
 
-/// A question type whose inputs and values take the members `later` of those that only some schemas have.
+/// A question type that takes, with its inputs and values, the members `later` of those that only some
+/// schemas have.
 fn question_type(
     at: &MemberPointer<'_>,
     dto: TypeDto,
     later: &LaterMembers,
 ) -> Checked<QuestionType> {
+    let given = [("by_order", dto.by_order.is_some())];
+    require_own_members(at, &given, later.question_type)?;
+    require(
+        dto.by_order
+            .as_ref()
+            .is_none_or(|names| names.len() >= FEWEST_BY_ORDER),
+        &at.member("by_order"),
+    )?;
     require(!dto.profiles.is_empty(), &at.member("profiles"))?;
     Ok(QuestionType {
         id: dto.id,
@@ -186,6 +207,7 @@ fn question_type(
         inputs: list_of(&at.member("inputs"), dto.inputs, |at, dto| {
             type_input(at, dto, later)
         })?,
+        by_order: dto.by_order.unwrap_or_default(),
         routes: dto.routes,
         listed_only: dto.listed_only.unwrap_or_default(),
         answer: dto
@@ -213,8 +235,9 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, later: &LaterMembers) -> Ch
         ("only_marked", dto.only_marked.is_some()),
         ("not_beside", dto.not_beside.is_some()),
         ("when_left_out", dto.when_left_out.is_some()),
+        ("counts", dto.counts.is_some()),
     ];
-    require_own_members(at, &given, later.of_input)?;
+    require_own_members(at, &given, later.input)?;
     require(
         dto.when_left_out.is_none() || !dto.required,
         &at.member("when_left_out"),
@@ -234,6 +257,7 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, later: &LaterMembers) -> Ch
         only_marked: dto.only_marked.unwrap_or_default(),
         not_beside: aid_words(&at.member("not_beside"), dto.not_beside)?,
         when_left_out: dto.when_left_out.map(language_text),
+        counts: dto.counts,
     })
 }
 
@@ -348,7 +372,7 @@ fn block_value(
     dto: ValueDto,
     later: &LaterMembers,
 ) -> Checked<TemplateValue> {
-    require_own_members(at, &label_member(&dto), later.of_block_value)?;
+    require_own_members(at, &label_member(&dto), later.block_value)?;
     if dto.format == "group" {
         group(at, dto)
     } else {

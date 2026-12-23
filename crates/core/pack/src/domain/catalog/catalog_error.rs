@@ -89,7 +89,7 @@ pub(crate) enum CatalogFault {
     Route,
     /// A question type is neither answered nor listed only.
     Answer,
-    /// An input is not used, or is used where it has no meaning.
+    /// An input is not used, is used where it has no meaning, or counts one that it cannot count.
     Input,
     /// A list, a map, the texts to match with patterns, the values of the catalog, or its keywords, words
     /// of the reading aids and alias names together exceed their limit.

@@ -111,6 +111,7 @@ fn require_bounded_type(
     for (name, entries) in [
         ("profiles", question_type.profiles.len()),
         ("inputs", question_type.inputs.len()),
+        ("by_order", question_type.by_order.len()),
         ("routes", question_type.routes.len()),
         ("refusals", question_type.refusals.len()),
     ] {

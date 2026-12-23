@@ -72,34 +72,32 @@ impl<'a> DeclaredIds<'a> {
         question_type.scope.iter().try_for_each(|scope| {
             require_declared(self.scopes.contains(scope.as_str()), &at.member("scope"))
         })?;
-        let profiles = at.member("profiles");
-        question_type
-            .profiles
-            .iter()
-            .enumerate()
-            .try_for_each(|(index, profile)| {
-                require_declared(
-                    self.profiles.contains(profile.as_str()),
-                    &profiles.entry(index),
-                )
-            })
+        require_each_declared(
+            &at.member("profiles"),
+            &question_type.profiles,
+            &self.profiles,
+        )
     }
 }
 
-/// The kinds of the inputs of a question type and the inputs of its refusal rules.
+/// The kinds of the inputs of a question type, and the inputs that others of them, its order and its refusal
+/// rules name.
 fn require_type_inputs(
     at: &MemberPointer<'_>,
     question_type: &QuestionType,
     catalog: &CatalogParts,
 ) -> Result<(), CatalogError> {
+    let names = names_in(question_type.inputs.iter().map(|input| input.name.as_str()));
     let inputs = at.member("inputs");
     for (index, input) in question_type.inputs.iter().enumerate() {
+        let at = inputs.entry(index);
+        require_declared(catalog.kinds.contains_key(&input.kind), &at.member("kind"))?;
         require_declared(
-            catalog.kinds.contains_key(&input.kind),
-            &inputs.entry(index).member("kind"),
+            input.counts().is_none_or(|counted| names.contains(counted)),
+            &at.member("counts"),
         )?;
     }
-    let names = names_in(question_type.inputs.iter().map(|input| input.name.as_str()));
+    require_each_declared(&at.member("by_order"), &question_type.by_order, &names)?;
     let refusals = at.member("refusals");
     for (index, rule) in question_type.refusals.iter().enumerate() {
         require_declared(
@@ -108,6 +106,17 @@ fn require_type_inputs(
         )?;
     }
     Ok(())
+}
+
+/// The list `named` at `at`, all of it among the names `declared`.
+fn require_each_declared(
+    at: &MemberPointer<'_>,
+    named: &[String],
+    declared: &BTreeSet<&str>,
+) -> Result<(), CatalogError> {
+    named.iter().enumerate().try_for_each(|(index, name)| {
+        require_declared(declared.contains(name.as_str()), &at.entry(index))
+    })
 }
 
 /// The words and the table of a template value.

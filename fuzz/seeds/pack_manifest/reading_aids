@@ -148,11 +148,13 @@
             "when_left_out": {
               "en": "Loans of any balance"
             },
+            "counts": "branch",
             "description": {
               "en": "The highest balance to accept"
             }
           }
         ],
+        "by_order": ["branch", "most"],
         "routes": ["/v1/branches/{branch}/loans"],
         "answer": [
           {

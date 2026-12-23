@@ -4,28 +4,57 @@
 
 use std::ops::RangeInclusive;
 
-/// The characters of the Unicode general categories Cf (format), Zl (line separator) and Zp
-/// (paragraph separator), in order. Those of Cc (control) are `char::is_control`.
-pub(crate) const HIDDEN_CHARACTER_RANGES: [RangeInclusive<char>; 21] = [
+/// The invisible characters of Unicode 17.0, in order, but those of the general category Cc (control),
+/// which are `char::is_control`. They are:
+///
+/// - those of the general categories Cf (format), Zl (line separator) and Zp (paragraph separator);
+/// - the others of the property `Default_Ignorable_Code_Point`;
+/// - the marks whose `Indic_Syllabic_Category` is `Invisible_Stacker` or `Number_Joiner`;
+/// - U+2800, U+2D7F, U+FFFC, U+13440 to U+13442, U+16FE4, U+1BC9D and U+1D159, which no property names.
+pub(crate) const HIDDEN_CHARACTER_RANGES: [RangeInclusive<char>; 45] = [
     '\u{AD}'..='\u{AD}',
+    '\u{34F}'..='\u{34F}',
     '\u{600}'..='\u{605}',
     '\u{61C}'..='\u{61C}',
     '\u{6DD}'..='\u{6DD}',
     '\u{70F}'..='\u{70F}',
     '\u{890}'..='\u{891}',
     '\u{8E2}'..='\u{8E2}',
-    '\u{180E}'..='\u{180E}',
+    '\u{1039}'..='\u{1039}',
+    '\u{115F}'..='\u{1160}',
+    '\u{17B4}'..='\u{17B5}',
+    '\u{17D2}'..='\u{17D2}',
+    '\u{180B}'..='\u{180F}',
+    '\u{1A60}'..='\u{1A60}',
+    '\u{1BAB}'..='\u{1BAB}',
     '\u{200B}'..='\u{200F}',
     '\u{2028}'..='\u{202E}',
-    '\u{2060}'..='\u{2064}',
-    '\u{2066}'..='\u{206F}',
+    '\u{2060}'..='\u{206F}',
+    '\u{2800}'..='\u{2800}',
+    '\u{2D7F}'..='\u{2D7F}',
+    '\u{3164}'..='\u{3164}',
+    '\u{AAF6}'..='\u{AAF6}',
+    '\u{FE00}'..='\u{FE0F}',
     '\u{FEFF}'..='\u{FEFF}',
-    '\u{FFF9}'..='\u{FFFB}',
+    '\u{FFA0}'..='\u{FFA0}',
+    '\u{FFF0}'..='\u{FFFC}',
+    '\u{10A3F}'..='\u{10A3F}',
+    '\u{1107F}'..='\u{1107F}',
     '\u{110BD}'..='\u{110BD}',
     '\u{110CD}'..='\u{110CD}',
-    '\u{13430}'..='\u{1343F}',
+    '\u{11133}'..='\u{11133}',
+    '\u{113D0}'..='\u{113D0}',
+    '\u{1193E}'..='\u{1193E}',
+    '\u{11A47}'..='\u{11A47}',
+    '\u{11A99}'..='\u{11A99}',
+    '\u{11D45}'..='\u{11D45}',
+    '\u{11D97}'..='\u{11D97}',
+    '\u{11F42}'..='\u{11F42}',
+    '\u{13430}'..='\u{13442}',
+    '\u{16FE4}'..='\u{16FE4}',
+    '\u{1BC9D}'..='\u{1BC9D}',
     '\u{1BCA0}'..='\u{1BCA3}',
+    '\u{1D159}'..='\u{1D159}',
     '\u{1D173}'..='\u{1D17A}',
-    '\u{E0001}'..='\u{E0001}',
-    '\u{E0020}'..='\u{E007F}',
+    '\u{E0000}'..='\u{E0FFF}',
 ];

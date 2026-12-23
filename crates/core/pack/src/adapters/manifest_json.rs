@@ -25,7 +25,7 @@ use super::present_member::present;
 use super::unique_name_map::UniqueNameMap;
 use super::value_count::other_members_hold_more_values;
 use crate::domain::{
-    LanguageText, MOST_MANIFEST_VALUES, Manifest, ManifestParts, PackError, Section,
+    Catalog, LanguageText, MOST_MANIFEST_VALUES, Manifest, ManifestParts, PackError, Section,
     require_asset_size, require_known_format_version, require_manifest_values, require_sections,
 };
 
@@ -98,7 +98,7 @@ struct AssetDto {
 
 /// Parses the pack manifest `payload`: its `format_version`, the number of its values, the strict
 /// version-1 format, its required sections, each asset's base64 data and decoded size, its catalog, and
-/// last the rules of its members.
+/// last the rules of its members. Gives the manifest and its catalog.
 ///
 /// # Errors
 ///
@@ -113,7 +113,7 @@ struct AssetDto {
 /// [`PackError::Oversized`] with `Oversize::Asset` when a decoded asset exceeds its size limit;
 /// [`PackError::Catalog`] when the catalog breaks the catalog format; [`PackError::Member`] when a
 /// member breaks its rule.
-pub(super) fn parse_manifest(payload: &[u8]) -> Result<Manifest, PackError> {
+pub(super) fn parse_manifest(payload: &[u8]) -> Result<(Manifest, Catalog), PackError> {
     let JsonObject(probe) = parse_object::<FormatVersionProbe>(payload)?;
     require_known_format_version(probe.format_version)?;
     let is_over_limit = other_members_hold_more_values(payload, "catalog", MOST_MANIFEST_VALUES)
@@ -133,7 +133,8 @@ pub(super) fn parse_manifest(payload: &[u8]) -> Result<Manifest, PackError> {
         required_modules: dto.required_modules.unwrap_or_default(),
         assets,
     };
-    Manifest::new(parts, &catalog)
+    let manifest = Manifest::new(parts, &catalog)?;
+    Ok((manifest, catalog))
 }
 
 /// Parses `payload` as a JSON object of `T`; any failure is a malformed shape.

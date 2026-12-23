@@ -5,7 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
+readme = "README.md"
+keywords = ["signature", "catalog", "verification", "wasm", "post-quantum"]
+categories = ["cryptography", "parser-implementations", "wasm"]
 description = "VerticalPack format and install checks over the Nolishido trust chain."
 
 [lib]
@@ -18,7 +20,7 @@ third-party-roots = ["nolishido-trust/third-party-roots"]
 [dependencies]
 base64 = "0.23"
 mutants = "0.0.4"
-nolishido-trust = { path = "../trust" }
+nolishido-trust.workspace = true
 regex-lite = "0.1.9"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["float_roundtrip"] }
@@ -30,7 +32,11 @@ wasm-bindgen = "0.2.130"
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 aws-lc-rs = "1.20"
-regex = { version = "1.13", default-features = false, features = ["std", "unicode-gencat"] }
+regex = { version = "1.13", default-features = false, features = [
+  "std",
+  "unicode-bool",
+  "unicode-gencat",
+] }
 
 [lints]
 workspace = true

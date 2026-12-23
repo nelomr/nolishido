@@ -1,0 +1,65 @@
+# nolishido-pack
+
+[![crates.io](https://img.shields.io/crates/v/nolishido-pack?style=flat-square)](https://crates.io/crates/nolishido-pack)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-pack?style=flat-square)](https://docs.rs/nolishido-pack)
+[![Licence](https://img.shields.io/crates/l/nolishido-pack?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
+A Rust library for VerticalPacks, the signed data a vertical ships: it verifies a pack before an app
+installs or loads it, reads its catalog of question types, and builds the request and the answer of a type.
+Signatures are verified with [`nolishido-trust`](https://crates.io/crates/nolishido-trust). It does no
+network access and builds for native targets and for `wasm32-unknown-unknown`.
+
+## Install
+
+```sh
+cargo add nolishido-pack
+```
+
+## Overview
+
+The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
+
+- **Install and load.** `install` judges a pack against a trust root, its publishers list and its registry
+  index. `verify_pack` loads an installed one against what was recorded and the modules built into the app:
+  a pack that requires another one is refused.
+- **Validate.** `validate_pack` checks a signed envelope against the public keys of its publisher, with no
+  registry, for the tool that authors a pack.
+- **Catalog.** `parse_catalog` reads a catalog of `catalog_schema` 1 or 2 and checks it; a loaded pack gives
+  its own. A checked catalog gives its languages, scopes and question types.
+- **Request and answer.** `build_request` gives the path and query of the one request of a question type for
+  the values given, with no host, and sends nothing; `render_answer` gives the lines of its answer from the
+  response.
+
+The formats are described in
+[pack.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/pack.md) and
+[catalog-format.md](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md).
+
+## Stability
+
+Versions are 0.x: the public API may break in a minor release. See the
+[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
+[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+
+## Security notes
+
+- A pack is refused when its signatures, its record or any of its rules do not hold; unknown members are
+  refused, except inside `theme`, `companion`, `blocks`, `entity_kinds` and `onboarding`, where any object is
+  accepted and the crate reads nothing.
+- The crate sends no request. Send the one that `build_request` gives over HTTPS, and follow no redirect to
+  another host.
+- How this crate is checked is in
+  [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
+- To report a vulnerability, follow
+  [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
+
+## Contributing
+
+Pull requests are not accepted; see
+[CONTRIBUTING.md](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md).
+
+## Licence
+
+[MPL-2.0](https://github.com/nelomr/nolishido/blob/main/LICENSE); see also
+[NOTICE](https://github.com/nelomr/nolishido/blob/main/NOTICE) and
+[TRADEMARK.md](https://github.com/nelomr/nolishido/blob/main/TRADEMARK.md).

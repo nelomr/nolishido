@@ -7,6 +7,7 @@ members = [
   "crates/core/vault",
   "crates/core/store",
   "crates/core/updater",
+  "crates/core/engine",
   "crates/core/shell/tests/fixtures/extension-plugin",
   "crates/core/shell/tests/fixtures/extension-app",
   "apps/core/desktop/src-tauri",
@@ -22,6 +23,10 @@ repository = "https://github.com/nelomr/nolishido"
 [workspace.dependencies.nolishido-trust]
 version = "0.4.0"
 path = "crates/core/trust"
+
+[workspace.dependencies.nolishido-pack]
+version = "0.4.0"
+path = "crates/core/pack"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

@@ -4,7 +4,7 @@
 
 //! Tray states and the table that maps each state to its icon and tooltip.
 
-/// The closed set of tray states, equal to the companion states of the pack.
+/// The closed set of states the tray can show, each with its own icon and tooltip label.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum TrayState {
     #[default]

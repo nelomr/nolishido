@@ -6,11 +6,15 @@
 //! of the sample publisher, and `verify_pack` with both fake algorithms. Every load of these tests goes
 //! through here.
 
+use std::collections::BTreeSet;
+
 use nolishido_pack::{LoadRequest, PackError, VerifiedPack, verify_pack};
-use nolishido_trust::{AwsLcSha256, Digest, PackId, PublisherId, RoleKeys, TrustError, Version};
+use nolishido_trust::{
+    AwsLcSha256, Digest, ModuleId, PackId, PublisherId, RoleKeys, TrustError, Version,
+};
 
 use crate::publishers_list_payload::{acquired_list, publishers_list_text};
-use crate::sample_pack::{SAMPLE_PACK_ID, SAMPLE_PACK_VERSION, SAMPLE_PUBLISHER_ID};
+use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID, SAMPLE_PACK_VERSION, SAMPLE_PUBLISHER_ID};
 use crate::signed_envelope::with_fake_algorithms;
 use crate::trusted_root::NolishidoRoles;
 
@@ -46,21 +50,32 @@ pub fn listed_publisher_keys() -> Result<RoleKeys, TrustError> {
     Ok(publisher.keys().clone())
 }
 
-/// Loads `envelope` as the installed pack of `record`: `verify_pack` with the publisher's `keys`,
-/// `digest` and both fake algorithms, nothing else.
+/// The request to load `envelope` as the installed pack of `record` with the publisher's `keys`, given no
+/// built-in modules.
+pub fn load_request<'a>(
+    record: &PackRecord,
+    envelope: &'a str,
+    keys: &'a RoleKeys,
+) -> LoadRequest<'a> {
+    LoadRequest::new(
+        PackId::new(record.id.to_owned()),
+        Version::new(record.version),
+        record.sha256,
+        envelope.as_bytes(),
+        keys,
+    )
+}
+
+/// Loads `envelope` as the installed pack of `record`: `verify_pack` with the publisher's `keys`, the
+/// sample module built in, `digest` and both fake algorithms, nothing else.
 pub fn load(
     record: &PackRecord,
     envelope: &str,
     keys: &RoleKeys,
     digest: &dyn Digest,
 ) -> Result<VerifiedPack, PackError> {
-    let request = LoadRequest::new(
-        PackId::new(record.id.to_owned()),
-        Version::new(record.version),
-        record.sha256,
-        envelope.as_bytes(),
-        keys,
-    );
+    let built_in_modules = BTreeSet::from([ModuleId::new(SAMPLE_MODULE.to_owned())]);
+    let request = load_request(record, envelope, keys).with_built_in_modules(&built_in_modules);
     with_fake_algorithms(|algorithms| verify_pack(&request, digest, algorithms))
 }
 

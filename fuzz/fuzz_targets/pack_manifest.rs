@@ -6,10 +6,12 @@
 
 #![no_main]
 
+use std::collections::BTreeSet;
+
 use libfuzzer_sys::fuzz_target;
 use nolishido_fuzz::{LastByteDigest, PACK_PAYLOAD_TYPE, test_role, with_accept_all, wrapped};
 use nolishido_pack::{LoadRequest, PackError, VerifiedPack, verify_pack};
-use nolishido_trust::{Digest as _, PackId, TrustError, Version};
+use nolishido_trust::{Digest as _, ModuleId, PackId, TrustError, Version};
 
 const SEED: &[u8] = include_bytes!("../seeds/pack_manifest/valid");
 
@@ -19,13 +21,15 @@ fn call(input: &[u8]) -> Result<VerifiedPack, PackError> {
         .sha256(&envelope)
         .map_err(|_| TrustError::DigestUnavailable)?;
     let publisher_keys = test_role();
+    let built_in_modules = BTreeSet::from([ModuleId::new("sample-module".to_owned())]);
     let request = LoadRequest::new(
         PackId::new("sample-pack".to_owned()),
         Version::new(1),
         sha256,
         &envelope,
         &publisher_keys,
-    );
+    )
+    .with_built_in_modules(&built_in_modules);
     with_accept_all(|algorithms| verify_pack(&request, &LastByteDigest, algorithms))
 }
 

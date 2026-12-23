@@ -1,0 +1,86 @@
+# Testing
+
+Read when: you want to trust these crates, or to change them.
+
+"CI" below is [.github/workflows/ci.yml](../.github/workflows/ci.yml): it runs on pull requests and pushes to
+main, and skips the Rust or the web job when no path of that job changed. Run every command from the root of
+the repository unless a section says otherwise. Start with `pnpm install` and
+`pnpm --filter @nolishido/shell-desktop build`, which the Rust build of the app needs.
+
+## Tests named after the behavior
+
+A test states what must hold, and fails when it no longer does. Rust tests live in `crates/core/*/tests/`,
+TypeScript tests in `packages/core/*/tests/` and `scripts/tests/`. For example:
+
+- [a value cannot change the route of a request](../crates/core/pack/tests/catalog_format/values_cannot_change_the_route.rs)
+- [the text of a response cannot add a line](../crates/core/pack/tests/catalog_format/response_text_cannot_add_a_line.rs)
+- [which texts a catalog may hold](../crates/core/pack/tests/catalog_format/safe_texts.rs)
+- [how a root of trust is rotated](../crates/core/trust/tests/root_metadata/root_rotation.rs)
+
+CI runs them:
+
+- `cargo nextest run --locked --workspace`
+- `cargo nextest run --locked -p nolishido-trust --features third-party-roots`, and the same for `nolishido-pack`
+- `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust` and `nolishido-engine`)
+- `pnpm exec vp test`
+
+The tests of the OS keychain and of the updater from end to end are started by hand, as GitHub workflows:
+`os-keychain-tests.yml` and `updater-e2e.yml`.
+
+## Golden files and signature vectors
+
+Golden files in `crates/core/trust/tests/golden/` and `crates/core/pack/tests/golden/` fix signed documents,
+refusals and answers, so a change of format or of verdict shows as a failure. The Wycheproof vectors in
+`third_party/wycheproof/` check the Ed25519 and ML-DSA-65 verification. The native verifier and the wasm one
+are both run over shared vectors. CI runs them with the commands above, and after a fresh wasm build:
+
+- `node scripts/build-pack-verifier-wasm.ts` (needs the `wasm-bindgen` CLI at the version of `Cargo.lock`)
+- `pnpm exec vp test packages/core/pack-sdk`
+
+## Fuzzing the readers of outside data
+
+The targets in `fuzz/` feed arbitrary bytes to the readers: `envelope`, `root_metadata`, `publishers_list`,
+`registry_index`, `release_manifest`, `timestamp`, `root_chain_file`, `update_record`, `pack_manifest` and
+`answer_response`. CI only checks that they compile; fuzzing is done by hand. Install the tool once with
+`cargo install --locked cargo-fuzz --version 0.13.2`; the nightly of `fuzz/rust-toolchain.toml` is installed
+on first use. Then, from `fuzz/` (`cargo fuzz list` names the targets):
+
+```sh
+cp ../Cargo.lock Cargo.lock   # fuzz the versions that ship
+mkdir -p corpus/envelope
+cargo fuzz run envelope corpus/envelope seeds/envelope -- -max_total_time=600 -max_len=65536 -timeout=10
+```
+
+For `release_manifest`, `timestamp`, `root_chain_file` and `update_record`, set
+`RUSTFLAGS="-Cllvm-args=-asan-globals=0"`, or they may not link.
+
+## Mutation testing
+
+It changes the code on purpose and expects a test to fail. It covers calculation and security code, and is run
+by hand.
+
+- Rust, on the files listed in [.cargo/mutants.toml](../.cargo/mutants.toml):
+  `cargo mutants --package nolishido-pack`, or only what a change touches:
+  `git diff main > ../change.diff && cargo mutants --in-diff ../change.diff --package nolishido-pack`
+- TypeScript: `pnpm mutate pack-sdk` (the areas are in `scripts/mutate/areas.ts`)
+
+## Static checks
+
+CI runs these:
+
+- `cargo fmt --check`
+- `cargo clippy --locked --all-targets -- -D warnings` (also with `third-party-roots`, and for wasm32)
+- `cargo deny check`: advisories, licences and sources of dependencies
+- `pnpm exec vp check`: format, lint and types of the TypeScript side
+- `node scripts/rs-file-lines.ts`: size of Rust files
+- `node scripts/rs-domain-purity.ts`: domain code reaches no I/O, framework or clock
+- `node scripts/core-boundary.ts`: what may and may not be in this repository
+- `pnpm suppressions`: no lint is switched off without a recorded exception
+- `pnpm process-refs`: code does not cite the notes of how it was made
+
+CI also scans the pushed commits for secrets with gitleaks. By hand, `pnpm leaks` scans uncommitted work.
+
+## What this does not prove
+
+That the code is correct. A test covers the cases it names, fuzzing that finds nothing says little, and
+mutation testing only asks whether the tests notice a change. None of it is an external audit.

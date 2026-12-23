@@ -16,6 +16,13 @@ pub(crate) type LanguageText = BTreeMap<String, String>;
 /// A list of texts in each language, by language tag.
 pub(crate) type LanguageTexts = BTreeMap<String, Vec<String>>;
 
+/// Each language of `texts`, by its tag, with its texts.
+pub(crate) fn texts_by_language(texts: &LanguageTexts) -> impl Iterator<Item = (&str, &[String])> {
+    texts
+        .iter()
+        .map(|(language, texts)| (language.as_str(), texts.as_slice()))
+}
+
 /// Accepts a catalog that declares distinct language tags and gives every text in exactly those.
 ///
 /// # Errors
@@ -29,7 +36,9 @@ pub(crate) fn require_every_language(catalog: &CatalogParts) -> Result<(), Catal
             ReadableText::Plain(text) | ReadableText::Template(text) => {
                 holds_exactly(text, &catalog.languages)
             }
-            ReadableText::List(texts) => holds_exactly(texts, &catalog.languages),
+            ReadableText::List(texts) | ReadableText::AidWords(texts) => {
+                holds_exactly(texts, &catalog.languages)
+            }
         };
         if holds_the_languages {
             Ok(())

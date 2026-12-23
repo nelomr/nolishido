@@ -2196,6 +2196,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "nolishido-engine"
+version = "0.4.0"
+dependencies = [
+ "nolishido-pack",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "nolishido-pack"
 version = "0.4.0"
 dependencies = [

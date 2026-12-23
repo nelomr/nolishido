@@ -12,4 +12,10 @@ impl PackId {
     pub fn new(id: String) -> Self {
         Self(id)
     }
+
+    /// The pack id as text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }

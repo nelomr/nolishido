@@ -52,6 +52,16 @@ mkdir -p corpus/envelope
 cargo fuzz run envelope corpus/envelope seeds/envelope -- -max_total_time=600 -max_len=65536 -timeout=10
 ```
 
+libFuzzer begins with inputs of the size of the largest seed and grows slowly. `pack_manifest`, `publishers_list`,
+`registry_index`, `root_chain_file` and `answer_response` read long inputs, so run each a second time with
+`-len_control=0`, which tries every length up to `-max_len` from the start:
+
+```sh
+cargo fuzz run pack_manifest corpus/pack_manifest seeds/pack_manifest -- -max_total_time=600 -max_len=65536 -len_control=0 -timeout=10
+```
+
+`lim:` in the output is the length in use.
+
 For `release_manifest`, `timestamp`, `root_chain_file` and `update_record`, set
 `RUSTFLAGS="-Cllvm-args=-asan-globals=0"`, or they may not link.
 

@@ -50,7 +50,7 @@ pub(crate) fn require_sections(is_present: impl Fn(Section) -> bool) -> Result<(
     REQUIRED_SECTIONS
         .into_iter()
         .find(|section| !is_present(*section))
-        .map_or(Ok(()), |section| Err(PackError::MissingSection(section)))
+        .map_or(Ok(()), |section| Err(PackError::MissingSection { section }))
 }
 
 /// The members of a pack manifest that have a rule, as read and not checked yet.
@@ -67,14 +67,14 @@ pub(crate) struct ManifestParts {
     pub(crate) assets: Vec<(String, String)>,
 }
 
-/// The members of a pack manifest the install reads: its bare ids, its version, the API hosts it
+/// The members of a pack manifest the install reads: its bare ids, its version, the API host it
 /// names and the modules it requires.
 #[derive(Debug)]
 pub(crate) struct Manifest {
     id: PackId,
     publisher: PublisherId,
     version: Version,
-    api_hosts: BTreeSet<ApiHost>,
+    api_host: ApiHost,
     modules: BTreeSet<ModuleId>,
 }
 
@@ -91,8 +91,8 @@ impl Manifest {
             id: PackId::new(parts.id),
             publisher: PublisherId::new(parts.publisher),
             version: Version::new(parts.version),
-            api_hosts: set_of(parts.api_hosts, ApiHost::new),
-            modules: set_of(parts.required_modules, ModuleId::new),
+            api_host: one_api_host(parts.api_hosts)?,
+            modules: module_set(parts.required_modules),
         })
     }
 
@@ -111,9 +111,9 @@ impl Manifest {
         self.version
     }
 
-    /// The hosts of the `api` section.
-    pub(crate) fn api_hosts(&self) -> &BTreeSet<ApiHost> {
-        &self.api_hosts
+    /// The one host of the `api` section.
+    pub(crate) fn api_host(&self) -> &ApiHost {
+        &self.api_host
     }
 
     /// The `required_modules`, empty when absent.
@@ -122,7 +122,8 @@ impl Manifest {
     }
 }
 
-/// Accepts `parts` when every member follows its rule, with texts in exactly `languages`.
+/// Accepts `parts` when every member but the API hosts follows its rule, with texts in exactly
+/// `languages`.
 ///
 /// # Errors
 ///
@@ -139,10 +140,6 @@ fn require_member_rules(parts: &ManifestParts, languages: &[String]) -> Result<(
     require_rule(
         parts.name.values().all(|name| is_pack_name(name)),
         MemberFault::Name,
-    )?;
-    require_rule(
-        parts.api_hosts.iter().all(|host| is_host_name(host)),
-        MemberFault::ApiHost,
     )?;
     require_rule(
         holds_exactly(&parts.disclaimer, languages),
@@ -169,6 +166,23 @@ fn require_member_rules(parts: &ManifestParts, languages: &[String]) -> Result<(
     )
 }
 
+/// The one host that `hosts` names, with equal ones counted once.
+///
+/// # Errors
+///
+/// [`PackError::Member`] with [`MemberFault::ApiHost`] when `hosts` names none or several, or a text that
+/// is no host name.
+fn one_api_host(hosts: Vec<String>) -> Result<ApiHost, PackError> {
+    let mut hosts = hosts.into_iter();
+    hosts
+        .next()
+        .filter(|host| is_host_name(host) && hosts.all(|other| other == *host))
+        .map(ApiHost::new)
+        .ok_or(PackError::Member {
+            fault: MemberFault::ApiHost,
+        })
+}
+
 /// Accepts a member whose rule `holds`.
 ///
 /// # Errors
@@ -178,14 +192,14 @@ fn require_rule(holds: bool, fault: MemberFault) -> Result<(), PackError> {
     if holds {
         Ok(())
     } else {
-        Err(PackError::Member(fault))
+        Err(PackError::Member { fault })
     }
 }
 
-/// The set of `texts`, each mapped by `value`. It is extended from empty: `collect` into a `BTreeSet`
-/// sorts first, and that sort makes the wasm larger.
-fn set_of<T: Ord>(texts: Vec<String>, value: fn(String) -> T) -> BTreeSet<T> {
-    let mut set = BTreeSet::new();
-    set.extend(texts.into_iter().map(value));
-    set
+/// The set of the modules `ids`. It is extended from empty: `collect` into a `BTreeSet` sorts first, and
+/// that sort makes the wasm larger.
+fn module_set(ids: Vec<String>) -> BTreeSet<ModuleId> {
+    let mut modules = BTreeSet::new();
+    modules.extend(ids.into_iter().map(ModuleId::new));
+    modules
 }

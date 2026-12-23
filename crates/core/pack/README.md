@@ -46,8 +46,8 @@ Versions are 0.x: the public API may break in a minor release. See the
 - A pack is refused when its signatures, its record or any of its rules do not hold; unknown members are
   refused, except inside `theme`, `companion`, `blocks`, `entity_kinds` and `onboarding`, where any object is
   accepted and the crate reads nothing.
-- The crate sends no request. Send the one that `build_request` gives over HTTPS, and follow no redirect to
-  another host.
+- The crate sends no request. Send the one that `build_request` gives as a `GET` over HTTPS, only to the host
+  of the pack, which `VerifiedPack::api_host` gives, and follow no redirect to another host.
 - What this crate protects against, and what stays open:
   [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - How this crate is checked is in

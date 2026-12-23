@@ -11,14 +11,20 @@ use nolishido_trust::{
 use super::pack_verification::verified_pack;
 use crate::domain::PackError;
 
-/// The raw public keys of one publisher key: named fields, since the two keys have the same type
-/// and must not be swapped silently.
+/// The raw public keys of one publisher key.
 #[derive(Debug, Clone, Copy)]
 pub struct PublisherKeyPair<'a> {
-    /// The raw Ed25519 public key.
-    pub ed25519: &'a [u8],
-    /// The raw ML-DSA-65 public key.
-    pub ml_dsa_65: &'a [u8],
+    ed25519: &'a [u8],
+    ml_dsa_65: &'a [u8],
+}
+
+impl<'a> PublisherKeyPair<'a> {
+    /// The pair of `ed25519` and `ml_dsa_65`, raw public keys in that order. The two have the same type:
+    /// swapped, they are another key, whose id no signature names, so the pack is refused.
+    #[must_use]
+    pub fn new(ed25519: &'a [u8], ml_dsa_65: &'a [u8]) -> Self {
+        Self { ed25519, ml_dsa_65 }
+    }
 }
 
 /// Validates a pack envelope against the publisher's raw public keys, with no registry or

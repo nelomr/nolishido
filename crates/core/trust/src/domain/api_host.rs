@@ -12,4 +12,10 @@ impl ApiHost {
     pub fn new(host: String) -> Self {
         Self(host)
     }
+
+    /// The host as text, as it was given.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
 }

@@ -183,9 +183,8 @@ pub(crate) struct Profile {
 pub(crate) enum ReadableText<'a> {
     Plain(&'a LanguageText),
     Template(&'a LanguageText),
+    /// Keywords, example questions or the words of a reading aid, which a language may have none of.
     List(&'a LanguageTexts),
-    /// The words of a reading aid, which a language may have none of.
-    AidWords(&'a LanguageTexts),
 }
 
 /// What a check does with a member of the catalog, given where the member is.
@@ -339,7 +338,7 @@ fn try_each_input_text<'a>(
     )?;
     for (name, words) in [("marks", &input.marks), ("not_beside", &input.not_beside)] {
         if let Some(words) = words {
-            visit(&at.member(name), ReadableText::AidWords(words))?;
+            visit(&at.member(name), ReadableText::List(words))?;
         }
     }
     Ok(())

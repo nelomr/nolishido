@@ -66,7 +66,7 @@ fn validate(
     };
     let pairs: Vec<PublisherKeyPair<'_>> = raw_keys
         .iter()
-        .map(|(ed25519, ml_dsa_65)| PublisherKeyPair { ed25519, ml_dsa_65 })
+        .map(|(ed25519, ml_dsa_65)| PublisherKeyPair::new(ed25519, ml_dsa_65))
         .collect();
     let ed25519 = HostEd25519::new(host.clone());
     let ml_dsa_65 = HostMlDsa65::new(host.clone());

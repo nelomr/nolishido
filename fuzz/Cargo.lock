@@ -1926,14 +1926,12 @@ name = "nolishido-pack"
 version = "0.4.0"
 dependencies = [
  "base64 0.23.1",
- "js-sys",
  "mutants",
  "nolishido-trust",
  "regex-lite",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
- "wasm-bindgen",
 ]
 
 [[package]]

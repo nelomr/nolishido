@@ -10,7 +10,7 @@ use super::route_check::placeholder_name;
 use super::{Catalog, PreviewError, RequestPart, answered_type};
 
 /// The one request of a question type for the values of `inputs`, by input name, as given: its route,
-/// then `?` and the query when there is one, with no host.
+/// then `?` and the query when there is one, with no host. It is sent as a `GET` with no body.
 ///
 /// # Errors
 ///

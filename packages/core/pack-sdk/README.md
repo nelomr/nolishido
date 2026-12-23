@@ -211,28 +211,28 @@ A refused preview throws a `PreviewError`. Its `code` is stable.
 `input` is there for `Input.Missing` and `Input.Value`. It is the name of the input. No error holds the
 value you gave.
 
-| Code                    | Meaning                                                                                                                |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `Catalog.UnknownSchema` | `catalog_schema` is a number this version does not know.                                                               |
-| `Catalog.Shape`         | Not a JSON object, or a member is unknown, missing, repeated, misplaced, of another type or out of range.              |
-| `Catalog.Language`      | The languages are not a list of distinct tags, or a text does not have exactly them.                                   |
-| `Catalog.Text`          | A text is empty, too long, has a character that is not allowed, or is a word of a reading aid with no letter or digit. |
-| `Catalog.Placeholder`   | The placeholders of a text differ from the names of its values.                                                        |
-| `Catalog.Id`            | An id or a name is malformed or repeated.                                                                              |
-| `Catalog.Reference`     | Something names what the catalog does not declare, or a fixed word is missing.                                         |
-| `Catalog.Pattern`       | A pattern uses syntax that is not accepted, or is over its limits.                                                     |
-| `Catalog.Kind`          | A kind does not agree with its own range, choices, example or aliases.                                                 |
-| `Catalog.Route`         | A route is not safe, or its placeholders are not the path inputs.                                                      |
-| `Catalog.Answer`        | A question type is neither answered nor listed only.                                                                   |
-| `Catalog.Input`         | An input is not used, or is used where it has no meaning.                                                              |
-| `Catalog.Limit`         | The catalog is over a size limit.                                                                                      |
-| `Preview.UnknownType`   | The catalog has no question type with this id.                                                                         |
-| `Preview.ListedOnly`    | The question type only lists its routes. It has no request and no answer.                                              |
-| `Preview.Response`      | The response cannot be read as JSON, or repeats a name in an object.                                                   |
-| `Preview.Limit`         | The response has too many values, or the answer is too long.                                                           |
-| `Input.Missing`         | A required input was not given.                                                                                        |
-| `Input.Unknown`         | A name is not an input of the question type. The error does not repeat it.                                             |
-| `Input.Value`           | The value does not fit the input. A value with a lone surrogate never does.                                            |
+| Code                    | Meaning                                                                                                                                         |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Catalog.UnknownSchema` | `catalog_schema` is a number this version does not know.                                                                                        |
+| `Catalog.Shape`         | Not a JSON object, or a member is unknown, missing, repeated, misplaced, of another type or out of range.                                       |
+| `Catalog.Language`      | The languages are not a list of distinct tags, or a text does not have exactly them.                                                            |
+| `Catalog.Text`          | A text is empty, too long, has a character that is not allowed, or is a keyword, an example question or a word of a reading aid with no letter. |
+| `Catalog.Placeholder`   | The placeholders of a text differ from the names of its values.                                                                                 |
+| `Catalog.Id`            | An id or a name is malformed or repeated.                                                                                                       |
+| `Catalog.Reference`     | Something names what the catalog does not declare, or a fixed word is missing.                                                                  |
+| `Catalog.Pattern`       | A pattern uses syntax that is not accepted, or is over its limits.                                                                              |
+| `Catalog.Kind`          | A kind does not agree with its own range, choices, example or aliases.                                                                          |
+| `Catalog.Route`         | A route is not safe, or its placeholders are not the path inputs.                                                                               |
+| `Catalog.Answer`        | A question type is neither answered nor listed only.                                                                                            |
+| `Catalog.Input`         | An input is not used, or is used where it has no meaning.                                                                                       |
+| `Catalog.Limit`         | The catalog is over a size limit.                                                                                                               |
+| `Preview.UnknownType`   | The catalog has no question type with this id.                                                                                                  |
+| `Preview.ListedOnly`    | The question type only lists its routes. It has no request and no answer.                                                                       |
+| `Preview.Response`      | The response cannot be read as JSON, or repeats a name in an object.                                                                            |
+| `Preview.Limit`         | The response has too many values, or the answer is too long.                                                                                    |
+| `Input.Missing`         | A required input was not given.                                                                                                                 |
+| `Input.Unknown`         | A name is not an input of the question type. The error does not repeat it.                                                                      |
+| `Input.Value`           | The value does not fit the input. A value with a lone surrogate never does.                                                                     |
 
 A preview throws a `TypeError`, and not a `PreviewError`, when `catalog` or `response` is not a
 `Uint8Array`, when `type`, `language` or an input value is not a string, or when `inputs` is not a plain

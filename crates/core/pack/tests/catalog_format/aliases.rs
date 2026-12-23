@@ -38,18 +38,19 @@ fn name_of_two_words_becomes_its_code() {
 fn accepted_value_is_not_an_alias() {
     let catalog = catalog_with(|catalog| {
         catalog["kinds"]["shelf"] = json!({
-            "is": "choice", "values": ["a", "b"], "hint": { "en": "A shelf" },
-            "aliases": { "A": "b" }
+            "is": "choice", "values": ["law", "LAW"], "hint": { "en": "A shelf" },
+            "aliases": { "Law": "LAW" }
         });
         take_only_query_inputs(catalog, &[("shelf", "shelf")]);
     })
     .expect("the catalog is accepted");
 
     assert_eq!(
-        ["a", "A"].map(|shelf| request_of(&catalog, &[("shelf", shelf)])),
+        ["law", "LAW", "Law"].map(|shelf| request_of(&catalog, &[("shelf", shelf)])),
         [
-            Ok("/v1/rooms?shelf=a".to_owned()),
-            Ok("/v1/rooms?shelf=b".to_owned()),
+            Ok("/v1/rooms?shelf=law".to_owned()),
+            Ok("/v1/rooms?shelf=LAW".to_owned()),
+            Ok("/v1/rooms?shelf=LAW".to_owned()),
         ]
     );
 }

@@ -23,7 +23,9 @@ pub(crate) const MOST_MANIFEST_VALUES: usize = 200_000;
 /// [`PackError::Oversized`] with [`Oversize::Pack`] when `envelope_len` is over the limit.
 pub(crate) fn require_pack_size(envelope_len: usize) -> Result<(), PackError> {
     if envelope_len > PACK_LIMIT {
-        Err(PackError::Oversized(Oversize::Pack))
+        Err(PackError::Oversized {
+            limit: Oversize::Pack,
+        })
     } else {
         Ok(())
     }
@@ -36,7 +38,9 @@ pub(crate) fn require_pack_size(envelope_len: usize) -> Result<(), PackError> {
 /// [`PackError::Oversized`] with [`Oversize::Asset`] when `decoded_len` is over the limit.
 pub(crate) fn require_asset_size(decoded_len: usize) -> Result<(), PackError> {
     if decoded_len > ASSET_LIMIT {
-        Err(PackError::Oversized(Oversize::Asset))
+        Err(PackError::Oversized {
+            limit: Oversize::Asset,
+        })
     } else {
         Ok(())
     }
@@ -50,7 +54,9 @@ pub(crate) fn require_asset_size(decoded_len: usize) -> Result<(), PackError> {
 /// [`PackError::Oversized`] with [`Oversize::Values`] when it holds more.
 pub(crate) fn require_manifest_values(is_over_limit: bool) -> Result<(), PackError> {
     if is_over_limit {
-        Err(PackError::Oversized(Oversize::Values))
+        Err(PackError::Oversized {
+            limit: Oversize::Values,
+        })
     } else {
         Ok(())
     }

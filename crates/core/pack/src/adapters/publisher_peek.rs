@@ -26,7 +26,11 @@ struct PublisherProbe {
 pub(super) fn peek_publisher(envelope: &[u8]) -> Result<PublisherId, PackError> {
     let envelope = parse_envelope(envelope)?;
     let payload = envelope.payload_of_type(PACK_PAYLOAD_TYPE)?;
-    let JsonObject(probe) = serde_json::from_slice::<JsonObject<PublisherProbe>>(payload)
-        .map_err(|_| PackError::Malformed(MalformedReason::Shape))?;
+    let JsonObject(probe) =
+        serde_json::from_slice::<JsonObject<PublisherProbe>>(payload).map_err(|_| {
+            PackError::Malformed {
+                reason: MalformedReason::Shape,
+            }
+        })?;
     Ok(PublisherId::new(probe.publisher))
 }

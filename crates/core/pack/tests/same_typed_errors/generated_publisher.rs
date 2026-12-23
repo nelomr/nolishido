@@ -38,19 +38,20 @@ impl GeneratedPublisher {
     }
 
     fn raw_public_keys(&self) -> PublisherKeyPair<'_> {
-        PublisherKeyPair {
-            ed25519: self.ed25519.public_key().as_ref(),
-            ml_dsa_65: self.ml_dsa_65.public_key().as_ref(),
-        }
+        PublisherKeyPair::new(
+            self.ed25519.public_key().as_ref(),
+            self.ml_dsa_65.public_key().as_ref(),
+        )
     }
 
     /// The key id of the publisher's public keys, built independently of
     /// `KeyId::compute`: the label, then each raw public key prefixed with its byte length as a
     /// big-endian `u64`, Ed25519 first, hashed with SHA-256, as lowercase hex.
     fn key_id(&self) -> String {
-        let keys = self.raw_public_keys();
+        let ed25519: &[u8] = self.ed25519.public_key().as_ref();
+        let ml_dsa_65: &[u8] = self.ml_dsa_65.public_key().as_ref();
         let mut input = KEY_ID_LABEL.to_vec();
-        for key in [keys.ed25519, keys.ml_dsa_65] {
+        for key in [ed25519, ml_dsa_65] {
             input.extend_from_slice(&u64::try_from(key.len()).unwrap_or(u64::MAX).to_be_bytes());
             input.extend_from_slice(key);
         }

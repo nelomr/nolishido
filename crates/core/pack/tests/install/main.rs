@@ -24,6 +24,8 @@
 //! - version of the manifest: a version below and above its range, and the highest one;
 //! - API hosts are host names: texts that are no host name, a host and a label at and over their limits,
 //!   and an internationalised name;
+//! - one API host: no host and two hosts, at install and at load, and a host written twice;
+//! - the API host can be read: the host of the pack once installed and once loaded;
 //! - name of a pack and legal text are safe to show: unsafe texts, and the longest ones;
 //! - name and legal text in every declared language: a missing, an undeclared and a misspelled language;
 //! - media types of assets: types that are not listed, and every listed one;
@@ -87,6 +89,7 @@ mod loaded_pack_is_the_one_recorded;
 mod media_types_of_assets;
 mod names_and_legal_texts;
 mod names_unique_in_the_manifest;
+mod one_api_host;
 mod other_root;
 mod pack_keeps_its_publisher;
 mod packs_of_a_third_party_root_are_not_reviewed_by_nolishido;

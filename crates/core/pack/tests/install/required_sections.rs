@@ -33,7 +33,13 @@ fn pack_without_a_disclaimer_is_refused() {
     let result = chain.install(&envelope);
 
     assert!(
-        matches!(result, Err(PackError::MissingSection(Section::Disclaimer))),
+        matches!(
+            result,
+            Err(PackError::MissingSection {
+                section: Section::Disclaimer,
+                ..
+            })
+        ),
         "expected MissingSection(Disclaimer), got {result:?}"
     );
 }

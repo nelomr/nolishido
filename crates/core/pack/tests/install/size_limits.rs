@@ -37,7 +37,13 @@ fn oversized_pack_is_refused() {
     let result = chain.install(&envelope);
 
     assert!(
-        matches!(result, Err(PackError::Oversized(Oversize::Pack))),
+        matches!(
+            result,
+            Err(PackError::Oversized {
+                limit: Oversize::Pack,
+                ..
+            })
+        ),
         "expected Oversized(Pack), got {result:?}"
     );
 }
@@ -63,7 +69,13 @@ fn oversized_pack_that_is_not_listed_is_refused_as_oversized() {
     let result = chain.install(&envelope, &InMemorySeenVersions::default());
 
     assert!(
-        matches!(result, Err(PackError::Oversized(Oversize::Pack))),
+        matches!(
+            result,
+            Err(PackError::Oversized {
+                limit: Oversize::Pack,
+                ..
+            })
+        ),
         "expected Oversized(Pack), not Revoked, got {result:?}"
     );
 }
@@ -97,7 +109,13 @@ fn oversized_asset_is_refused() {
     let result = chain.install(&envelope);
 
     assert!(
-        matches!(result, Err(PackError::Oversized(Oversize::Asset))),
+        matches!(
+            result,
+            Err(PackError::Oversized {
+                limit: Oversize::Asset,
+                ..
+            })
+        ),
         "expected Oversized(Asset), got {result:?}"
     );
 }

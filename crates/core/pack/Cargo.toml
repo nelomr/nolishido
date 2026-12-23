@@ -10,12 +10,11 @@ keywords = ["signature", "catalog", "verification", "wasm", "post-quantum"]
 categories = ["cryptography", "parser-implementations", "wasm"]
 description = "VerticalPack format and install checks over the Nolishido trust chain."
 
-[lib]
-crate-type = ["rlib", "cdylib"]
-
 [features]
 # Forwards the third-party trust roots switch of nolishido-trust, off by default.
 third-party-roots = ["nolishido-trust/third-party-roots"]
+# The functions that JavaScript calls in a wasm build, for `@nolishido/pack-sdk`. Off by default.
+wasm-exports = ["dep:js-sys", "dep:wasm-bindgen"]
 
 [dependencies]
 base64 = "0.23"
@@ -27,8 +26,8 @@ serde_json = { version = "1.0", features = ["float_roundtrip"] }
 thiserror = "2.0"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-js-sys = { version = "0.3", default-features = false, features = ["std"] }
-wasm-bindgen = "0.2.130"
+js-sys = { version = "0.3", default-features = false, features = ["std"], optional = true }
+wasm-bindgen = { version = "0.2.130", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
 aws-lc-rs = "1.20"

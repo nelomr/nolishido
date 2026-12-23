@@ -29,12 +29,7 @@ pub fn preview_answer_export(
     response: &[u8],
 ) -> JsValue {
     let inputs = input_map(inputs);
-    let request = AnswerRequest {
-        type_id,
-        language,
-        inputs: &inputs,
-        response,
-    };
+    let request = AnswerRequest::new(type_id, language, &inputs, response);
     answer_preview(catalog, &request).map_or_else(|refusal| refusal, |ok| answer("ok", ok))
 }
 
@@ -106,7 +101,7 @@ fn preview(rendered: &Answer, fields: &[String]) -> JsValue {
 /// The plain object of one line of an answer.
 fn line(line: &AnswerLine) -> JsValue {
     match line {
-        AnswerLine::Text(text) => object(&[("text", JsValue::from_str(text))]),
+        AnswerLine::Text { text } => object(&[("text", JsValue::from_str(text))]),
         AnswerLine::RowsLeftOut { shown, total, from } => object(&[
             ("shown", JsValue::from(*shown)),
             ("total", JsValue::from(*total)),

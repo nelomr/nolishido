@@ -38,7 +38,13 @@ fn another_version_of_the_pack_is_refused_at_load() {
     let result = load(&record, &version_1, &keys, &AwsLcSha256);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Sha256))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Sha256,
+                ..
+            })
+        ),
         "expected EntryMismatch(Sha256), got {result:?}"
     );
 }
@@ -55,7 +61,13 @@ fn record_of_another_id_is_refused_at_load() {
     let result = load(&record, &envelope, &keys, &AwsLcSha256);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Id))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Id,
+                ..
+            })
+        ),
         "expected EntryMismatch(Id), got {result:?}"
     );
 }
@@ -72,7 +84,13 @@ fn record_of_another_version_is_refused_at_load() {
     let result = load(&record, &envelope, &keys, &AwsLcSha256);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Version))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Version,
+                ..
+            })
+        ),
         "expected EntryMismatch(Version), got {result:?}"
     );
 }
@@ -89,7 +107,13 @@ fn damaged_envelope_is_refused_by_its_hash() {
     let result = load(&record, cut_short, &keys, &AwsLcSha256);
 
     assert!(
-        matches!(result, Err(PackError::EntryMismatch(EntryField::Sha256))),
+        matches!(
+            result,
+            Err(PackError::EntryMismatch {
+                field: EntryField::Sha256,
+                ..
+            })
+        ),
         "expected EntryMismatch(Sha256), got {result:?}"
     );
 }

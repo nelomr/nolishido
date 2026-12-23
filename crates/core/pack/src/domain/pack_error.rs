@@ -15,29 +15,49 @@ pub enum PackError {
     Trust(#[from] TrustError),
     /// The pack manifest is not well formed.
     #[error("pack manifest refused as malformed")]
-    Malformed(MalformedReason),
+    #[non_exhaustive]
+    Malformed {
+        /// What is wrong with its form.
+        reason: MalformedReason,
+    },
     /// The pack manifest declares a `format_version` this build does not know.
     #[error("pack manifest refused: unknown format version")]
     UnknownFormatVersion,
     /// The pack manifest lacks a required section.
-    #[error("pack manifest refused: the {0:?} section is missing")]
-    MissingSection(Section),
+    #[error("pack manifest refused: the {section:?} section is missing")]
+    #[non_exhaustive]
+    MissingSection {
+        /// The section that is missing.
+        section: Section,
+    },
     /// The pack, one of its assets or the number of values of its manifest exceeds its limit.
-    #[error("pack refused: over its {0:?} limit")]
-    Oversized(Oversize),
+    #[error("pack refused: over its {limit:?} limit")]
+    #[non_exhaustive]
+    Oversized {
+        /// The limit that is exceeded.
+        limit: Oversize,
+    },
     /// The catalog of the pack breaks the catalog format.
     #[error(transparent)]
     Catalog(#[from] CatalogError),
     /// A member of the pack manifest breaks its rule.
-    #[error("pack manifest refused: the rule of {0:?} is broken")]
-    Member(MemberFault),
+    #[error("pack manifest refused: the rule of {fault:?} is broken")]
+    #[non_exhaustive]
+    Member {
+        /// The rule that is broken.
+        fault: MemberFault,
+    },
     /// The registry index has no entry for the requested pack id.
     #[error("pack refused: revoked, no registry entry")]
     Revoked,
     /// The pack differs in the named field from what is expected of it: its registry entry at
     /// install, or the record of the installed pack at load.
-    #[error("pack refused: its {0:?} differs from the expected one")]
-    EntryMismatch(EntryField),
+    #[error("pack refused: its {field:?} differs from the expected one")]
+    #[non_exhaustive]
+    EntryMismatch {
+        /// The field that differs.
+        field: EntryField,
+    },
     /// The publisher of the pack is not the one recorded for its full pack id.
     #[error("pack refused: another publisher than the one recorded")]
     PublisherChanged,
@@ -67,34 +87,14 @@ impl PackError {
     pub fn code(&self) -> String {
         let code = match self {
             Self::Trust(error) => return format!("Trust.{}", error.code()),
-            Self::Malformed(MalformedReason::Shape) => "Malformed.Shape",
-            Self::Malformed(MalformedReason::Base64) => "Malformed.Base64",
-            Self::Malformed(_) => "Malformed",
+            Self::Malformed { reason } => malformed_code(*reason),
             Self::UnknownFormatVersion => "UnknownFormatVersion",
-            Self::MissingSection(Section::Identity) => "MissingSection.Identity",
-            Self::MissingSection(Section::Catalog) => "MissingSection.Catalog",
-            Self::MissingSection(Section::Api) => "MissingSection.Api",
-            Self::MissingSection(Section::Disclaimer) => "MissingSection.Disclaimer",
-            Self::Oversized(Oversize::Pack) => "Oversized.Pack",
-            Self::Oversized(Oversize::Asset) => "Oversized.Asset",
-            Self::Oversized(Oversize::Values) => "Oversized.Values",
+            Self::MissingSection { section } => missing_section_code(*section),
+            Self::Oversized { limit } => oversized_code(*limit),
             Self::Catalog(error) => error.code(),
-            Self::Member(MemberFault::Id) => "Member.Id",
-            Self::Member(MemberFault::Publisher) => "Member.Publisher",
-            Self::Member(MemberFault::Version) => "Member.Version",
-            Self::Member(MemberFault::NameLanguages) => "Member.NameLanguages",
-            Self::Member(MemberFault::Name) => "Member.Name",
-            Self::Member(MemberFault::ApiHost) => "Member.ApiHost",
-            Self::Member(MemberFault::DisclaimerLanguages) => "Member.DisclaimerLanguages",
-            Self::Member(MemberFault::Disclaimer) => "Member.Disclaimer",
-            Self::Member(MemberFault::RequiredModule) => "Member.RequiredModule",
-            Self::Member(MemberFault::AssetName) => "Member.AssetName",
-            Self::Member(MemberFault::AssetMediaType) => "Member.AssetMediaType",
+            Self::Member { fault } => member_code(*fault),
             Self::Revoked => "Revoked",
-            Self::EntryMismatch(EntryField::Id) => "EntryMismatch.Id",
-            Self::EntryMismatch(EntryField::Version) => "EntryMismatch.Version",
-            Self::EntryMismatch(EntryField::Size) => "EntryMismatch.Size",
-            Self::EntryMismatch(EntryField::Sha256) => "EntryMismatch.Sha256",
+            Self::EntryMismatch { field } => entry_mismatch_code(*field),
             Self::PublisherChanged => "PublisherChanged",
             Self::PublisherNotRecorded => "PublisherNotRecorded",
             Self::Rollback => "Rollback",
@@ -102,6 +102,61 @@ impl PackError {
             Self::ModuleNotBuiltIn => "ModuleNotBuiltIn",
         };
         code.to_owned()
+    }
+}
+
+/// The code of the refusal of a manifest that is not well formed, for `reason`.
+fn malformed_code(reason: MalformedReason) -> &'static str {
+    match reason {
+        MalformedReason::Shape => "Malformed.Shape",
+        MalformedReason::Base64 => "Malformed.Base64",
+        _ => "Malformed",
+    }
+}
+
+/// The code of the refusal of a manifest without `section`.
+fn missing_section_code(section: Section) -> &'static str {
+    match section {
+        Section::Identity => "MissingSection.Identity",
+        Section::Catalog => "MissingSection.Catalog",
+        Section::Api => "MissingSection.Api",
+        Section::Disclaimer => "MissingSection.Disclaimer",
+    }
+}
+
+/// The code of the refusal of a pack over `limit`.
+fn oversized_code(limit: Oversize) -> &'static str {
+    match limit {
+        Oversize::Pack => "Oversized.Pack",
+        Oversize::Asset => "Oversized.Asset",
+        Oversize::Values => "Oversized.Values",
+    }
+}
+
+/// The code of the refusal of a manifest with `fault`.
+fn member_code(fault: MemberFault) -> &'static str {
+    match fault {
+        MemberFault::Id => "Member.Id",
+        MemberFault::Publisher => "Member.Publisher",
+        MemberFault::Version => "Member.Version",
+        MemberFault::NameLanguages => "Member.NameLanguages",
+        MemberFault::Name => "Member.Name",
+        MemberFault::ApiHost => "Member.ApiHost",
+        MemberFault::DisclaimerLanguages => "Member.DisclaimerLanguages",
+        MemberFault::Disclaimer => "Member.Disclaimer",
+        MemberFault::RequiredModule => "Member.RequiredModule",
+        MemberFault::AssetName => "Member.AssetName",
+        MemberFault::AssetMediaType => "Member.AssetMediaType",
+    }
+}
+
+/// The code of the refusal of a pack that differs in `field`.
+fn entry_mismatch_code(field: EntryField) -> &'static str {
+    match field {
+        EntryField::Id => "EntryMismatch.Id",
+        EntryField::Version => "EntryMismatch.Version",
+        EntryField::Size => "EntryMismatch.Size",
+        EntryField::Sha256 => "EntryMismatch.Sha256",
     }
 }
 
@@ -146,7 +201,7 @@ pub enum MemberFault {
     NameLanguages,
     /// A text of `identity.name` is not a safe name of a pack.
     Name,
-    /// An entry of `api.hosts` is not a host name.
+    /// `api.hosts` is not exactly one host name.
     ApiHost,
     /// The texts of `disclaimer.text` are not in exactly the languages of the catalog.
     DisclaimerLanguages,

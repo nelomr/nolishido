@@ -22,7 +22,7 @@ pub enum SeenLine {
 impl From<AnswerLine> for SeenLine {
     fn from(line: AnswerLine) -> Self {
         match line {
-            AnswerLine::Text(text) => Self::Text(text),
+            AnswerLine::Text { text, .. } => Self::Text(text),
             AnswerLine::RowsLeftOut {
                 shown, total, from, ..
             } => Self::RowsLeftOut { shown, total, from },

@@ -202,9 +202,11 @@ Of whoever signs and serves:
 - Hold `release`, `timestamp` and the release host apart. A timestamp says that a release is the current one; it is
   not a second opinion on it.
 - Give a timestamp and an index a short life: an old one passes until it expires.
-- Give the `release` role one key, or a threshold of all its keys. The newest release seen is a floor only while the
-  current keys verify it.
-- Publish the root that lists a key before that key signs anything.
+- Give `release`, `publishers` and `registry` one key each, or a threshold of all their keys, and never add a key to one
+  of them without taking another out. What an app has seen is a floor only while enough of the current keys signed it.
+- Publish the root that lists a key before that key signs anything. From then on the keys that it replaced sign nothing,
+  and versions go on rising.
+- Give each version number to one list, or one index, for good. A correction takes the next number.
 - List a key under one publisher only, and never list again a key that was taken out: its old versions would count
   again.
 - Follow a bad release with a higher one. An app that has seen it refuses the one before.

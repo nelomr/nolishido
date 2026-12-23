@@ -1,0 +1,25 @@
+[package]
+name = "nolishido-https-client"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+readme = "README.md"
+description = "HTTPS client with rules that cannot be turned off, for a host named by the build and for one named by data."
+
+[dependencies]
+reqwest = { version = "0.13", default-features = false, features = [
+  "rustls-no-provider",
+  "system-proxy",
+] }
+rustls = { version = "0.23", default-features = false }
+thiserror = "2.0"
+tokio = { version = "1", features = ["net", "rt", "sync", "time"] }
+
+[dev-dependencies]
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs"] }
+
+[lints]
+workspace = true

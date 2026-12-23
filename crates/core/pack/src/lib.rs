@@ -18,7 +18,8 @@ pub use adapters::{
 };
 pub use domain::{
     Answer, AnswerLine, AnswerRequest, Catalog, CatalogError, EntryField, InstallMetadata,
-    InstallPorts, InstallRequest, InstalledPack, LinePiece, LoadRequest, MemberFault, Mode,
-    Oversize, PackError, PreviewError, Profile, QuestionType, RowsFrom, Scope, Section, Topic,
-    TypeInput, ValueForm, VerifiedPack, answer_fields, build_request, is_hidden_character,
+    InstallPorts, InstallRequest, InstalledPack, LinePiece, LoadRequest, MOST_PACK_BYTES,
+    MemberFault, Mode, Oversize, PackError, PreviewError, Profile, QuestionType, RowsFrom, Scope,
+    Section, Topic, TypeInput, ValueForm, VerifiedPack, answer_fields, build_request,
+    is_hidden_character,
 };

@@ -30,6 +30,8 @@ ignore = true
 wildcards = "deny"
 # Path dependencies between workspace crates.
 allow-wildcard-paths = true
+# HTTPS uses rustls. With this crate anywhere in a build, reqwest chooses it by default, with no error.
+deny = [{ crate = "native-tls", reason = "HTTPS uses rustls, never the TLS library of the system" }]
 
 [sources]
 unknown-registry = "deny"

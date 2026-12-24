@@ -20,6 +20,8 @@ const TRUST = "nolishido-trust";
 const UPDATER = "nolishido-updater";
 const PACK = "nolishido-pack";
 const ENGINE = "nolishido-engine";
+const HTTPS_CLIENT = "nolishido-https-client";
+const PLAN_EXECUTOR = "nolishido-plan-executor";
 const UI = "@nolishido/ui";
 const PACK_SDK = "@nolishido/pack-sdk";
 const UI_LICENCE = "MPL-2.0 AND OFL-1.1 AND ISC AND MIT";
@@ -453,6 +455,39 @@ describe("Published package set", () => {
     };
 
     const named = scan(input).filter((finding) => [PACK, ENGINE].includes(finding.path));
+
+    expect(named).toEqual([]);
+  });
+
+  it("HTTPS client and plan executor crates are in the published set", () => {
+    const repository = "https://github.com/nelomr/nolishido";
+    const crates: ScanCrate[] = [
+      {
+        name: HTTPS_CLIENT,
+        publishable: true,
+        license: "MPL-2.0",
+        repository,
+        dir: "crates/core/https-client",
+      },
+      {
+        name: PLAN_EXECUTOR,
+        publishable: true,
+        license: "MPL-2.0",
+        repository,
+        dir: "crates/core/plan-executor",
+      },
+    ];
+    const input: ScanInput = {
+      terms: CORE_BOUNDARY_TERMS,
+      files: [],
+      crates,
+      packages: [],
+      licenses: crates.map((crate) => ({ dir: crate.dir, sameAsRoot: true })),
+    };
+
+    const named = scan(input).filter((finding) =>
+      [HTTPS_CLIENT, PLAN_EXECUTOR].includes(finding.path),
+    );
 
     expect(named).toEqual([]);
   });

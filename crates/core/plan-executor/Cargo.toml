@@ -5,13 +5,14 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
 readme = "README.md"
+keywords = ["https", "request", "plan", "pack", "receipt"]
+categories = ["web-programming::http-client"]
 description = "Sends the request of a plan to the host of its pack, and ends its run."
 
 [dependencies]
-nolishido-engine = { path = "../engine" }
-nolishido-https-client = { path = "../https-client" }
+nolishido-engine.workspace = true
+nolishido-https-client.workspace = true
 nolishido-pack.workspace = true
 nolishido-trust.workspace = true
 

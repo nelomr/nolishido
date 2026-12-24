@@ -1,12 +1,26 @@
 # nolishido-https-client
 
+[![crates.io](https://img.shields.io/crates/v/nolishido-https-client?style=flat-square)](https://crates.io/crates/nolishido-https-client)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-https-client?style=flat-square)](https://docs.rs/nolishido-https-client)
+[![Licence](https://img.shields.io/crates/l/nolishido-https-client?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
 A Rust library with an HTTPS client whose rules cannot be turned off, for a host named by the build and for one named by data.
+It builds for native targets only.
+
+## Install
+
+```sh
+cargo add nolishido-https-client
+```
+
+It needs a tokio runtime and a rustls provider; see what the caller gives, below.
 
 ## Which client
 
-- **`FixedHostClient`** is for a host that is written into the program. It takes it once, as a `&'static str`, and asks no
-  other. Its requests go through the HTTP proxy that the system has set, if any, which is read once, when the client is
-  made.
+- **`FixedHostClient`** is for a host that is written into the program. It takes it once, as a `&'static str`, and asks
+  no other. Its requests go through the HTTP proxy that the environment or the system has set, if any, which is read
+  once, when the client is made.
 - **`GivenHostClient`** is for a host that comes in data, such as one read from a document. It takes the host in each
   request and uses no proxy. It looks the name up once for each request and connects only to the addresses of that answer.
   If any of them is not public (a loopback, private or link-local one, for example), the request is refused and nothing is
@@ -44,14 +58,17 @@ Neither client has a setting that changes these:
 
 ## Failures
 
-A `RequestError` says why there is no client, reply or body. `nothing_was_sent` is true only when it is certain that nothing
-was sent. The text of an error holds no host, path or address.
+A `RequestError` says why there is no client, reply or body. `nothing_was_sent` is true only when it is certain that
+nothing was sent. The text of an error holds no host, path or address. The `debug` and `trace` records of `reqwest`,
+`hyper_util` and `rustls` can: keep them out of the log. Keep `rustls_platform_verifier`, a target of its own, off, in a
+release too: at `error` it writes the text of the system on a certificate, which can hold a name that the server chose.
 
 ## What the caller gives
 
-- A rustls provider, installed as the default of the process before a client is made. With none, `new` fails with
-  `RequestError::TlsUnavailable`.
-- A tokio runtime with its timer on. It needs nothing else. `body` is awaited on a runtime that lives until it ends.
+- A provider of `rustls` 0.23 (another version of `rustls` does not count), installed as the default of the process
+  before a client is made. With none, `new` fails with `RequestError::TlsUnavailable`.
+- A `tokio` 1 runtime (features `rt` and `time`) with its timer on. It needs nothing else. `body` is awaited on a
+  runtime that lives until it ends.
 - The meaning of a status: a reply of any status is a `Reply`, not an error.
 
 ## Use
@@ -83,6 +100,26 @@ fn main() -> Result<(), Box<dyn Error>> {
     })
 }
 ```
+
+## Stability
+
+Versions are 0.x: the public API may break in a minor release. See the
+[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
+[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+
+## Security notes
+
+- What this crate protects against, and what stays open:
+  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
+- How this crate is checked is in
+  [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
+- To report a vulnerability, follow
+  [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
+
+## Contributing
+
+Pull requests are not accepted; see
+[CONTRIBUTING.md](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md).
 
 ## Licence
 

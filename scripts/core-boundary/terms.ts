@@ -25,6 +25,8 @@ export const CORE_BOUNDARY_TERMS: BoundaryTerms = {
     "nolishido-updater",
     "nolishido-pack",
     "nolishido-engine",
+    "nolishido-https-client",
+    "nolishido-plan-executor",
   ],
   publishedPackages: ["@nolishido/pack-sdk", "@nolishido/ui"],
   packageLicences: { "@nolishido/ui": "MPL-2.0 AND OFL-1.1 AND ISC AND MIT" },

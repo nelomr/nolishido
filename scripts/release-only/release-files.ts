@@ -24,5 +24,10 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "nolishido-https-client",
     "nolishido-plan-executor",
   ],
-  workspaceDependencies: ["nolishido-trust", "nolishido-pack"],
+  workspaceDependencies: [
+    "nolishido-trust",
+    "nolishido-pack",
+    "nolishido-engine",
+    "nolishido-https-client",
+  ],
 };

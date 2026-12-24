@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Adapters: the messages as the base64 of JSON that a header carries.
+
+mod header_text;
+mod json_members;
+mod payment_required_json;
+mod plain_json;
+
+pub use payment_required_json::parse_payment_required;

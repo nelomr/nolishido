@@ -3,14 +3,20 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // Thin adapter of the crate publish plan: gathers the workspace members (cargo metadata) and the
-// crates.io sparse index, lets `./publish-crates/plan.ts` decide, then runs `cargo publish`. Exit 0 on
+// crates.io sparse index, lets `./publish-crates/plan.ts` decide, then runs `cargo publish`. A crate that
+// the index does not know is only named in a notice: its first publication is by hand. Exit 0 on
 // success or nothing to publish, 1 when `cargo publish` fails, 2 on a tool error (fail closed, nothing
 // is published): a bad argument, a failing cargo metadata, a network error, a timeout or an unexpected
 // index status.
 import { execFileSync, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
-import { type CrateIndex, type CrateMember, cratesToPublish } from "./publish-crates/plan.ts";
+import {
+  type CrateIndex,
+  type CrateMember,
+  cratesToPublish,
+  cratesWaiting,
+} from "./publish-crates/plan.ts";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const INDEX_URL = "https://index.crates.io";
@@ -129,7 +135,13 @@ const cargoPublish = (names: readonly string[], options: Options): number => {
 const main = async (): Promise<number> => {
   const options = parseOptions(process.argv.slice(2));
   const members = cargoMembers();
-  const names = cratesToPublish(members, await fetchIndex(members));
+  const index = await fetchIndex(members);
+  for (const name of cratesWaiting(members, index)) {
+    process.stdout.write(
+      `::notice::${name} is not on crates.io: its first publication is by hand\n`,
+    );
+  }
+  const names = cratesToPublish(members, index);
   if (names.length === 0) {
     process.stdout.write("publish-crates: nothing to publish\n");
     return 0;

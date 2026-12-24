@@ -36,15 +36,14 @@ context, its tray icons and its own plugins and state.
 
 ```toml
 [dependencies]
-nolishido-shell = "0.4"
+nolishido-shell = "0.5"
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 
 [build-dependencies]
 tauri-build = "2.8"
 ```
 
-`report_ui_error` comes with the first release after 0.4.0. With 0.4, leave it out of `build.rs` and of the
-capability.
+`report_ui_error` needs 0.5 or later. With 0.4, leave it out of `build.rs` and of the capability.
 
 ## Quick start
 

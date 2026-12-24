@@ -29,5 +29,6 @@ export const RELEASE_FILE_TABLE: ReleaseFileTable = {
     "nolishido-pack",
     "nolishido-engine",
     "nolishido-https-client",
+    "nolishido-vault",
   ],
 };

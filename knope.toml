@@ -23,6 +23,7 @@ versioned_files = [
   { path = "Cargo.toml", dependency = "nolishido-pack" },
   { path = "Cargo.toml", dependency = "nolishido-engine" },
   { path = "Cargo.toml", dependency = "nolishido-https-client" },
+  { path = "Cargo.toml", dependency = "nolishido-vault" },
 ]
 changelog = "CHANGELOG.md"
 

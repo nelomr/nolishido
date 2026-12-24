@@ -4,7 +4,7 @@
 
 //! Edge test: an item written through `OsKeychain` under a per-run bundle id reads back
 //! with the same bytes, and after it is deleted the keychain reports no item. The adapter has no
-//! delete, so the item is deleted through the keyring-core entry, as the spike did.
+//! delete, so the item is deleted through the keyring-core entry.
 
 use keyring_core::Entry;
 use nolishido_vault::{KeychainStore, OsKeychain, SecretDocument};

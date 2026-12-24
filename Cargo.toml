@@ -38,6 +38,10 @@ path = "crates/core/engine"
 version = "0.4.0"
 path = "crates/core/https-client"
 
+[workspace.dependencies.nolishido-vault]
+version = "0.4.0"
+path = "crates/core/vault"
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 # Declares the cfgs that only the dispatched os-keychain and updater end-to-end workflows set

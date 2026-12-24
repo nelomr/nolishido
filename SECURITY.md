@@ -7,7 +7,7 @@ Report vulnerabilities through GitHub private vulnerability reporting:
 
 Do not open a public issue for a vulnerability (issues are disabled on this repository).
 
-What these crates protect against, and what they do not:
+What the crates that it names protect against, and what they do not:
 [docs/security/threat-model.md](docs/security/threat-model.md).
 
 ## Supported versions

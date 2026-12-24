@@ -5,7 +5,6 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
 readme = "README.md"
 keywords = ["sqlite", "sqlcipher", "encryption", "database", "migrations"]
 categories = ["database", "cryptography"]
@@ -13,7 +12,7 @@ description = "Encrypted SQLite (SQLCipher) file per module, with its schema mig
 
 [dependencies]
 log = "0.4"
-nolishido-vault = { path = "../vault" }
+nolishido-vault.workspace = true
 rusqlite = { version = "=0.44.0", default-features = false, features = ["hooks"] }
 thiserror = "2.0"
 zeroize = "1.9"

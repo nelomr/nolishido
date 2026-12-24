@@ -109,8 +109,9 @@ Versions are 0.x: the public API may break in a minor release. See the
 
 ## Security notes
 
-- What this crate protects against, and what stays open:
-  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
+- What `GivenHostClient` protects against, and what stays open:
+  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md). That page does not cover
+  `FixedHostClient`: its rules are those above.
 - How this crate is checked is in
   [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
 - To report a vulnerability, follow

@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The OS credential store the tests use to delete items and read their attributes back, as the
-//! keychain spike did (`Store::new()` of each store crate).
+//! The OS credential store the tests use to delete items and read their attributes back
+//! (`Store::new()` of each store crate).
 
 use std::sync::Arc;
 

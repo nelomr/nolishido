@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Only one plain message is read": the limit of the header, its base64, and the one JSON object of
+//! Requirement "Only one plain message is read": the limits of the header, its base64, and the one JSON object of
 //! version 2 with no repeated name. Each text is a good challenge, or a good settlement where its case says so, but
 //! for what its case names.
 
@@ -35,6 +35,13 @@ fn settlement_of_length(characters: usize) -> String {
     header_of(paid_by(&"a".repeat(missing)))
 }
 
+/// A good challenge of `levels` levels, by lists in an extension. The message is the first level, and its
+/// extensions the second.
+fn challenge_of_levels(levels: usize) -> String {
+    let (open, close) = ("[".repeat(levels - 2), "]".repeat(levels - 2));
+    challenge_with("extensions", &format!(r#"{{"catalogue":{open}{close}}}"#))
+}
+
 /// A good challenge whose resource has the JSON text `description` as its description.
 fn challenge_described(description: &str) -> String {
     challenge_with(
@@ -57,6 +64,12 @@ fn header_at_its_limit() {
         [("challenge", challenges), ("settlement", settlements)],
         [("challenge", expected), ("settlement", expected)]
     );
+
+    let depths = [127, 128].map(|levels| {
+        let header = header_of(challenge_of_levels(levels));
+        (levels, parse_payment_required(&header).err())
+    });
+    assert_eq!(depths, [(127, None), (128, Some(X402Error::NotPlainJson))]);
 }
 
 #[test]
@@ -100,6 +113,10 @@ fn text_that_is_not_one_json_object() {
         (
             "a byte that is no UTF-8",
             header_of([before.as_bytes(), b"\xFF", after.as_bytes()].concat()),
+        ),
+        (
+            "half of a character",
+            header_of(challenge_described(r#""\ud800""#)),
         ),
         (
             "200 lists inside each other",

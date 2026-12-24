@@ -53,6 +53,18 @@ fn payment_that_was_settled() {
             error_reason: None,
         }))
     );
+    let with_reason = read(
+        r#"{"success":true,"errorReason":"some_code","transaction":"hash-one","network":"example:1"}"#,
+    );
+    assert_eq!(
+        with_reason,
+        Ok(ReadSettlement {
+            success: true,
+            transaction: Some("hash-one".to_owned()),
+            network: "example:1".to_owned(),
+            error_reason: Some("some_code".to_owned()),
+        })
+    );
     assert_eq!(SettlementResponse::HEADER, "payment-response");
 }
 

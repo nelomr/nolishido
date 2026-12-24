@@ -10,9 +10,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use nolishido_store::{Migration, ModuleName, Store, StoreError};
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault};
 
 use crate::hex_bytes::hex_bytes;
 use crate::master_key_item::master_key_item;
@@ -78,7 +76,7 @@ pub fn run(app_data: &Path) -> Result<Vec<SecretKey>, String> {
 /// A vault over `keychain` with the real random bytes.
 fn new_vault(keychain: Arc<MemoryKeychain>) -> Result<Vault, String> {
     let bundle_id = BundleId::new(BUNDLE_ID.to_owned()).map_err(|error| error.to_string())?;
-    Ok(Vault::new(bundle_id, keychain, Arc::new(AwsLcRandomBytes)))
+    Ok(Vault::new(bundle_id, keychain))
 }
 
 /// Opens the module and drops the connection.

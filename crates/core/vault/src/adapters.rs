@@ -13,7 +13,7 @@ mod os_keychain;
 mod vault;
 mod vault_key_provider;
 
-pub use aws_lc_random_bytes::AwsLcRandomBytes;
+pub(crate) use aws_lc_random_bytes::AwsLcRandomBytes;
 #[cfg(all(feature = "os-keychain", any(target_os = "macos", windows)))]
 pub use os_keychain::OsKeychain;
 pub use vault::Vault;

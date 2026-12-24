@@ -2,11 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Store requirement "One encrypted file per module", through `Store::open` with the real
-//! `Vault` over this area's in-memory keychain and the real `AwsLcRandomBytes`. Covered:
-//! scenarios "Module file is created under its own name", "Reopening a module file returns its
-//! data", "A second trust domain's first open creates its master key", "A lost item with another
-//! module's file is refused" and "An unlistable trust domain directory is refused".
+//! Store requirement "One encrypted file per module", through `Store::open` with the real `Vault`
+//! over this area's in-memory keychain. Covered: scenarios "Module file is created under its own
+//! name", "Reopening a module file returns its data", "A second trust domain's first open creates
+//! its master key", "A lost item with another module's file is refused" and "An unlistable trust
+//! domain directory is refused".
 
 mod a_lost_item_with_another_modules_file_is_refused;
 mod a_second_trust_domains_first_open_creates_its_master_key;

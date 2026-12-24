@@ -9,9 +9,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store};
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -25,7 +23,6 @@ fn new_file_records_its_cipher_format_version() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
 
     let created = Store::open(app_data.path(), settings, &[], &vault, &app)

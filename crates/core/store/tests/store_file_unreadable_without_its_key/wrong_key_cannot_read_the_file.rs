@@ -11,7 +11,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::master_key_item::master_key_item;
 use crate::memory_keychain::MemoryKeychain;
@@ -34,7 +34,6 @@ fn wrong_key_cannot_read_the_file() {
     let writing_vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let written = Store::open(app_data.path(), settings.clone(), &[], &writing_vault, &app)
         .expect("the store opens the module settings with its file key");
@@ -54,7 +53,6 @@ fn wrong_key_cannot_read_the_file() {
             ACCOUNT,
             master_key_item(&OTHER_MASTER_KEY),
         )),
-        Arc::new(AwsLcRandomBytes),
     );
 
     let opened = Store::open(app_data.path(), settings, &[], &other_key_vault, &app);

@@ -8,11 +8,16 @@ mod adapters;
 mod domain;
 mod ports;
 
+/// Compiles the examples of the README as documentation tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 #[cfg(all(feature = "os-keychain", any(target_os = "macos", windows)))]
 pub use adapters::OsKeychain;
-pub use adapters::{AwsLcRandomBytes, Vault};
+pub use adapters::Vault;
 pub use domain::{
     BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, SecretDocument,
     TrustDomainId, VaultError,
 };
-pub use ports::{KeyProvider, KeychainStore, RandomBytes};
+pub use ports::{KeyProvider, KeychainStore};

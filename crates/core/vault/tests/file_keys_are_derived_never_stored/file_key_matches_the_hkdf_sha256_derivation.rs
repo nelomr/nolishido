@@ -15,9 +15,7 @@ use std::sync::Arc;
 use aws_lc_rs::hmac;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault};
 use zeroize::Zeroizing;
 
 use crate::seeded_keychain::SeededKeychain;
@@ -62,7 +60,6 @@ fn file_key_matches_the_hkdf_sha256_derivation() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         keychain,
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

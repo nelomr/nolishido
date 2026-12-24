@@ -4,8 +4,9 @@
 
 /// One schema migration of a module file; its position in the list is its schema version.
 ///
-/// The store runs each migration inside its own transaction, so the SQL must not hold `BEGIN`,
-/// `COMMIT` or `VACUUM`: the runner owns the transaction, and `VACUUM` cannot run inside one.
+/// The store runs each migration inside its own transaction, so the SQL must not hold `BEGIN` or
+/// `COMMIT`. What a [`StoreConnection`](crate::StoreConnection) refuses is refused here too:
+/// `ATTACH`, `VACUUM` and some pragmas.
 #[derive(Debug, Clone, Copy)]
 pub struct Migration {
     /// The SQL the migration runs.

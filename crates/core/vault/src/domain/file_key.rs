@@ -11,7 +11,7 @@ pub struct FileKey(zeroize::Zeroizing<[u8; 32]>);
 impl FileKey {
     /// Wraps `key` as given.
     #[must_use]
-    pub fn new(key: zeroize::Zeroizing<[u8; 32]>) -> Self {
+    pub(crate) fn new(key: zeroize::Zeroizing<[u8; 32]>) -> Self {
         Self(key)
     }
 
@@ -43,3 +43,6 @@ impl std::fmt::Display for FileKey {
         f.write_str("[REDACTED]")
     }
 }
+
+#[cfg(test)]
+mod tests;

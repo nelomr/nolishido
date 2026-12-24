@@ -11,7 +11,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::directory_entries::entry_names;
 use crate::memory_keychain::MemoryKeychain;
@@ -24,7 +24,6 @@ fn module_file_is_created_under_its_own_name() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = ModuleName::new("settings").expect("the module name is valid");

@@ -5,7 +5,7 @@
 //! Edge tests of the `OsKeychain` adapter against the real OS keychain. Covered: an item written, read back and deleted under a per-run bundle id (macOS and
 //! Windows) and the vault scenario "Master key item is written with Local persistence" (Windows).
 //!
-//! Two independent locks keep them off every local machine, the owner's included: the whole crate
+//! Two independent locks keep them off every local machine: the whole crate
 //! compiles to nothing unless `nolishido_os_keychain_tests` is set, which only the manually
 //! dispatched `os-keychain-tests.yml` workflow does, and each test first asserts it runs on a
 //! GitHub-hosted runner.

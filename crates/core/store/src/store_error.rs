@@ -26,6 +26,7 @@ pub enum StoreError {
     Sqlite(ErrorCode),
     /// A migration step failed and was rolled back; only its position (1-based) is kept.
     #[error("migration {position} failed")]
+    #[non_exhaustive]
     Migration {
         /// The failed migration's position in the module's list.
         position: u32,

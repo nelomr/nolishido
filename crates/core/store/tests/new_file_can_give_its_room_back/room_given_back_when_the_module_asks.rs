@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use nolishido_store::rusqlite::{self, Connection};
 use nolishido_store::{ModuleName, Store};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -43,7 +43,6 @@ fn room_given_back_when_the_module_asks() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let first = Store::open(app_data.path(), settings.clone(), &[], &vault, &app)
         .expect("the store opens the module settings");

@@ -9,7 +9,8 @@ use crate::domain::{
     VaultError,
 };
 
-/// The OS keychain, keyed by service and account.
+/// The OS keychain, keyed by service and account. With the feature `os-keychain`, `OsKeychain`
+/// implements it on macOS and Windows.
 pub trait KeychainStore: Send + Sync {
     /// The secret stored under `service` and `account`, `None` when there is no item.
     ///
@@ -31,16 +32,13 @@ pub trait KeychainStore: Send + Sync {
     ) -> Result<(), KeychainError>;
 }
 
-/// Private supertrait that seals [`RandomBytes`] and [`KeyProvider`]: only types of this crate can
-/// implement them.
+/// Private supertrait that seals [`KeyProvider`]: only types of this crate can implement it.
 pub(crate) mod sealed {
     pub trait Sealed {}
 }
 
 /// Source of cryptographically secure random bytes.
-///
-/// Sealed: only the vault implements it (docs/semver.md, "API evolution").
-pub trait RandomBytes: sealed::Sealed + Send + Sync {
+pub(crate) trait RandomBytes: Send + Sync {
     /// Fills `buffer` with random bytes.
     ///
     /// # Errors
@@ -52,10 +50,12 @@ pub trait RandomBytes: sealed::Sealed + Send + Sync {
 /// What the store asks of the vault: file keys and the recorded cipher format version of each file.
 /// It never hands out a master key.
 ///
-/// Sealed: only the vault implements it (docs/semver.md, "API evolution").
+/// Sealed: only the vault implements it.
 pub trait KeyProvider: sealed::Sealed + Send + Sync {
     /// The key of the file `file` of `domain`; `files_exist` tells whether the trust domain already
-    /// has files, so a missing master key is told apart from a first run.
+    /// has files, so a missing master key is told apart from a first run. [`FilesExist::No`] while
+    /// there are files and the master key is missing makes a new master key, and those files never
+    /// open again.
     ///
     /// # Errors
     ///

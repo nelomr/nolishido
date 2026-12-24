@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use log::{debug, trace};
 use zeroize::Zeroizing;
 
+use crate::adapters::AwsLcRandomBytes;
 use crate::adapters::hkdf_file_key::hkdf_file_key;
 use crate::adapters::keychain_item_json::{KeychainItem, read_keychain_item, write_keychain_item};
 use crate::domain::{
@@ -28,18 +29,15 @@ pub struct Vault {
 }
 
 impl Vault {
-    /// A vault that stores its master keys in `keychain` under `bundle_id` and draws new ones from
-    /// `random`.
+    /// A vault that stores its master keys in `keychain` under `bundle_id`. Make one for each process:
+    /// two at the same time can each make a master key, and the files made with one of them never open
+    /// again.
     #[must_use]
-    pub fn new(
-        bundle_id: BundleId,
-        keychain: Arc<dyn KeychainStore>,
-        random: Arc<dyn RandomBytes>,
-    ) -> Self {
+    pub fn new(bundle_id: BundleId, keychain: Arc<dyn KeychainStore>) -> Self {
         Self {
             bundle_id,
             keychain,
-            random,
+            random: Arc::new(AwsLcRandomBytes),
             item_lock: Mutex::new(()),
         }
     }

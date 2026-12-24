@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use nolishido_store::rusqlite::{self, Connection};
 use nolishido_store::{Migration, ModuleName, Store};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::master_key_item::master_key_item;
 use crate::memory_keychain::MemoryKeychain;
@@ -52,7 +52,6 @@ fn file_made_before() {
             ACCOUNT,
             master_key_item(&FIXTURE_MASTER_KEY),
         )),
-        Arc::new(AwsLcRandomBytes),
     );
 
     let opened = Store::open(app_data.path(), settings, MIGRATIONS, &vault, &app)

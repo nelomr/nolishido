@@ -2,12 +2,11 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Vault requirement "Cipher format version recorded per file", through `Vault`'s
-//! public `KeyProvider` API with this area's in-memory keychain and the real `AwsLcRandomBytes` (no
-//! `RandomBytes` fake: the trait is sealed). Covered: scenarios "Recorded format version is
-//! read back", "Unrecorded file has no format version", "Recording a format version keeps the master
-//! key", "Recording a format version without a master key is refused" and "Trust domain without a
-//! master key has no format version".
+//! Vault requirement "Cipher format version recorded per file", through `Vault`'s public
+//! `KeyProvider` API with this area's in-memory keychain. Covered: scenarios "Recorded format
+//! version is read back", "Unrecorded file has no format version", "Recording a format version
+//! keeps the master key", "Recording a format version without a master key is refused" and "Trust
+//! domain without a master key has no format version".
 
 mod memory_keychain;
 mod recorded_format_version_is_read_back;

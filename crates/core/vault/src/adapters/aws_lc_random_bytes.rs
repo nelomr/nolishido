@@ -9,13 +9,10 @@ use aws_lc_rs::rand::{SecureRandom, SystemRandom};
 
 use crate::domain::VaultError;
 use crate::ports::RandomBytes;
-use crate::ports::sealed::Sealed;
 
 /// Fills buffers from the system's secure random generator with `aws-lc-rs`.
 #[derive(Debug, Clone, Copy)]
-pub struct AwsLcRandomBytes;
-
-impl Sealed for AwsLcRandomBytes {}
+pub(crate) struct AwsLcRandomBytes;
 
 impl RandomBytes for AwsLcRandomBytes {
     fn fill(&self, buffer: &mut [u8; 32]) -> Result<(), VaultError> {

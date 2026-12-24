@@ -4,9 +4,9 @@
 
 //! Adapters: the store facade, its open stages and the connection it returns.
 
-mod attach_authorizer;
 mod cipher_format_check;
 mod cipher_format_record;
+mod connection_authorizer;
 mod files_exist_check;
 mod key_check;
 mod key_pragma;

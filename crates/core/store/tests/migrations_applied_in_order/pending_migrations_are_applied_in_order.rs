@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 use crate::ran_migrations::{MIGRATIONS, ran_positions, user_version};
@@ -22,7 +22,6 @@ fn pending_migrations_are_applied_in_order() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = ModuleName::new("settings").expect("the module name is valid");

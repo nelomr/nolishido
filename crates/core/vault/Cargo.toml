@@ -6,7 +6,10 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
-description = "Master keys in the OS keychain and file key derivation behind a KeyProvider port."
+readme = "README.md"
+keywords = ["keychain", "encryption", "hkdf", "key-derivation", "secrets"]
+categories = ["cryptography", "authentication"]
+description = "Master keys in the OS keychain, and the file keys derived from them."
 
 [features]
 # Real OS keychain adapter and its tests, off by default.

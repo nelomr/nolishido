@@ -10,7 +10,7 @@ use std::fs;
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -22,7 +22,6 @@ fn invalid_module_name_is_refused() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
 

@@ -11,7 +11,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{Migration, ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 use crate::schema_reads::{ONE_TRIVIAL, objects_named, user_version};
@@ -32,7 +32,6 @@ fn failing_migration_rolls_back_its_step() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = || ModuleName::new("settings").expect("the module name is valid");
@@ -47,7 +46,7 @@ fn failing_migration_rolls_back_its_step() {
     let error = Store::open(app_data.path(), settings(), FAILING_SECOND, &vault, &app).err();
 
     assert!(
-        matches!(error, Some(StoreError::Migration { position: 2 })),
+        matches!(error, Some(StoreError::Migration { position: 2, .. })),
         "opening must fail with Migration {{ position: 2 }}, got {error:?}"
     );
     let reopened = Store::open(app_data.path(), settings(), ONE_TRIVIAL, &vault, &app)

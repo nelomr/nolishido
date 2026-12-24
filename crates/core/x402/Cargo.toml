@@ -1,0 +1,22 @@
+[package]
+name = "nolishido-x402"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+readme = "README.md"
+keywords = ["x402", "http", "payment", "header", "parser"]
+categories = ["web-programming", "parser-implementations"]
+description = "Reads what a 402 asks and what a settlement says, by x402 version 2, and writes the message of a payment signed elsewhere."
+
+[dependencies]
+base64 = "0.23"
+mutants = "0.0.4"
+serde = "1.0"
+serde_json = { version = "1.0.157", features = ["raw_value"] }
+thiserror = "2.0"
+
+[lints]
+workspace = true

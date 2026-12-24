@@ -1,0 +1,1 @@
+{"x402Version":2,"error":"payment needed","resource":{"url":"https://api.example.org/v1/books","description":"Books by title","mimeType":"application/json"},"accepts":[],"extensions":{"catalogue":{"info":{"note":"one"},"schema":{"type":"object"}}}}

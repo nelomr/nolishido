@@ -24,7 +24,7 @@ CI runs them:
 - `cargo nextest run --locked --workspace`
 - `cargo nextest run --locked -p nolishido-trust --features third-party-roots`, and the same for `nolishido-pack`
 - `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust`, `nolishido-engine`,
-  `nolishido-https-client`, `nolishido-plan-executor`, `nolishido-vault` and `nolishido-store`)
+  `nolishido-https-client`, `nolishido-plan-executor`, `nolishido-vault`, `nolishido-store` and `nolishido-x402`)
 - `pnpm exec vp test`
 
 The tests of the OS keychain and of the updater from end to end are started by hand, as GitHub workflows:
@@ -43,8 +43,9 @@ are both run over shared vectors. CI runs them with the commands above, and afte
 ## Fuzzing the readers of outside data
 
 The targets in `fuzz/` feed arbitrary bytes to the readers: `envelope`, `root_metadata`, `publishers_list`,
-`registry_index`, `release_manifest`, `timestamp`, `root_chain_file`, `update_record`, `pack_manifest` and
-`answer_response`. CI only checks that they compile; fuzzing is done by hand. Install the tool once with
+`registry_index`, `release_manifest`, `timestamp`, `root_chain_file`, `update_record`, `pack_manifest`,
+`answer_response`, `payment_required` and `settlement_response`. CI only checks that they compile; fuzzing is done by
+hand. Install the tool once with
 `cargo install --locked cargo-fuzz --version 0.13.2`; the nightly of `fuzz/rust-toolchain.toml` is installed
 on first use. Then, from `fuzz/` (`cargo fuzz list` names the targets):
 
@@ -55,14 +56,17 @@ cargo fuzz run envelope corpus/envelope seeds/envelope -- -max_total_time=600 -m
 ```
 
 libFuzzer begins with inputs of the size of the largest seed and grows slowly. `pack_manifest`, `publishers_list`,
-`registry_index`, `root_chain_file` and `answer_response` read long inputs, so run each a second time with
-`-len_control=0`, which tries every length up to `-max_len` from the start:
+`registry_index`, `root_chain_file`, `answer_response`, `payment_required` and `settlement_response` read long inputs,
+so run each a second time with `-len_control=0`, which tries every length up to `-max_len` from the start:
 
 ```sh
 cargo fuzz run pack_manifest corpus/pack_manifest seeds/pack_manifest -- -max_total_time=600 -max_len=65536 -len_control=0 -timeout=10
 ```
 
 `lim:` in the output is the length in use.
+
+`payment_required` and `settlement_response` take `-max_len=12288`, the most bytes that a header that is read can hold,
+in both runs.
 
 For `release_manifest`, `timestamp`, `root_chain_file` and `update_record`, set
 `RUSTFLAGS="-Cllvm-args=-asan-globals=0"`, or they may not link.

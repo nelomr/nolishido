@@ -2,10 +2,10 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A plain HTTP server on `127.0.0.1` for the tests, and the client and the time bound that they
-//! ask it with. It gives every request the same answer and writes down what each connection asked.
-//! It runs on the runtime of its test, so it ends with it. It can also be a proxy of the system: for
-//! that a test runs again in a program of its own, whose environment names it.
+//! A plain HTTP server on `127.0.0.1` for the tests, and the client, the time bound and the long
+//! texts that they ask it with. It gives every request the same answer and writes down what each
+//! connection asked. It runs on the runtime of its test, so it ends with it. It can also be a proxy
+//! of the system: for that a test runs again in a program of its own, whose environment names it.
 
 use std::env;
 use std::io::{self, ErrorKind};
@@ -81,6 +81,19 @@ pub(crate) fn url(server: SocketAddr, path: &str) -> Url {
 /// say nothing of it.
 pub(crate) fn answer(head: &str, body: &[u8]) -> Vec<u8> {
     [format!("HTTP/1.1 {head}\r\n\r\n").as_bytes(), body].concat()
+}
+
+/// The characters that the text of a header of a payment may have.
+const PAYMENT_CHARACTERS: &str =
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+
+/// The characters that come just before and just after those of [`PAYMENT_CHARACTERS`] in ASCII,
+/// and that the text of a header of a payment may not have.
+pub(crate) const NEXT_TO_PAYMENT_CHARACTERS: &str = "*,.:<>@[`{";
+
+/// A text of `length` characters, with every one of [`PAYMENT_CHARACTERS`] when they fit.
+pub(crate) fn payment_text(length: usize) -> String {
+    PAYMENT_CHARACTERS.chars().cycle().take(length).collect()
 }
 
 /// What a lookup does that blocks its thread, as the check of a certificate does, and how far it is.

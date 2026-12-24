@@ -77,6 +77,7 @@ fn nothing_was_sent() {
     let failures = [
         RequestError::TlsUnavailable,
         RequestError::AddressRefused,
+        RequestError::HeaderRefused,
         RequestError::HostNotPublic,
         RequestError::NotConnected,
     ];

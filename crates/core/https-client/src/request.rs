@@ -7,8 +7,10 @@
 use std::time::Duration;
 
 use reqwest::Url;
+use reqwest::header::HeaderValue;
 
 use crate::RequestError;
+use crate::payment_header::payment_to_send;
 
 #[cfg(test)]
 mod tests;
@@ -17,9 +19,10 @@ mod tests;
 const LONGEST_ADDRESS: usize = 65_534;
 
 /// What is asked of a host: a path with its query, and the longest it may take from the lookup to
-/// the last byte, with the check of the certificate.
+/// the last byte, with the check of the certificate. It can carry one payment.
 pub struct Request<'a> {
     path: &'a str,
+    payment: Option<&'a str>,
     pub(crate) time_limit: Duration,
 }
 
@@ -27,7 +30,22 @@ impl<'a> Request<'a> {
     /// The request for `path`, which may take `time_limit` in all.
     #[must_use]
     pub const fn new(path: &'a str, time_limit: Duration) -> Self {
-        Self { path, time_limit }
+        Self {
+            path,
+            payment: None,
+            time_limit,
+        }
+    }
+
+    /// This request with `payment` as the value of its `payment-signature` header: 1 to 8,190
+    /// characters, each an ASCII letter, a digit, `+`, `/` or `=`. For any other text the client gives
+    /// [`RequestError::HeaderRefused`], with nothing sent.
+    #[must_use]
+    pub const fn with_payment_signature(self, payment: &'a str) -> Self {
+        Self {
+            payment: Some(payment),
+            ..self
+        }
     }
 
     /// The address of this request on `host`: exactly the text that the two make, which no parser
@@ -51,6 +69,15 @@ impl<'a> Request<'a> {
                     && url.as_str() == asked
             })
             .ok_or(RequestError::AddressRefused)
+    }
+
+    /// The value of the `payment-signature` header of this request, or none when it has no payment.
+    ///
+    /// # Errors
+    ///
+    /// [`RequestError::HeaderRefused`] when the text of the payment cannot be sent.
+    pub(crate) fn payment(&self) -> Result<Option<HeaderValue>, RequestError> {
+        self.payment.map(payment_to_send).transpose()
     }
 }
 

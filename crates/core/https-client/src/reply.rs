@@ -8,6 +8,7 @@ use reqwest::Response;
 use reqwest::header::{CONTENT_ENCODING, CONTENT_TYPE, HeaderName, RETRY_AFTER, TRANSFER_ENCODING};
 
 use crate::RequestError;
+use crate::payment_header::{PAYMENT_REQUIRED, PAYMENT_RESPONSE, received_text};
 use crate::request_thread::ThreadHold;
 
 #[cfg(test)]
@@ -45,6 +46,20 @@ impl Reply {
     #[must_use]
     pub fn retry_after(&self) -> Option<&str> {
         self.header(&RETRY_AFTER)
+    }
+
+    /// The `payment-required`, which holds the terms of the server: only when it is there once, with 1
+    /// to 16,384 characters, each an ASCII letter, a digit, `+`, `/` or `=`.
+    #[must_use]
+    pub fn payment_required(&self) -> Option<&str> {
+        received_text(self.response.headers(), &PAYMENT_REQUIRED)
+    }
+
+    /// The `payment-response`, which holds what the server says of a payment, by the same rule as
+    /// [`Self::payment_required`].
+    #[must_use]
+    pub fn payment_response(&self) -> Option<&str> {
+        received_text(self.response.headers(), &PAYMENT_RESPONSE)
     }
 
     /// The whole body, of at most `most` bytes.

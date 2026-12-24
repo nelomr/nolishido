@@ -3,7 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Address asked is exactly the one given": a host that is no plain name and a path
-//! that would change the address are refused, and any other pair is kept as it is written.
+//! that would change the address are refused, and any other pair is kept as it is written. And the
+//! payment of a request is not in what is printed of it.
 
 use std::time::Duration;
 
@@ -74,5 +75,23 @@ fn path_with_a_query() {
         address("api.example.org", "/v1/books?title=a%20b"),
         Ok("https://api.example.org/v1/books?title=a%20b".to_owned()),
         "the address must be the host and the path as they were given"
+    );
+}
+
+#[test]
+fn payment_printed_for_a_developer() {
+    let payment = "c2lnbmVkLWJ5LWFub3RoZXI=";
+
+    let value = Request::new("/books", TIME_LIMIT)
+        .with_payment_signature(payment)
+        .payment()
+        .expect("a payment that can be sent")
+        .expect("the payment that was given");
+
+    assert_eq!(value, payment, "it must be the payment that is sent");
+    let printed = format!("{value:?}");
+    assert!(
+        !printed.contains("c2lnbmVk"),
+        "the payment is in what is printed: {printed}"
     );
 }

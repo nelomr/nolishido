@@ -6,83 +6,22 @@
 //! a host that the test writes, but for the last two tests: they use the real client and the lookup of the
 //! system, for names of this computer only.
 
-use std::sync::Arc;
 use std::time::Duration;
 
-use nolishido_engine::{Cost, Failure, Outcome, Plan, Run};
-use nolishido_pack::{AnswerLine, VerifiedPack};
+use nolishido_engine::{Cost, Plan};
+use nolishido_pack::VerifiedPack;
 
 use super::{PlanExecutor, run_over};
 use crate::RequestError;
 use crate::host_client::HostClient;
 use crate::written_host::{
-    WrittenClock, WrittenHost, WrittenReply, on_runtime, planned, recorded_loans, sample_pack,
-    sample_pack_of_this_computer, sample_pack_of_version_2, sample_pack_signed_again,
+    EndedRun, WrittenClock, WrittenHost, WrittenReply, central_loans_of, on_runtime, planned,
+    recorded_loans, sample_pack, sample_pack_of_this_computer, sample_pack_of_version_2,
+    sample_pack_signed_again,
 };
 
 /// The time at which the runs of these tests end.
 const END: u64 = 1_900_000_000;
-
-/// The lines of an answer; or the code of a failure, with the status or the seconds to wait that it holds.
-type Ended = Result<Vec<String>, (&'static str, Option<u32>)>;
-
-/// A request of a receipt: its host, its path, whether it succeeded, and what it cost.
-type ListedRequest = (String, String, bool, Cost);
-
-/// A run in a form that tests compare.
-#[derive(Debug, PartialEq, Eq)]
-pub(crate) struct EndedRun {
-    pub(crate) outcome: Ended,
-    /// The version of the pack in the receipt.
-    pub(crate) version: u64,
-    /// The time of the receipt.
-    pub(crate) at: u64,
-    pub(crate) requests: Vec<ListedRequest>,
-}
-
-impl EndedRun {
-    fn of(run: &Run) -> Self {
-        Self {
-            outcome: match &run.outcome {
-                Outcome::Answered(answered) => {
-                    Ok(answered.answer().lines.iter().map(text_of).collect())
-                }
-                Outcome::Failed(failure) => Err((failure.code(), number_of(*failure))),
-                _ => Err(("an outcome that these tests do not know", None)),
-            },
-            version: run.receipt.version.get(),
-            at: run.receipt.at.get(),
-            requests: run
-                .receipt
-                .requests
-                .iter()
-                .map(|request| {
-                    (
-                        request.host.as_str().to_owned(),
-                        request.path.clone(),
-                        request.succeeded,
-                        request.cost,
-                    )
-                })
-                .collect(),
-        }
-    }
-}
-
-fn text_of(line: &AnswerLine) -> String {
-    match line {
-        AnswerLine::Text { text, .. } => text.clone(),
-        other => format!("{other:?}"),
-    }
-}
-
-fn number_of(failure: Failure) -> Option<u32> {
-    match failure {
-        Failure::Status { status, .. } => Some(u32::from(status)),
-        Failure::TooManyRequests { retry_after, .. } => retry_after,
-        _ => None,
-    }
-}
 
 impl WrittenHost {
     /// How `plan` ends when it is run over this host, with `pack` as the one just loaded.
@@ -101,11 +40,6 @@ impl WrittenHost {
         let pack = sample_pack();
         self.ended_run(central_loans_of(&pack), &pack, &WrittenClock::at(END))
     }
-}
-
-/// The plan for the loans at the branch `central` of `pack`.
-fn central_loans_of(pack: &Arc<VerifiedPack>) -> Plan {
-    planned(pack, "branch-loans", &[("branch", "central")])
 }
 
 /// The host that gives the recorded response of two loans.
@@ -272,7 +206,7 @@ fn client_that_an_executor_holds() {
     let status = on_runtime(async {
         let executor = PlanExecutor::new().expect("an executor");
         let limit = Duration::from_secs(30);
-        let reply = HostClient::get(&executor.client, "localhost", "/v1/copies", limit).await;
+        let reply = HostClient::get(&executor.client, "localhost", "/v1/copies", None, limit).await;
         reply.map(|reply| reply.status())
     });
 

@@ -8,8 +8,8 @@ use nolishido_trust::{ApiHost, PackId, PublisherId, Timestamp, Version};
 
 use super::Cost;
 
-/// What a run asked, when, and what it cost. It holds nothing of the reply, nor a value that was sent in the
-/// query; one that was sent in the path stays in the path.
+/// What a run asked, when, and whether a payment went. It holds nothing of the reply nor of the payment, nor
+/// a value that was sent in the query; one that was sent in the path stays in the path.
 ///
 /// It is a note for its owner and no proof for others. Two runs of the same question type in the same second
 /// can give equal receipts, so a history needs an id of its own for each run.
@@ -28,7 +28,8 @@ pub struct Receipt {
     pub type_id: String,
     /// When the run ended, as whoever ended it said.
     pub at: Timestamp,
-    /// The requests that left, or may have.
+    /// The requests that left, or may have, in order. One that was sent again with a payment is here twice,
+    /// and the first time it failed.
     pub requests: Vec<SentRequest>,
 }
 
@@ -51,7 +52,7 @@ pub struct SentRequest {
     pub path: String,
     /// Whether it gave an answer. A refusal of the type's own rules is one.
     pub succeeded: bool,
-    /// What it cost.
+    /// Whether a payment went with it.
     pub cost: Cost,
 }
 

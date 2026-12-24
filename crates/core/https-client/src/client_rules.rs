@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The rules that every request follows, and the one function that sends it.
+//! The rules that every request follows, and how it is sent.
 
 use std::error::Error;
 use std::iter::successors;
@@ -14,8 +14,9 @@ use reqwest::{Client, ClientBuilder, Url, retry};
 use rustls::crypto::CryptoProvider;
 use tokio::time::timeout;
 
+use crate::payment_header::PAYMENT_SIGNATURE;
 use crate::request_thread::on_a_thread;
-use crate::{Reply, RequestError};
+use crate::{Reply, Request, RequestError};
 
 #[cfg(test)]
 mod tests;
@@ -62,10 +63,28 @@ pub(crate) fn build(rules: ClientBuilder) -> Result<Client, RequestError> {
     rules.build().map_err(|_| RequestError::TlsUnavailable)
 }
 
-/// The reply of `address` to a `GET`, which may take `time_limit` from this call to the last byte of
-/// the body, with the check of the certificate. The request has a thread of its own, so nothing slow
-/// in it holds the thread that waits here. Dropping this future cancels the request: what was not
-/// sent is not sent later.
+/// The reply of `host` to `request`, asked by `client`. The address and the payment are checked before
+/// anything is looked up.
+///
+/// # Errors
+///
+/// [`RequestError::AddressRefused`] and then [`RequestError::HeaderRefused`] when the request cannot
+/// be made, and those of [`send`].
+pub(crate) async fn ask(
+    client: &Client,
+    host: &str,
+    request: &Request<'_>,
+) -> Result<Reply, RequestError> {
+    let address = request.address(host)?;
+    let payment = request.payment()?;
+    send(client, address, payment, request.time_limit).await
+}
+
+/// The reply of `address` to a `GET` that carries `payment`, if there is one, beside the headers of
+/// [`client_rules`]. The payment is of this request and never of the client. The request may take
+/// `time_limit` from this call to the last byte of the body, with the check of the certificate. It has
+/// a thread of its own, so nothing slow in it holds the thread that waits here. Dropping this future
+/// cancels the request: what was not sent is not sent later.
 ///
 /// # Errors
 ///
@@ -76,9 +95,14 @@ pub(crate) fn build(rules: ClientBuilder) -> Result<Client, RequestError> {
 pub(crate) async fn send(
     client: &Client,
     address: Url,
+    payment: Option<HeaderValue>,
     time_limit: Duration,
 ) -> Result<Reply, RequestError> {
-    let request = client.get(address).timeout(time_limit);
+    let payment = payment.map(|payment| (PAYMENT_SIGNATURE, payment));
+    let request = client
+        .get(address)
+        .headers(HeaderMap::from_iter(payment))
+        .timeout(time_limit);
     let exchange = async { request.send().await.map_err(|error| failure(&error)) };
     let (response, thread) = timeout(time_limit, on_a_thread(exchange))
         .await

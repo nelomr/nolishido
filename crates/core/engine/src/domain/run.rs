@@ -10,7 +10,7 @@ use super::{Answered, Failure, Receipt};
 pub struct Run {
     /// The answer, or why there is none.
     pub outcome: Outcome,
-    /// What was asked and what it cost.
+    /// What was asked, and whether a payment went with it.
     pub receipt: Receipt,
 }
 

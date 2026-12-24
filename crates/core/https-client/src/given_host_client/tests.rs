@@ -4,11 +4,11 @@
 
 //! A host named by data: this computer is never reached, and neither is the proxy of the system.
 //! The lookup is a fake, except for `localhost`, which the system answers with no query on the
-//! network: no other name is looked up.
+//! network: no other name is looked up. A payment that cannot be sent is refused before the lookup.
 
 use std::future::ready;
 use std::net::{Ipv4Addr, SocketAddr};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use reqwest::Url;
@@ -17,7 +17,8 @@ use tokio::time::sleep;
 use super::GivenHostClient;
 use crate::client_rules::send;
 use crate::loopback_server::{
-    BlockedLookup, FAR, LoopbackServer, TICK, Then, answer, is_beside_proxy, run, run_beside_proxy,
+    BlockedLookup, FAR, LoopbackServer, NEXT_TO_PAYMENT_CHARACTERS, TICK, Then, answer,
+    is_beside_proxy, payment_text, run, run_beside_proxy,
 };
 use crate::{Request, RequestError};
 
@@ -34,7 +35,7 @@ fn server_of_this_computer_gets_no_connection() {
         let address = format!("https://books.example.org:{}/books", server.address.port());
         let address = Url::parse(&address).expect("an address");
         let client = client_that_finds_this_computer().client;
-        let reply = send(&client, address, Duration::from_secs(1)).await;
+        let reply = send(&client, address, None, Duration::from_secs(1)).await;
         (reply.map(|reply| reply.status()), server.connections())
     });
 
@@ -130,4 +131,63 @@ fn lookup_that_blocks_for_longer_than_the_limit() {
         Ok((Err(RequestError::NoReply), true, true)),
         "no reply must have come, with the lookup still blocking and the other task gone on"
     );
+}
+
+/// The texts of which a request makes no payment.
+fn texts_that_are_no_payment() -> Vec<String> {
+    let mut texts = [
+        "",
+        "a b",
+        "a,b",
+        "a-b",
+        "a\u{e9}",
+        "a\n",
+        "a\r\nHost: other.example",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+    texts.push(payment_text(8_191));
+    texts.extend(
+        NEXT_TO_PAYMENT_CHARACTERS
+            .chars()
+            .map(|character| format!("a{character}b")),
+    );
+    texts
+}
+
+#[test]
+fn text_that_is_no_payment() {
+    let asked = Arc::new(Mutex::new(Vec::new()));
+    let noted = Arc::clone(&asked);
+
+    let not_refused = run(async {
+        let client = GivenHostClient::with_lookup(move |name| {
+            noted.lock().expect("what was asked").push(name);
+            ready(Ok(vec![SocketAddr::from((Ipv4Addr::LOCALHOST, 0))]))
+        })
+        .expect("a client");
+        let mut not_refused = Vec::new();
+        for text in texts_that_are_no_payment() {
+            let request = Request::new("/books", FAR).with_payment_signature(&text);
+            let reply = client.get("books.example.org", &request).await;
+            let failure = reply.err();
+            if failure != Some(RequestError::HeaderRefused) {
+                let start: String = text.chars().take(30).collect();
+                not_refused.push(format!("{start:?}, {} bytes: {failure:?}", text.len()));
+            }
+        }
+        not_refused
+    })
+    .expect("an end in time");
+
+    assert!(
+        not_refused.is_empty(),
+        "each must be refused because its header cannot be sent: {not_refused:#?}"
+    );
+    assert!(
+        RequestError::HeaderRefused.nothing_was_sent(),
+        "the refusal must say that nothing was sent"
+    );
+    let asked = asked.lock().expect("what was asked");
+    assert!(asked.is_empty(), "no name must be looked up, got {asked:?}");
 }

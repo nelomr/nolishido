@@ -163,7 +163,7 @@ impl Plan {
         self.pack.api_host()
     }
 
-    /// The full address that will be asked. It is all that is sent.
+    /// The full address that will be asked. It is all that the request of the plan sends.
     #[must_use]
     pub fn address(&self) -> &str {
         &self.address
@@ -175,7 +175,8 @@ impl Plan {
         self.scope.as_deref()
     }
 
-    /// What the request costs.
+    /// What the request costs: it goes with no payment, so always no charge. A payment that its host asks for
+    /// in the reply is no part of the plan.
     #[must_use]
     pub fn cost(&self) -> Cost {
         Cost::NoCharge

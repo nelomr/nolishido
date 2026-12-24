@@ -30,6 +30,9 @@ pub enum RequestError {
     /// The reply has a `Content-Encoding`, or a `Transfer-Encoding` other than `chunked`.
     #[error("the body is encoded")]
     BodyEncoded,
+    /// The text given for a header is empty, too long, or has a character that it may not have.
+    #[error("the text given for a header cannot be sent")]
+    HeaderRefused,
 }
 
 impl RequestError {
@@ -39,6 +42,7 @@ impl RequestError {
         match self {
             Self::TlsUnavailable
             | Self::AddressRefused
+            | Self::HeaderRefused
             | Self::HostNotPublic
             | Self::NotConnected => true,
             Self::NoReply | Self::BodyTooLong | Self::BodyEncoded => false,

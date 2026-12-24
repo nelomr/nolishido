@@ -215,6 +215,7 @@ jobs:
       - run: cargo test --locked --doc -p nolishido-plan-executor
       - run: cargo test --locked --doc -p nolishido-vault
       - run: cargo test --locked --doc -p nolishido-store
+      - run: cargo test --locked --doc -p nolishido-x402
       # Both runners over the Wycheproof and golden vectors: the native ones above and the Node host one here.
       - run: node scripts/build-pack-verifier-wasm.ts
       - run: pnpm exec vp test packages/core/pack-sdk

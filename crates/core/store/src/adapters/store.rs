@@ -11,9 +11,9 @@ use nolishido_vault::{FileId, TrustDomainId};
 
 use crate::StoreError;
 use crate::adapters::StoreConnection;
-use crate::adapters::attach_authorizer::refuse_attach;
 use crate::adapters::cipher_format_check::check_cipher_format;
 use crate::adapters::cipher_format_record::record_missing_cipher_format;
+use crate::adapters::connection_authorizer::install_authorizer;
 use crate::adapters::files_exist_check::files_exist;
 use crate::adapters::key_check::verify_key;
 use crate::adapters::key_pragma::apply_key;
@@ -78,8 +78,8 @@ impl Store {
         let_new_file_give_room_back(&connection)?;
         use_wal_with_synchronous_full(&connection)?;
         record_missing_cipher_format(key_provider, domain, file, format_record)?;
+        install_authorizer(&mut connection)?;
         apply_migrations(&mut connection, migrations)?;
-        refuse_attach(&mut connection)?;
         Ok(StoreConnection::new(connection))
     }
 }

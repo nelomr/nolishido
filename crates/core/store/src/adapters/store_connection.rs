@@ -4,12 +4,20 @@
 
 //! The open connection to one module file.
 
+use std::fmt;
+
 use rusqlite::Connection;
 
 /// One open connection to a module's store file.
-#[derive(Debug)]
 pub struct StoreConnection {
     connection: Connection,
+}
+
+/// Leaves out the connection, whose own `Debug` prints the path of the file.
+impl fmt::Debug for StoreConnection {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("StoreConnection").finish_non_exhaustive()
+    }
 }
 
 impl StoreConnection {

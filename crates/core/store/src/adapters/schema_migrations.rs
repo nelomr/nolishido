@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Open stage 11: applies the pending schema migrations in order, one transaction each.
+//! Open stage 12, the last: applies the pending schema migrations in order, one transaction each.
 
 use log::debug;
 use rusqlite::{Connection, ErrorCode};

@@ -32,3 +32,26 @@ fn root_metadata_declaring_another_key_id_is_refused() {
         "expected KeyIdMismatch, got {result:?}"
     );
 }
+
+#[test]
+fn delegated_role_key_declaring_another_key_id_is_refused() {
+    let mut roles = PrimaryRoles::primary();
+    // One key listed twice, the second time under the key id of a key no role lists: its holder
+    // alone would meet the threshold of two.
+    let another_key_id = SigningKey::new(0x14).declared_id().to_owned();
+    roles.publishers = RootRole::of_keys(
+        vec![
+            SigningKey::new(0x21),
+            SigningKey::new(0x21).declaring(another_key_id),
+        ],
+        THRESHOLD_TWO,
+    );
+
+    let result =
+        verify(&roles.signed_by_root(ROOT_PAYLOAD_TYPE, roles.payload())).map(|_| "trusted");
+
+    assert!(
+        matches!(result, Err(TrustError::KeyIdMismatch)),
+        "expected KeyIdMismatch, got {result:?}"
+    );
+}

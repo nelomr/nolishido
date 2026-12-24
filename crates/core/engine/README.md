@@ -47,6 +47,8 @@ library does no I/O and builds for native targets and for `wasm32-unknown-unknow
 cargo add nolishido-engine
 ```
 
+To plan a question, add [`nolishido-pack`](https://crates.io/crates/nolishido-pack) in the same version.
+
 ## Use
 
 ```rust
@@ -68,7 +70,8 @@ match guard.admit("Where is \"Dune\"?") {
 
 ### From a question to a receipt
 
-The crate sends nothing: `get` asks the address with a `GET` and follows no redirect.
+The crate sends nothing: `get` asks the address with a `GET` and follows no redirect. In an app, send the request with
+[`nolishido-plan-executor`](https://crates.io/crates/nolishido-plan-executor).
 
 ```rust
 use std::collections::BTreeMap;
@@ -160,6 +163,9 @@ Versions are 0.x: the public API may break in a minor release. See the
 
 The guard does not wipe memory. The text stays with its caller, and the copy that the guard searches is
 freed, not zeroized.
+
+What this crate protects against, and what stays open:
+[threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 
 How this crate is checked is in [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
 

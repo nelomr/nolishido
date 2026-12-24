@@ -5,8 +5,9 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-publish = false
 readme = "README.md"
+keywords = ["https", "client", "rustls", "tls", "ssrf"]
+categories = ["web-programming::http-client", "network-programming"]
 description = "HTTPS client with rules that cannot be turned off, for a host named by the build and for one named by data."
 
 [dependencies]

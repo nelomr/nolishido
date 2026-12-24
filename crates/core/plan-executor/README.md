@@ -1,7 +1,23 @@
 # nolishido-plan-executor
 
-A Rust library that sends the request of a plan, made with `nolishido-engine`, to the host of its pack over
-`nolishido-https-client`, and ends its run. It builds for native targets only.
+[![crates.io](https://img.shields.io/crates/v/nolishido-plan-executor?style=flat-square)](https://crates.io/crates/nolishido-plan-executor)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-plan-executor?style=flat-square)](https://docs.rs/nolishido-plan-executor)
+[![Licence](https://img.shields.io/crates/l/nolishido-plan-executor?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
+A Rust library that sends the request of a plan, made with
+[`nolishido-engine`](https://crates.io/crates/nolishido-engine), to the host of its pack over
+[`nolishido-https-client`](https://crates.io/crates/nolishido-https-client), and ends its run. It builds for native
+targets only.
+
+## Install
+
+```sh
+cargo add nolishido-plan-executor
+```
+
+It needs a tokio runtime and a rustls provider, and `nolishido-engine`, `nolishido-pack` and `nolishido-trust` of the
+same version; see what the caller gives, below.
 
 ## One plan, one run
 
@@ -47,11 +63,11 @@ even then is kept from inside the task.
 
 ## What the caller gives
 
-- A rustls provider, installed once as the default of the process before `PlanExecutor::new`. With none, `new`
-  fails with `RequestError::TlsUnavailable`.
-- A tokio runtime with its timer on, which lives until the run ends. A thread has to run it: use `Runtime::block_on`
-  or a runtime with several threads. With `Handle::block_on` on a current-thread runtime that no thread runs, the
-  limits of time may not hold.
+- A provider of `rustls` 0.23 (another version of `rustls` does not count), installed once as the default of the process
+  before `PlanExecutor::new`. With none, `new` fails with `RequestError::TlsUnavailable`.
+- A `tokio` 1 runtime (features `rt` and `time`) with its timer on, which lives until the run ends. A thread has to run
+  it: use `Runtime::block_on` or a runtime with several threads (feature `rt-multi-thread`). With `Handle::block_on` on
+  a current-thread runtime that no thread runs, the limits of time may not hold.
 - A log with no `debug` or `trace` records of `reqwest`, `hyper_util` and `rustls`, in a debug build too: they can hold
   the host and its addresses. And with `rustls_platform_verifier`, a target of its own, off, in a release too: at
   `error` it writes the text of the system on a certificate, which can hold a name that the server chose.
@@ -79,6 +95,26 @@ each request writes a note, with an id of its own, before the run, and completes
 
 Neither the outcome nor the receipt holds the text of a failure. Where a proxy is the only way out, each run ends as
 `Run.NotSent`, since no proxy is used.
+
+## Stability
+
+Versions are 0.x: the public API may break in a minor release. See the
+[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
+[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+
+## Security notes
+
+- What this crate protects against, and what stays open:
+  [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
+- How this crate is checked is in
+  [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
+- To report a vulnerability, follow
+  [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
+
+## Contributing
+
+Pull requests are not accepted; see
+[CONTRIBUTING.md](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md).
 
 ## Licence
 

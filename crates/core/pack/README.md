@@ -16,6 +16,9 @@ network access and builds for native targets and for `wasm32-unknown-unknown`.
 cargo add nolishido-pack
 ```
 
+`install` and `verify_pack` take types of [`nolishido-trust`](https://crates.io/crates/nolishido-trust): add it in the
+same version.
+
 ## Overview
 
 The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
@@ -141,8 +144,9 @@ Versions are 0.x: the public API may break in a minor release. See the
 - The crate sends no request, and `build_request` only checks that the values fit the catalog. To send one, make
   a plan with `Engine::plan` of [`nolishido-engine`](https://crates.io/crates/nolishido-engine), which also
   searches the values for secrets and shows a person what will be sent.
-- Send the request of the plan as a `GET` over HTTPS, only to the host of the pack, and follow no redirect to
-  another host.
+- Send the request of the plan with [`nolishido-plan-executor`](https://crates.io/crates/nolishido-plan-executor). An
+  app that has no way to use it sends the request as a `GET` over HTTPS, only to the host of the pack, never to a private
+  address, and follows no redirect to another host.
 - What this crate protects against, and what stays open:
   [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - How this crate is checked is in

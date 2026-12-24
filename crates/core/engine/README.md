@@ -29,12 +29,19 @@ library does no I/O and builds for native targets and for `wasm32-unknown-unknow
   It is a function with the id of its module, asked only about the packs that require that module.
 - **`Plan`** shows all that will be sent, and gives one `PlannedRequest`: a `GET` with no body. Neither can be copied.
   `Plan::is_from` says whether a loaded pack is the one that it was made from, by its signed bytes. After an update, or
-  when the pack was signed again, plan the question again with `Plan::given`.
+  when the pack was signed again, plan the question again with `Plan::given`. `PlannedRequest::is_from` says the same of
+  the request taken out of a plan, for whoever keeps it for a while.
 - **`PlanRefusal`** says why there is no plan. It has a stable code and the name of the input, and holds nothing of a
   value.
 - **`PlannedRequest::finish`** takes the `HttpReply`, or why there is none, and the time, and gives the `Run`: an
-  `Outcome`, which is an answer or a `Failure`, and a `Receipt` of what was asked and what it cost. Only a reply of
-  status 200 and type `application/json`, of up to 1 MiB, is read, and no text of an error is given.
+  `Outcome`, which is an answer or a `Failure`, and a `Receipt` of what was asked and whether a payment went. Only a
+  reply of status 200 and type `application/json`, of up to 1 MiB, is read, and no text of an error is given.
+- **`PlannedRequest::finish_paid`** is for a request that was sent once with no payment, was asked to be paid, and was
+  sent once more with one. Its receipt lists both sendings, or only the first when the outcome is `Run.NotSent`: the
+  payment never left.
+- **`Cost`** of a sending is `NoCharge`, or `PaymentSent`: a payment left with it, or may have. `Plan::cost` is always
+  `NoCharge`, so a yes to a plan is no yes to a payment. The crate takes no payment and checks none against the terms of
+  a host: who sends one keeps it out of every log and writes a note before sending it.
 - **`HttpReply::needs_body`** says, from the status and the type, whether the body is read, so a program can skip any
   other. `HttpReply::with_body` adds it later. A body over the limit need not be kept: end the run with
   `NoReply::BodyTooLong`.
@@ -148,6 +155,7 @@ A plan has limits too:
 A run and its receipt have others:
 
 - nothing here proves that a reply came from the host that was asked: whoever sends the request has to be sure of it;
+- the cost `PaymentSent` does not say that the payment was taken, nor how much it was;
 - a receipt is a note for its owner and no proof for others. A value that was sent in the path is in it, and two runs
   of a question type in the same second can give equal ones;
 - `Answer` and `AnswerLine` print their lines with `Debug`, so do not write them in a log. The types of this crate do

@@ -27,7 +27,8 @@ It needs a tokio runtime and a rustls provider; see what the caller gives, below
   sent.
 
 Both are asked with `get`, for a `Request` made of a path with its query and a time limit. The `Reply` gives `status`,
-`content_type` and `retry_after` before any byte of the body is read, and `body` then reads it.
+`content_type`, `retry_after`, `payment_required` and `payment_response` before any byte of the body is read, and `body`
+then reads it.
 
 ## Rules
 
@@ -37,7 +38,13 @@ Neither client has a setting that changes these:
 - The host is a name made only of lower-case letters, digits, `-`, `_` and `.`, with no port, no user and no IP address. The
   path begins with `/`, has no fragment and holds nothing that a URL parser would change. The whole address has at most
   65,534 bytes. Anything else is refused, with nothing sent.
-- The only headers are `Host`, `Accept: application/json` and `Accept-Encoding: identity`.
+- The only headers are `Host`, `Accept: application/json` and `Accept-Encoding: identity`, and `payment-signature` when
+  the request is given a payment with `Request::with_payment_signature`. No caller can name a header.
+- A payment is 1 to 8,190 characters, each an ASCII letter, a digit, `+`, `/` or `=`. Any other text is refused, with
+  nothing sent. It goes with its request alone.
+- A reply gives its `payment-required` and its `payment-response`, whatever its status, each only when it is there once,
+  with 1 to 16,384 of those characters. In any other case it counts as not there.
+- A payment and those two headers are not decoded nor read, and no payment is checked against the terms.
 - A request is sent at most once, on a connection of its own, over HTTP/1.1.
 - No redirect is followed: it is a reply like any other.
 - Nothing is decompressed: a reply with a `Content-Encoding`, or with a `Transfer-Encoding` other than `chunked`, gives no
@@ -59,7 +66,8 @@ Neither client has a setting that changes these:
 ## Failures
 
 A `RequestError` says why there is no client, reply or body. `nothing_was_sent` is true only when it is certain that
-nothing was sent. The text of an error holds no host, path or address. The `debug` and `trace` records of `reqwest`,
+nothing was sent. A payment that cannot be sent gives `RequestError::HeaderRefused`, before the name of the host is
+looked up. The text of an error holds no host, path, address or payment. The `debug` and `trace` records of `reqwest`,
 `hyper_util` and `rustls` can: keep them out of the log. Keep `rustls_platform_verifier`, a target of its own, off, in a
 release too: at `error` it writes the text of the system on a certificate, which can hold a name that the server chose.
 
@@ -71,6 +79,8 @@ release too: at `error` it writes the text of the system on a certificate, which
   current-thread runtime that no thread runs, the limits of time may not hold. `body` is awaited on a runtime that lives
   until it ends.
 - The meaning of a status: a reply of any status is a `Reply`, not an error.
+- The care of a payment, when there is one: keep it out of every log, since whoever has it may be able to spend it, and
+  write a note before the request, since a request with no reply may have left.
 
 ## Use
 

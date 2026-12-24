@@ -59,6 +59,8 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 | `nolishido-engine`        | Rust crate  | Guard of the text that a person writes, and plan of a question, shown before it is sent.         |
 | `nolishido-https-client`  | Rust crate  | HTTPS client with rules that cannot be turned off, for a host of the build or one given by data. |
 | `nolishido-plan-executor` | Rust crate  | Sends the request of a plan to the host of its pack, and ends its run.                           |
+| `nolishido-vault`         | Rust crate  | Master keys in the OS keychain, and the key of each file derived from them.                      |
+| `nolishido-store`         | Rust crate  | One encrypted SQLite file per module, with its migrations runner.                                |
 | Nolishido Core app        | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                  |
 | `@nolishido/ui`           | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar.   |
 | `@nolishido/pack-sdk`     | npm package | Pack contract: schema, signed-pack validator and signature policy.                               |
@@ -82,15 +84,14 @@ Add the crate and `tauri` to your app, declare the commands you use (`app_info`,
 
 ```toml
 [dependencies]
-nolishido-shell = "0.4"
+nolishido-shell = "0.5"
 tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
 
 [build-dependencies]
 tauri-build = "2.8"
 ```
 
-`report_ui_error` comes with the first release after 0.4.0. With 0.4, leave it out of `build.rs` and of the
-capability.
+`report_ui_error` needs 0.5 or later. With 0.4, leave it out of `build.rs` and of the capability.
 
 ```rust
 use nolishido_shell::tray_icons::{StateIcons, TrayIcons};

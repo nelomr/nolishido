@@ -4,7 +4,7 @@
 
 //! Scenario "Master key item is written with Local persistence" (vault, Windows only): the Credential
 //! Manager entry the vault creates for the trust domain `app` has `Local` persistence, read back
-//! from the stored credential as the spike did (`get_attributes`, key `persistence`).
+//! from the stored credential (`get_attributes`, key `persistence`).
 
 use std::sync::Arc;
 

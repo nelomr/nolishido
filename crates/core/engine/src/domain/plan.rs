@@ -163,7 +163,7 @@ impl Plan {
         self.pack.api_host()
     }
 
-    /// The full address that will be asked. It is all that is sent.
+    /// The full address that will be asked. It is all that the request of the plan sends.
     #[must_use]
     pub fn address(&self) -> &str {
         &self.address

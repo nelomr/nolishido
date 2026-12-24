@@ -402,6 +402,11 @@ fn paid_run_printed_for_a_developer() {
         "PaymentAsked(UnpaidRequest { .. })"
     );
     let printed = format!("{paid:?}");
+    let outcome = format!("{:?}", paid.run.outcome);
+    assert!(
+        printed.starts_with("PaidRun") && printed.contains(&outcome),
+        "the paid run must say its type and {outcome}: {printed}"
+    );
     let told: Vec<&str> = [TERMS, PAYMENT, SETTLEMENT, "loans"]
         .into_iter()
         .filter(|text| printed.contains(text))

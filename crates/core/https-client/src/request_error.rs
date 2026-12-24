@@ -15,9 +15,6 @@ pub enum RequestError {
     /// The host is not a plain name, or the path would change the address or make it too long.
     #[error("the host and the path make no plain https address")]
     AddressRefused,
-    /// The text given for a header is empty, too long, or has a character that it may not have.
-    #[error("the text given for a header cannot be sent")]
-    HeaderRefused,
     /// At least one address of the host is not public.
     #[error("the host has an address that is not public")]
     HostNotPublic,
@@ -33,6 +30,9 @@ pub enum RequestError {
     /// The reply has a `Content-Encoding`, or a `Transfer-Encoding` other than `chunked`.
     #[error("the body is encoded")]
     BodyEncoded,
+    /// The text given for a header is empty, too long, or has a character that it may not have.
+    #[error("the text given for a header cannot be sent")]
+    HeaderRefused,
 }
 
 impl RequestError {

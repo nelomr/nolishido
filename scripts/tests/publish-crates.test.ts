@@ -4,7 +4,12 @@
 
 import { describe, expect, it } from "vite-plus/test";
 
-import { type CrateIndex, type CrateMember, cratesToPublish } from "../publish-crates/plan.ts";
+import {
+  type CrateIndex,
+  type CrateMember,
+  cratesToPublish,
+  cratesWaiting,
+} from "../publish-crates/plan.ts";
 
 const publishable = (name: string, version: string): CrateMember => ({
   name,
@@ -12,7 +17,7 @@ const publishable = (name: string, version: string): CrateMember => ({
   publishable: true,
 });
 
-describe("Crates to publish", () => {
+describe("Crates that the release publishes", () => {
   it("Unpublished crate is selected", () => {
     const members = [publishable("crate-a", "0.2.0")];
     const index: CrateIndex = new Map([["crate-a", ["0.1.0"]]]);
@@ -32,12 +37,14 @@ describe("Crates to publish", () => {
     const index: CrateIndex = new Map();
 
     expect(cratesToPublish(members, index)).not.toContain("crate-c");
+    expect(cratesWaiting(members, index)).not.toContain("crate-c");
   });
 
-  it("Crate missing from the index is selected", () => {
-    const members = [publishable("crate-b", "0.1.0")];
-    const index: CrateIndex = new Map();
+  it("Crate that the index does not know waits for its publication by hand", () => {
+    const members = [publishable("crate-b", "0.1.0"), publishable("crate-a", "0.2.0")];
+    const index: CrateIndex = new Map([["crate-a", ["0.1.0"]]]);
 
-    expect(cratesToPublish(members, index)).toContain("crate-b");
+    expect(cratesToPublish(members, index)).toEqual(["crate-a"]);
+    expect(cratesWaiting(members, index)).toEqual(["crate-b"]);
   });
 });

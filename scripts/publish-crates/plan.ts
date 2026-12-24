@@ -12,11 +12,18 @@ export type CrateMember = {
 
 export type CrateIndex = ReadonlyMap<string, readonly string[]>;
 
-/** Publishable members whose version the index does not list (an absent key is not found), in member order. */
+/** Publishable members that the index knows and whose version it does not list, in member order. */
 export function cratesToPublish(members: readonly CrateMember[], index: CrateIndex): string[] {
   return members
     .filter(
-      (member) => member.publishable && index.get(member.name)?.includes(member.version) !== true,
+      (member) => member.publishable && index.get(member.name)?.includes(member.version) === false,
     )
+    .map((member) => member.name);
+}
+
+/** Publishable members that the index does not know (an absent key is not found), in member order. */
+export function cratesWaiting(members: readonly CrateMember[], index: CrateIndex): string[] {
+  return members
+    .filter((member) => member.publishable && !index.has(member.name))
     .map((member) => member.name);
 }

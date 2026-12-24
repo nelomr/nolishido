@@ -20,6 +20,7 @@ fn networks() {
     let too_long = format!("abc:{}", "a".repeat(33));
     let networks = [
         "example:1",
+        "examples:1",
         longest.as_str(),
         "a-b1:Az_9-z",
         "base",
@@ -40,6 +41,7 @@ fn networks() {
         given,
         Ok(vec![
             "example:1".to_owned(),
+            "examples:1".to_owned(),
             longest,
             "a-b1:Az_9-z".to_owned()
         ])
@@ -56,6 +58,8 @@ fn names_and_receivers() {
         named("empty-receiver", &paid_to("")),
         named("receiver-of-257", &paid_to(&too_long)),
         named("receiver-with-a-space", &paid_to("library one")),
+        named("receiver-with-001b", &paid_to(r"library\u001bone")),
+        named("receiver-with-007f", &paid_to(r"library\u007fone")),
         named("receiver-with-200B", &paid_to("library\u{200B}one")),
         named("receiver-with-cyrillic", &paid_to("libr\u{430}ry-one")),
         named("asset-with-a-space", &entry_with("asset", r#""asset one""#)),
@@ -102,8 +106,10 @@ fn seconds() {
 
 #[test]
 fn extra_data() {
+    let null_members = r#"{"paymentFlow":null,"assetTransferMethod":null}"#;
     let entries = [
         ("empty-object", "{}"),
+        ("null-members", null_members),
         ("list", "[]"),
         ("text", r#""upfront""#),
         ("flow-that-is-a-number", r#"{"paymentFlow":1}"#),
@@ -113,14 +119,23 @@ fn extra_data() {
     .map(|(case, extra)| named(case, &entry_with("extra", extra)));
 
     let given = read_each(&header_of(challenge_of(&entries)), |entry| {
-        (entry.network().to_owned(), entry.extra().map(str::to_owned))
+        (
+            entry.network().to_owned(),
+            entry.extra().map(str::to_owned),
+            entry.payment_flow().map(str::to_owned),
+            entry.asset_transfer_method().map(str::to_owned),
+        )
     });
 
     assert_eq!(
         given,
-        Ok(vec![(
-            "example:empty-object".to_owned(),
-            Some("{}".to_owned())
-        )])
+        Ok([("empty-object", "{}"), ("null-members", null_members)]
+            .map(|(case, extra)| (
+                format!("example:{case}"),
+                Some(extra.to_owned()),
+                None,
+                None
+            ))
+            .to_vec())
     );
 }

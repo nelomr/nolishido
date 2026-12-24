@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Payment repeats what was asked": the message of a payment as another reader sees it, once its
-//! header is decoded, the payloads that are refused, and the limit of the header.
+//! header is decoded, the ways to pay and the payloads that are refused, and the limit of the header.
 
 use std::collections::BTreeMap;
 
@@ -45,7 +45,7 @@ fn message_of_a_signed_payment() {
     let accepted = with_another(&entry_with("extra", extra), "desk", r#"{"row": 7}"#);
     let other = r#"{"scheme":"other","network":"example:2","amount":"20000","asset":"asset-two","payTo":"library-two","maxTimeoutSeconds":90,"extra":{"rate": 2.20}}"#;
     let extensions = r#"{"catalogue": {"info":{"note":"one"},"schema":{},"edition": 1.10}}"#;
-    let payload = r#"{"signature":"signed-by-another"}"#;
+    let payload = r#"{"signature": "signed-by-another","rate": 1.10}"#;
     let header = header_of(format!(
         r#"{{"x402Version":2,"resource":{resource},"accepts":[{other},{accepted}],"extensions":{extensions}}}"#
     ));
@@ -65,6 +65,20 @@ fn message_of_a_signed_payment() {
         payment.map(|payment| members_of(&payment)),
         Ok(Some(BTreeMap::from(members)))
     );
+    assert_eq!(PaymentSignature::HEADER, "payment-signature");
+}
+
+#[test]
+fn way_to_pay_of_another_challenge() {
+    let other_resource = r#"{"url":"https://api.example.org/v1/maps"}"#;
+    let first = parse_payment_required(&header_of(challenge_of(&[entry()])))
+        .expect("the challenge is good");
+    let second = parse_payment_required(&header_of(challenge_with("resource", other_resource)))
+        .expect("the challenge is good");
+
+    let payment = write_payment_signature(&first, &second.accepts()[0], "{}");
+
+    assert_eq!(payment.err(), Some(X402Error::NotOffered));
 }
 
 #[test]

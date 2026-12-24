@@ -104,7 +104,8 @@ impl PaymentRequirements {
         self.0.payment_flow.as_deref()
     }
 
-    /// The data of the scheme, when there is any: the JSON object, with the characters received.
+    /// The data of the scheme, when there is any: the JSON object, with the characters received. Its values are not
+    /// checked: they can hold any character, so they are not for a person.
     #[must_use]
     pub fn extra(&self) -> Option<&str> {
         self.0.extra.as_deref()

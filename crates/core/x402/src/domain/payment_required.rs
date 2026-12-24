@@ -48,6 +48,14 @@ impl PaymentRequired {
         self.extensions.as_deref()
     }
 
+    /// Whether `accepted` is one of the ways to pay of this challenge, and not an equal one of another: the same
+    /// place in memory is asked for, since two challenges can have equal entries.
+    pub(crate) fn offers(&self, accepted: &PaymentRequirements) -> bool {
+        self.accepts
+            .iter()
+            .any(|entry| std::ptr::eq(entry, accepted))
+    }
+
     /// The address of the resource, as the server wrote it. It is not parsed.
     #[must_use]
     pub fn resource_url(&self) -> &str {

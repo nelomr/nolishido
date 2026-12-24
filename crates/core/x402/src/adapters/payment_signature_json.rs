@@ -12,11 +12,15 @@ use crate::domain::{PaymentRequired, PaymentRequirements, PaymentSignature, X402
 /// Writes the value of a [`PaymentSignature::HEADER`] header: the terms of `required` and `accepted` with the
 /// characters received, and `payload`.
 ///
-/// `payload` is the JSON object that the scheme of `accepted` asks for, already signed. `accepted` is one of
-/// `required`.
+/// `payload` is the JSON object that the scheme of `accepted` asks for, already signed. `accepted` is
+/// taken from [`PaymentRequired::accepts`] of `required` itself: an equal entry of another challenge is refused.
+///
+/// Before anything is signed or sent, write the message once with a payload as long as the real one: a challenge
+/// that can be read can still be too long to be paid.
 ///
 /// # Errors
 ///
+/// [`X402Error::NotOffered`] when `accepted` is not one of the entries of `required`,
 /// [`X402Error::NotPlainJson`] when `payload` is not one JSON object with no repeated name, and
 /// [`X402Error::TooLong`] when the header would be over its limit.
 pub fn write_payment_signature(
@@ -24,6 +28,9 @@ pub fn write_payment_signature(
     accepted: &PaymentRequirements,
     payload: &str,
 ) -> Result<PaymentSignature, X402Error> {
+    if !required.offers(accepted) {
+        return Err(X402Error::NotOffered);
+    }
     let payload = plain_object(payload.as_bytes())?;
     let message = message_of(required, accepted, payload);
     encoded_header(&message).map(PaymentSignature::new)

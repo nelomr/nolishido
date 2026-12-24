@@ -18,6 +18,7 @@ fn challenge_for(url: &str) -> String {
 fn challenge_without_what_it_must_have() {
     let challenges = [
         ("no version", challenge_without("x402Version")),
+        ("version null", challenge_with("x402Version", "null")),
         ("no resource", challenge_without("resource")),
         (
             "resource that is a text",

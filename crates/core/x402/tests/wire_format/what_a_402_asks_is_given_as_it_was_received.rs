@@ -5,6 +5,8 @@
 //! Requirement "What a 402 asks is given as it was received": the address and each way to pay, in the order
 //! received, and nothing of the members that are not given.
 
+use nolishido_x402::PaymentRequired;
+
 use crate::challenge_text::{RESOURCE, challenge_of, challenge_with, header_of, with_another};
 use crate::read_challenge::{ReadChallenge, ReadEntry, read, read_each};
 
@@ -52,6 +54,7 @@ fn challenge_with_two_ways_to_pay() {
             accepts: vec![first, second],
         })
     );
+    assert_eq!(PaymentRequired::HEADER, "payment-required");
 }
 
 #[test]

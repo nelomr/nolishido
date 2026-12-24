@@ -15,6 +15,7 @@ libfuzzer-sys = "=0.4.13"
 nolishido-pack = { path = "../crates/core/pack" }
 nolishido-trust = { path = "../crates/core/trust" }
 nolishido-updater = { path = "../crates/core/updater" }
+nolishido-x402 = { path = "../crates/core/x402" }
 
 [[bin]]
 name = "envelope"
@@ -82,6 +83,20 @@ bench = false
 [[bin]]
 name = "answer_response"
 path = "fuzz_targets/answer_response.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "payment_required"
+path = "fuzz_targets/payment_required.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "settlement_response"
+path = "fuzz_targets/settlement_response.rs"
 test = false
 doc = false
 bench = false

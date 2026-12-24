@@ -21,4 +21,7 @@ pub enum X402Error {
     /// A member that the message must have is missing, or has a value that its rule refuses.
     #[error("a member is missing or breaks its rule")]
     MemberRefused,
+    /// The way to pay that was chosen is not one of the challenge that it was given with.
+    #[error("the way to pay is not one of the challenge")]
+    NotOffered,
 }

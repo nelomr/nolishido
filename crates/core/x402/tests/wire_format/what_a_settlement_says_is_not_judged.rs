@@ -53,6 +53,7 @@ fn payment_that_was_settled() {
             error_reason: None,
         }))
     );
+    assert_eq!(SettlementResponse::HEADER, "payment-response");
 }
 
 #[test]

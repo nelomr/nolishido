@@ -18,6 +18,7 @@ use crate::ports::KeychainStore;
 /// The credential store of the platform is opened on each call with its default configuration
 /// (opening it does not touch the keychain), so the adapter holds no state and `new()` cannot fail.
 #[derive(Debug, Default)]
+#[non_exhaustive]
 pub struct OsKeychain;
 
 impl OsKeychain {

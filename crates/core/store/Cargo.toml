@@ -6,12 +6,15 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 publish = false
-description = "Encrypted SQLite file per module, with its migrations runner."
+readme = "README.md"
+keywords = ["sqlite", "sqlcipher", "encryption", "database", "migrations"]
+categories = ["database", "cryptography"]
+description = "Encrypted SQLite (SQLCipher) file per module, with its schema migrations."
 
 [dependencies]
 log = "0.4"
 nolishido-vault = { path = "../vault" }
-rusqlite = { version = "=0.44.0", default-features = false, features = ["backup", "hooks"] }
+rusqlite = { version = "=0.44.0", default-features = false, features = ["hooks"] }
 thiserror = "2.0"
 zeroize = "1.9"
 
@@ -25,7 +28,6 @@ rusqlite = { version = "=0.44.0", default-features = false, features = [
 
 [dev-dependencies]
 base64 = "0.23"
-log = "0.4"
 serde_json = "1.0"
 tempfile = "3.27"
 

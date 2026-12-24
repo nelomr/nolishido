@@ -10,8 +10,7 @@
 use std::sync::Arc;
 
 use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, KeychainError, TrustDomainId,
-    Vault, VaultError,
+    BundleId, FileId, FilesExist, KeyProvider, KeychainError, TrustDomainId, Vault, VaultError,
 };
 
 use crate::failing_keychain::FailingKeychain;
@@ -23,7 +22,6 @@ fn unavailable_keychain_gives_no_key() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(FailingKeychain),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

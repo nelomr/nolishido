@@ -6,7 +6,7 @@ SurrealDB; revised the same day after the architecture audit.
 
 ## Engine
 
-- SQLite encrypted with SQLCipher through `rusqlite` (`bundled-sqlcipher`, `backup`, `hooks`), pinned
+- SQLite encrypted with SQLCipher through `rusqlite` (`bundled-sqlcipher`, `hooks`), pinned
   to an exact version. macOS uses CommonCrypto; Windows and Linux use
   `bundled-sqlcipher-vendored-openssl` (target-specific dependency).
 - Migrations: a small runner of our own in `crates/core/store` over `PRAGMA user_version` (one `user_version`
@@ -15,8 +15,8 @@ SurrealDB; revised the same day after the architecture audit.
   own transaction that also sets `user_version` to that position, so a step and its version commit together.
   There are no down migrations. A file whose `user_version` is above the number of migrations the module
   knows is refused with `NewerSchema` and its data does not change. A failing step rolls back and the error
-  (`Migration`) names its position. Migration SQL holds no `BEGIN`, `COMMIT` or `VACUUM` (the runner owns
-  the transaction).
+  (`Migration`) names its position. Migration SQL holds no `BEGIN` or `COMMIT` (the runner owns the
+  transaction); what a store connection refuses is refused there too.
 - WAL: every file is opened with `journal_mode=WAL`, `synchronous=FULL` and `fullfsync=ON`, on every open,
   because the last two are not stored in the file. In WAL, `FULL` keeps committed transactions across a power
   loss; `NORMAL` may roll back the latest ones. On macOS that holds only with `fullfsync`, which makes a
@@ -36,7 +36,8 @@ The engine pinned here is 4.21.0 (`rusqlite` 0.44.0 / `libsqlite3-sys` 0.41.0 pi
 with no git dependency and no `[patch]`. Upstream strongly recommends 4.22.0, mainly for apps that open
 untrusted databases or run user-supplied SQL; 4.21.0 is acceptable here because the store opens only its own
 files, runs no user SQL and denies `ATTACH`. Going from 4 to 5 is a deliberate, reviewed change, never a
-dependency bump (exact pin).
+dependency bump (exact pin). The pin is of `rusqlite`, which asks for `libsqlite3-sys` 0.41.x: a program with
+a lock file of its own can get a later SQLCipher 4.
 
 - The cipher format version of each file is stored next to its key in the vault (not inside the file).
 - Fixture: `crates/core/store/tests/fixtures/sqlcipher-4.db` and `sqlcipher-4.json` (public repository)
@@ -62,10 +63,18 @@ dependency bump (exact pin).
   before the file is touched) → create the subdirectory → open the file → `PRAGMA key` → `fullfsync=ON`,
   before SQLite can write → verify the key (a wrong key is refused) → `auto_vacuum=INCREMENTAL`, only for a
   file with no pages → WAL with `synchronous=FULL` → record format 4 when none is recorded (a new file, or
-  one whose record was lost) → migrations → install the `ATTACH` guard.
-- Modules never open another module's file; they call its facade. A store connection refuses `ATTACH`
-  (an authorizer installed as the last open stage denies it, `ATTACH .. KEY ''` included, which would
-  write a plaintext file); `VACUUM INTO` is denied by the same authorizer (observed).
+  one whose record was lost) → install the guard → migrations.
+- Modules never open another module's file; they call its facade. A store connection refuses `ATTACH`, and
+  so does a migration (an authorizer installed before the migrations denies it, `ATTACH .. KEY ''` included,
+  which would write a plaintext file); `VACUUM` and `VACUUM INTO` are denied by the same authorizer
+  (observed).
+- The same guard refuses, on the connection and in a migration, the pragmas that could write in clear or change
+  the key, when they are given a value: `temp_store`, which can move temporary tables to a file in clear; every
+  one whose name begins with `cipher_`, such as `cipher_profile` and `cipher_log`, which write files in clear, and
+  `cipher_default_...`, which change the format of every file that the process opens later; and `key`, `rekey`,
+  `hexkey`, `hexrekey`, `textkey`, `textrekey`, `cipher`, `rekey_cipher`, `kdf_iter`, `fast_kdf_iter` and
+  `rekey_kdf_iter`. With no value they are allowed. Temporary tables stay in memory. A move to another SQLCipher
+  reads its list of pragmas again: one with another beginning is not refused by itself.
 - Modules use the store's `rusqlite` re-export (`nolishido_store::rusqlite`) and declare no `rusqlite`
   of their own, so there is one pinned version; a `rusqlite` bump is a store `0.y` bump.
 - Known limit: the holder of `connection_mut()` can replace the authorizer. The guard covers accidental
@@ -108,4 +117,5 @@ dependency bump (exact pin).
 - The vault stores only the master keys (one keychain item per trust domain, with an id) and records
   the cipher format version of each file; file keys are derived, never stored. Keys never appear in
   logs, errors or `Debug`.
-- Windows Credential Manager entries use `Local` persistence (not roaming).
+- Windows Credential Manager entries use `Local` persistence (not roaming), and hold
+  2,560 bytes: at least 60 files in each trust domain.

@@ -12,7 +12,7 @@ use std::fs;
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault, VaultError};
+use nolishido_vault::{BundleId, TrustDomainId, Vault, VaultError};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -27,7 +27,6 @@ fn missing_master_key_leaves_the_file_untouched() {
     let creating_vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let created = Store::open(
         app_data.path(),
@@ -41,7 +40,6 @@ fn missing_master_key_leaves_the_file_untouched() {
     let vault_without_item = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     // Read now, unwrapped after the open, so the scenario's refusal is the first thing checked.
     let bytes_before = fs::read(&settings_file);

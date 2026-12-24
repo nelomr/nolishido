@@ -11,9 +11,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault};
 use zeroize::Zeroizing;
 
 use crate::seeded_keychain::SeededKeychain;
@@ -42,7 +40,6 @@ fn different_file_ids_get_different_keys() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         keychain,
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

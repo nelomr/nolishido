@@ -9,7 +9,7 @@
 use std::sync::Arc;
 
 use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault, VaultError,
+    BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault, VaultError,
 };
 
 use crate::memory_keychain::MemoryKeychain;
@@ -22,7 +22,6 @@ fn lost_keychain_item_is_not_replaced() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         keychain.clone(),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

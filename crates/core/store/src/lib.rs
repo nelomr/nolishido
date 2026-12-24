@@ -9,6 +9,11 @@ mod domain;
 mod ports;
 mod store_error;
 
+/// Compiles the examples of the README as documentation tests.
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
+
 pub use adapters::{Store, StoreConnection};
 pub use domain::{Migration, ModuleName};
 pub use rusqlite;

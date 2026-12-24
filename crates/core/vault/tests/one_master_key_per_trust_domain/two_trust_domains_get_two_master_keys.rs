@@ -11,9 +11,7 @@ use std::sync::Arc;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault};
 use zeroize::Zeroizing;
 
 use crate::memory_keychain::MemoryKeychain;
@@ -39,7 +37,6 @@ fn two_trust_domains_get_two_master_keys() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         keychain.clone(),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let other = TrustDomainId::new("other".to_owned()).expect("the trust domain id is valid");

@@ -3,9 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Store requirement "Pragmas that write in clear or change the key refused", through `Store::open`
-//! with the real `Vault` over this area's in-memory keychain and the real `AwsLcRandomBytes`. Covered:
-//! scenarios "A migration that gives a value to a refused pragma is refused" and "A refused pragma
-//! fails on a store connection".
+//! with the real `Vault` over this area's in-memory keychain. Covered: scenarios "A migration that
+//! gives a value to a refused pragma is refused" and "A refused pragma fails on a store
+//! connection".
 //!
 //! Some of these pragmas, when they are not refused, change the whole process. A failure of one test is
 //! then sure to say nothing of the other only with `cargo nextest`, which gives each its own process.

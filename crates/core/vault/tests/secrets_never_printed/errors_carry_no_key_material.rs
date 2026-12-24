@@ -14,8 +14,8 @@ use std::sync::Arc;
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, KeychainError, KeychainStore,
-    SecretDocument, TrustDomainId, Vault, VaultError,
+    BundleId, FileId, FilesExist, KeyProvider, KeychainError, KeychainStore, SecretDocument,
+    TrustDomainId, Vault, VaultError,
 };
 use zeroize::Zeroizing;
 
@@ -99,7 +99,6 @@ fn errors_carry_no_key_material() {
         let vault = Vault::new(
             BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
             Arc::new(CorruptItemKeychain { secret: document }),
-            Arc::new(AwsLcRandomBytes),
         );
 
         let Err(error) = vault.file_key(&app, &settings, FilesExist::No) else {

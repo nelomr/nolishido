@@ -10,7 +10,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{Migration, ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 use crate::refused_pragmas::refused_pragmas;
@@ -36,7 +36,6 @@ fn a_migration_that_gives_a_value_to_a_refused_pragma_is_refused() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
 
     let mut not_refused = Vec::new();

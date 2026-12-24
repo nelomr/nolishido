@@ -10,8 +10,7 @@
 use std::sync::Arc;
 
 use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault,
-    VaultError,
+    BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault, VaultError,
 };
 
 use crate::memory_keychain::MemoryKeychain;
@@ -24,7 +23,6 @@ fn recording_a_format_version_without_a_master_key_is_refused() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         keychain.clone(),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

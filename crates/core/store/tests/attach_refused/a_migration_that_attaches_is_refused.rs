@@ -11,7 +11,7 @@
 use std::sync::Arc;
 
 use nolishido_store::{Migration, ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault};
+use nolishido_vault::{BundleId, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -35,7 +35,6 @@ fn a_migration_that_attaches_is_refused() {
         let vault = Vault::new(
             BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
             Arc::new(MemoryKeychain::default()),
-            Arc::new(AwsLcRandomBytes),
         );
         let migrations = attaching_migration(
             attached

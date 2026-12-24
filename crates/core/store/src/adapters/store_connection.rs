@@ -9,6 +9,11 @@ use std::fmt;
 use rusqlite::Connection;
 
 /// One open connection to a module's store file.
+///
+/// It refuses `ATTACH`, `VACUUM` and `VACUUM INTO`. It also refuses, when they are given a value, the
+/// pragmas that could write in clear or change the key: `temp_store`, those whose name begins with
+/// `cipher_`, and the others of `SQLCipher` for the key, such as `key`, `rekey` and `kdf_iter`.
+/// `PRAGMA user_version` is the store's.
 pub struct StoreConnection {
     connection: Connection,
 }
@@ -32,7 +37,8 @@ impl StoreConnection {
         &self.connection
     }
 
-    /// The connection, for transactions and hooks.
+    /// The connection, for transactions and hooks. Setting another authorizer, or none, takes away
+    /// all that a [`StoreConnection`] refuses.
     #[must_use]
     pub fn connection_mut(&mut self) -> &mut Connection {
         &mut self.connection

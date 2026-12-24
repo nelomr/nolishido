@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Two apps with different bundle ids share no keychain entry" (vaulta): with one
+//! Scenario "Two apps with different bundle ids share no keychain entry" (vault): with one
 //! keychain shared by a vault for `com.nolishido.shell` and a vault for `com.example.second-app`
 //!, and a master key created for the trust domain `app` by the first vault, a file key
 //! request of the same file in `app` to the second vault creates its own item under its own bundle
@@ -10,9 +10,7 @@
 
 use std::sync::Arc;
 
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, FileId, FilesExist, KeyProvider, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -24,7 +22,7 @@ const ACCOUNT: &str = "master-key.app";
 
 /// A vault for `bundle_id` over the shared `keychain`.
 fn vault_for(bundle_id: BundleId, keychain: &Arc<MemoryKeychain>) -> Vault {
-    Vault::new(bundle_id, keychain.clone(), Arc::new(AwsLcRandomBytes))
+    Vault::new(bundle_id, keychain.clone())
 }
 
 #[test]

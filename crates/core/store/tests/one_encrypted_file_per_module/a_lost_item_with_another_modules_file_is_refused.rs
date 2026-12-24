@@ -13,7 +13,7 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store, StoreError};
-use nolishido_vault::{AwsLcRandomBytes, BundleId, TrustDomainId, Vault, VaultError};
+use nolishido_vault::{BundleId, TrustDomainId, Vault, VaultError};
 
 use crate::directory_entries::entry_names;
 use crate::memory_keychain::MemoryKeychain;
@@ -27,7 +27,6 @@ fn a_lost_item_with_another_modules_file_is_refused() {
     let creating_vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let settings = ModuleName::new("settings").expect("the module name is valid");
     let settings_connection = Store::open(app_data.path(), settings, &[], &creating_vault, &app)
@@ -36,7 +35,6 @@ fn a_lost_item_with_another_modules_file_is_refused() {
     let vault_without_item = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let monitors = ModuleName::new("monitors").expect("the module name is valid");
 

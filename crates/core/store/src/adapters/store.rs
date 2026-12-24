@@ -29,6 +29,7 @@ use crate::ports::KeyProvider;
 
 /// Opens module files.
 #[derive(Debug, Clone, Copy)]
+#[non_exhaustive]
 pub struct Store;
 
 impl Store {
@@ -43,7 +44,8 @@ impl Store {
     /// # Errors
     ///
     /// [`StoreError`] when the vault refuses the file key, the key is wrong, the cipher format
-    /// version is not the engine's, the directory or the engine fails.
+    /// version is not the engine's, the schema of the file is newer than `migrations`, a migration
+    /// fails, or the directory or the engine fails.
     pub fn open(
         dir: &Path,
         module: ModuleName,

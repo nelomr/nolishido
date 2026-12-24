@@ -12,9 +12,7 @@ use std::fs;
 use std::sync::Arc;
 
 use nolishido_store::{ModuleName, Store, StoreError};
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, CipherFormatVersion, FileId, KeyProvider, TrustDomainId, Vault};
 
 use crate::memory_keychain::MemoryKeychain;
 
@@ -29,7 +27,6 @@ fn unknown_recorded_format_version_is_refused() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(MemoryKeychain::default()),
-        Arc::new(AwsLcRandomBytes),
     );
     let created = Store::open(app_data.path(), settings.clone(), &[], &vault, &app)
         .expect("the store creates app/settings.db");

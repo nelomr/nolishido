@@ -10,7 +10,7 @@ use std::sync::Arc;
 
 use keyring_core::Entry;
 use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, FileId, FilesExist, KeyProvider, OsKeychain, TrustDomainId, Vault,
+    BundleId, FileId, FilesExist, KeyProvider, OsKeychain, TrustDomainId, Vault,
 };
 
 use crate::delete_on_drop::DeleteOnDrop;
@@ -31,7 +31,6 @@ fn master_key_item_is_written_with_local_persistence() {
     let vault = Vault::new(
         BundleId::new(service).expect("the per-run bundle id is valid"),
         Arc::new(OsKeychain::new()),
-        Arc::new(AwsLcRandomBytes),
     );
     let app = TrustDomainId::new("app".to_owned()).expect("the trust domain id is valid");
     let settings = FileId::new("settings".to_owned()).expect("the file id is valid");

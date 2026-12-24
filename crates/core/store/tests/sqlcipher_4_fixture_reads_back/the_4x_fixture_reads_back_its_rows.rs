@@ -15,9 +15,7 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use nolishido_store::rusqlite::Connection;
 use nolishido_store::{Migration, ModuleName, Store};
-use nolishido_vault::{
-    AwsLcRandomBytes, BundleId, KeychainStore, SecretDocument, TrustDomainId, Vault,
-};
+use nolishido_vault::{BundleId, KeychainStore, SecretDocument, TrustDomainId, Vault};
 use serde_json::Value;
 use zeroize::Zeroizing;
 
@@ -142,7 +140,6 @@ fn the_4x_fixture_reads_back_its_rows() {
     let vault = Vault::new(
         BundleId::new(BUNDLE_ID.to_owned()).expect("the test bundle id is valid"),
         Arc::new(keychain),
-        Arc::new(AwsLcRandomBytes),
     );
     let domain =
         TrustDomainId::new(record.trust_domain_id.clone()).expect("the trust domain id is valid");

@@ -114,6 +114,7 @@ examine_globs = [
   "crates/core/store/src/domain/engine_cipher_format.rs",
   "crates/core/store/src/adapters/cipher_format_check.rs",
   "crates/core/store/src/adapters/cipher_format_record.rs",
+  "crates/core/store/src/adapters/room_to_give_back.rs",
   "crates/core/store/src/adapters/wal_journal.rs",
   "crates/core/store/src/adapters/attach_authorizer.rs",
   "crates/core/updater/src/domain/artifact_check.rs",

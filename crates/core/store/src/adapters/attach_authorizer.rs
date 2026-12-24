@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Open stage 10, the last: an authorizer that refuses `ATTACH` on the returned connection.
+//! Open stage 12, the last: an authorizer that refuses `ATTACH` on the returned connection.
 
 use rusqlite::Connection;
 use rusqlite::ffi::SQLITE_ATTACH;

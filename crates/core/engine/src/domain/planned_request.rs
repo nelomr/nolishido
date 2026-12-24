@@ -56,8 +56,14 @@ impl PlannedRequest {
         self.pack.api_host()
     }
 
-    /// Ends the run of this request with its `reply`, or with why there is none, at the time `at`, which
-    /// nobody checks here. It uses the request up:
+    /// Whether the plan of this request was made from `pack`, as [`Plan::is_from`](crate::Plan::is_from).
+    #[must_use]
+    pub fn is_from(&self, pack: &VerifiedPack) -> bool {
+        self.pack.is_same_as(pack)
+    }
+
+    /// Ends the run of this request, which was sent at most once and with no payment, with its `reply`, or with
+    /// why there is none, at the time `at`, which nobody checks here. It uses the request up:
     ///
     /// ```
     /// use nolishido_engine::{HttpReply, NoReply, PlannedRequest, Run, Timestamp};
@@ -81,11 +87,35 @@ impl PlannedRequest {
     /// The reply has no link to the request it answers: whoever sends several keeps each with its own.
     #[must_use]
     pub fn finish(self, reply: Result<HttpReply, NoReply>, at: Timestamp) -> Run {
+        self.ended(Vec::new(), Cost::NoCharge, reply, at)
+    }
+
+    /// Ends the run of this request, which was sent once with no payment and was asked to be paid, and then
+    /// once with one, whose reply is `reply`, or why there is none. When the payment never left, that is
+    /// [`NoReply::NotSent`]. As with [`Self::finish`], nobody checks `at` here, and the request is used up.
+    #[must_use]
+    pub fn finish_paid(self, reply: Result<HttpReply, NoReply>, at: Timestamp) -> Run {
+        let unpaid = self.sent(false, Cost::NoCharge);
+        self.ended(vec![unpaid], Cost::PaymentSent, reply, at)
+    }
+
+    /// The run of this request, whose last sending has `reply` and `cost`, after those of `requests`.
+    fn ended(
+        self,
+        mut requests: Vec<SentRequest>,
+        cost: Cost,
+        reply: Result<HttpReply, NoReply>,
+        at: Timestamp,
+    ) -> Run {
         let outcome = match self.answered(reply) {
             Ok(answered) => Outcome::Answered(answered),
             Err(failure) => Outcome::Failed(failure),
         };
-        let receipt = self.into_receipt(&outcome, at);
+        if !matches!(outcome, Outcome::Failed(Failure::NotSent)) {
+            let succeeded = matches!(outcome, Outcome::Answered(_));
+            requests.push(self.sent(succeeded, cost));
+        }
+        let receipt = self.into_receipt(requests, at);
         Run { outcome, receipt }
     }
 
@@ -98,18 +128,18 @@ impl PlannedRequest {
         Ok(Answered::new(answer, response))
     }
 
-    /// The receipt of this request, which ended with `outcome` at `at`.
-    fn into_receipt(self, outcome: &Outcome, at: Timestamp) -> Receipt {
-        let requests = if matches!(outcome, Outcome::Failed(Failure::NotSent)) {
-            Vec::new()
-        } else {
-            vec![SentRequest {
-                host: self.pack.api_host().clone(),
-                path: self.path,
-                succeeded: matches!(outcome, Outcome::Answered(_)),
-                cost: Cost::NoCharge,
-            }]
-        };
+    /// One sending of this request, as a receipt lists it.
+    fn sent(&self, succeeded: bool, cost: Cost) -> SentRequest {
+        SentRequest {
+            host: self.pack.api_host().clone(),
+            path: self.path.clone(),
+            succeeded,
+            cost,
+        }
+    }
+
+    /// The receipt of the run of this request, which sent `requests` and ended at `at`.
+    fn into_receipt(self, requests: Vec<SentRequest>, at: Timestamp) -> Receipt {
         Receipt {
             publisher: self.pack.publisher().clone(),
             pack: self.pack.id().clone(),

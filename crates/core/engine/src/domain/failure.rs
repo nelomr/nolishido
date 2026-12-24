@@ -10,7 +10,7 @@ use super::NoReply;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Failure {
-    /// The request never left.
+    /// The request never left. When it was sent again with a payment, the payment never left.
     NotSent,
     /// The request left, or may have, and no whole reply came.
     Unanswered,

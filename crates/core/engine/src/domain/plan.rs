@@ -175,7 +175,8 @@ impl Plan {
         self.scope.as_deref()
     }
 
-    /// What the request costs.
+    /// What the request costs: it goes with no payment, so always no charge. A payment that its host asks for
+    /// in the reply is no part of the plan.
     #[must_use]
     pub fn cost(&self) -> Cost {
         Cost::NoCharge

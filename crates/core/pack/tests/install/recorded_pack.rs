@@ -13,9 +13,12 @@ use nolishido_trust::{
     AwsLcSha256, Digest, ModuleId, PackId, PublisherId, RoleKeys, TrustError, Version,
 };
 
-use crate::publishers_list_payload::{acquired_list, publishers_list_text};
+use crate::publishers_list_payload::{
+    acquired_list, publishers_list_text_with_keys, sample_publisher_keys,
+};
 use crate::sample_pack::{SAMPLE_MODULE, SAMPLE_PACK_ID, SAMPLE_PACK_VERSION, SAMPLE_PUBLISHER_ID};
 use crate::signed_envelope::with_fake_algorithms;
+use crate::signing_key_set::SigningKeySet;
 use crate::trusted_root::NolishidoRoles;
 
 /// What the app records of an installed pack and gives back to load it.
@@ -39,12 +42,17 @@ pub fn sample_record(envelope: &str) -> Result<PackRecord, TrustError> {
 
 /// The sample publisher's keys as the valid chain's publishers list lists them.
 pub fn listed_publisher_keys() -> Result<RoleKeys, TrustError> {
+    publisher_keys_listed_as(&sample_publisher_keys())
+}
+
+/// The sample publisher's keys as a publishers list gives them when it lists `keys` and their threshold.
+pub fn publisher_keys_listed_as(keys: &SigningKeySet) -> Result<RoleKeys, TrustError> {
     let roles = NolishidoRoles::seeded();
     let trust_roots = roles.trust_roots()?;
     let list = acquired_list(
         &roles.publishers,
         trust_roots.primary().root(),
-        &publishers_list_text(),
+        &publishers_list_text_with_keys(keys),
     )?;
     let publisher = list.require_publisher(&PublisherId::new(SAMPLE_PUBLISHER_ID.to_owned()))?;
     Ok(publisher.keys().clone())

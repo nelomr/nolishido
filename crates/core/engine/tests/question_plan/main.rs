@@ -21,6 +21,7 @@ mod no_value_hides_a_character;
 mod one_plan_gives_one_request;
 mod only_the_engine_makes_a_plan;
 mod plan_is_not_for_a_log;
+mod plan_knows_its_pack;
 mod question_can_be_planned_again;
 mod sample_pack;
 mod shown_plan;

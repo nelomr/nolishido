@@ -57,4 +57,5 @@ pub use size_limits::MOST_PACK_BYTES;
 pub(crate) use size_limits::{
     MOST_MANIFEST_VALUES, require_asset_size, require_manifest_values, require_pack_size,
 };
+pub(crate) use verified_pack::VerifiedManifest;
 pub use verified_pack::VerifiedPack;

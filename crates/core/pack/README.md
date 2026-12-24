@@ -22,7 +22,8 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
 
 - **Install and load.** `install` judges a pack against a trust root, its publishers list and its registry
   index. `verify_pack` loads an installed one against what was recorded and the modules built into the app:
-  a pack that requires another one is refused.
+  a pack that requires another one is refused. `VerifiedPack::is_same_as` says whether two loaded packs came from
+  the same signed bytes; the same content signed again is another pack.
 - **Validate.** `validate_pack` checks a signed envelope against the public keys of its publisher, with no
   registry, for the tool that authors a pack.
 - **Catalog.** `parse_catalog` reads a catalog of `catalog_schema` 1 or 2 and checks it; a loaded pack gives

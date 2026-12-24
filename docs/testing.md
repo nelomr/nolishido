@@ -23,7 +23,8 @@ CI runs them:
 
 - `cargo nextest run --locked --workspace`
 - `cargo nextest run --locked -p nolishido-trust --features third-party-roots`, and the same for `nolishido-pack`
-- `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust` and `nolishido-engine`)
+- `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust`, `nolishido-engine`
+  and `nolishido-plan-executor`)
 - `pnpm exec vp test`
 
 The tests of the OS keychain and of the updater from end to end are started by hand, as GitHub workflows:

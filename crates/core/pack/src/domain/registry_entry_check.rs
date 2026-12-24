@@ -7,7 +7,7 @@
 
 use nolishido_trust::{PackEntry, PackId, Version};
 
-use super::{EntryField, PackError, VerifiedPack};
+use super::{EntryField, PackError, VerifiedManifest};
 
 /// The registry entry of the requested pack, when the registry index lists it.
 ///
@@ -48,7 +48,7 @@ pub(crate) fn require_sha256(expected: [u8; 32], sha256: [u8; 32]) -> Result<(),
     }
 }
 
-/// Accepts the `verified` pack when its id is `pack`, then when its version is `version`.
+/// Accepts the `verified` manifest when its id is `pack`, then when its version is `version`.
 ///
 /// # Errors
 ///
@@ -57,14 +57,14 @@ pub(crate) fn require_sha256(expected: [u8; 32], sha256: [u8; 32]) -> Result<(),
 pub(crate) fn require_manifest_matches(
     pack: &PackId,
     version: Version,
-    verified: &VerifiedPack,
+    verified: &VerifiedManifest,
 ) -> Result<(), PackError> {
-    if verified.id() != pack {
+    if verified.manifest().id() != pack {
         return Err(PackError::EntryMismatch {
             field: EntryField::Id,
         });
     }
-    if verified.version() != version {
+    if verified.manifest().version() != version {
         return Err(PackError::EntryMismatch {
             field: EntryField::Version,
         });

@@ -6,7 +6,7 @@
 
 use nolishido_trust::{FullPackId, RoleKeys, SeenVersions, TrustError};
 
-use crate::domain::{PackError, SeenPack, VerifiedPack, pack_item, signed_pack_item};
+use crate::domain::{PackError, SeenPack, VerifiedManifest, pack_item, signed_pack_item};
 
 /// What `seen` holds of the pack `full_id`, whose publisher lists the keys and threshold `publisher`.
 ///
@@ -27,7 +27,7 @@ pub(super) fn seen_pack(
     Ok(SeenPack { highest, floor })
 }
 
-/// Records the version of the pack `verified` in `seen` for `full_id`: under each key that signed it
+/// Records the version of the pack of `verified` in `seen` for `full_id`: under each key that signed it
 /// first, and whoever signed it last, so a pack does not look seen until every key has its version.
 ///
 /// # Errors
@@ -35,10 +35,10 @@ pub(super) fn seen_pack(
 /// [`PackError::Trust`] with [`TrustError::SeenVersionsUnavailable`] when a version cannot be written.
 pub(super) fn record_pack(
     full_id: &FullPackId,
-    verified: &VerifiedPack,
+    verified: &VerifiedManifest,
     seen: &dyn SeenVersions,
 ) -> Result<(), PackError> {
-    let version = verified.version();
+    let version = verified.manifest().version();
     for key in verified.signing_keys() {
         seen.record(&signed_pack_item(full_id, key), version)
             .map_err(TrustError::from)?;

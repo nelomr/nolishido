@@ -9,6 +9,7 @@ members = [
   "crates/core/updater",
   "crates/core/engine",
   "crates/core/https-client",
+  "crates/core/plan-executor",
   "crates/core/shell/tests/fixtures/extension-plugin",
   "crates/core/shell/tests/fixtures/extension-app",
   "apps/core/desktop/src-tauri",

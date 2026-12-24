@@ -127,6 +127,12 @@ impl Plan {
         self.pack.version()
     }
 
+    /// Whether this plan was made from `pack`: from the same signed bytes, however often they were loaded.
+    #[must_use]
+    pub fn is_from(&self, pack: &VerifiedPack) -> bool {
+        self.pack.is_same_as(pack)
+    }
+
     /// The language of the texts of the plan, as the catalog spells it.
     #[must_use]
     pub fn language(&self) -> &str {

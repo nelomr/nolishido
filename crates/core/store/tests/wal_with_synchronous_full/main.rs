@@ -4,7 +4,9 @@
 
 //! Store requirement "WAL with synchronous FULL", through `Store::open` with the real
 //! `Vault` over this area's in-memory keychain and the real `AwsLcRandomBytes`. Covered:
-//! scenario "Every module file uses WAL with synchronous FULL".
+//! scenarios "Every module file uses WAL with synchronous FULL" and "Every module file asks for a
+//! full flush".
 
+mod every_module_file_asks_for_a_full_flush;
 mod every_module_file_uses_wal_with_synchronous_full;
 mod memory_keychain;

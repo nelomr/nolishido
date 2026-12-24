@@ -11,6 +11,7 @@ mod files_exist_check;
 mod key_check;
 mod key_pragma;
 mod module_file_open;
+mod room_to_give_back;
 mod schema_migrations;
 mod store;
 mod store_connection;

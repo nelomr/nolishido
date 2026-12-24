@@ -14,12 +14,18 @@ SurrealDB; revised the same day after the architecture audit.
   migration's position is its index + 1. The runner applies every pending position in order, each in its
   own transaction that also sets `user_version` to that position, so a step and its version commit together.
   There are no down migrations. A file whose `user_version` is above the number of migrations the module
-  knows is refused with `NewerSchema` and nothing changes. A failing step rolls back and the error
+  knows is refused with `NewerSchema` and its data does not change. A failing step rolls back and the error
   (`Migration`) names its position. Migration SQL holds no `BEGIN`, `COMMIT` or `VACUUM` (the runner owns
   the transaction).
-- WAL: every file is opened with `journal_mode=WAL` and `synchronous=FULL`, on every open, because
-  `synchronous` is not stored in the file. In WAL, `FULL` keeps committed transactions across a power loss;
-  `NORMAL` may roll back the latest ones.
+- WAL: every file is opened with `journal_mode=WAL`, `synchronous=FULL` and `fullfsync=ON`, on every open,
+  because the last two are not stored in the file. In WAL, `FULL` keeps committed transactions across a power
+  loss; `NORMAL` may roll back the latest ones. On macOS that holds only with `fullfsync`, which makes a
+  commit and a checkpoint wait for the drive: about 20 ms for each flush on the Mac where it was measured. A
+  commit makes one; a checkpoint, and the first commit after it, two. The other systems ignore it.
+- Disk space: a new file is made with `auto_vacuum=INCREMENTAL`, which SQLite takes only before its first
+  page, or with a `VACUUM`. What is deleted leaves free pages, used by later rows; the module gives them back
+  to the disk with `PRAGMA incremental_vacuum`, read to its last row. The file shrinks at the next complete
+  checkpoint, at the latest when the last connection closes. The store gives nothing back by itself.
 - Not used: `sqlx` (no official cipher, conflicts with rusqlite), `tauri-plugin-sql` (no encryption,
   SQL exposed to the WebView), Turso/libSQL (encryption experimental, pre-1.0),
   key-value stores (no encryption, no SQL).
@@ -53,9 +59,10 @@ dependency bump (exact pin).
   an extension) are refused as module names and as trust domain ids on every OS, so a name valid on macOS
   never fails on Windows.
 - Open order: files exist → file key → cipher format check (a recorded format other than 4 is refused
-  before the file is touched) → create the subdirectory → open the file → `PRAGMA key` → verify the key
-  (a wrong key is refused) → WAL with `synchronous=FULL` → record format 4 when none is recorded (a new
-  file, or one whose record was lost) → migrations → install the `ATTACH` guard.
+  before the file is touched) → create the subdirectory → open the file → `PRAGMA key` → `fullfsync=ON`,
+  before SQLite can write → verify the key (a wrong key is refused) → `auto_vacuum=INCREMENTAL`, only for a
+  file with no pages → WAL with `synchronous=FULL` → record format 4 when none is recorded (a new file, or
+  one whose record was lost) → migrations → install the `ATTACH` guard.
 - Modules never open another module's file; they call its facade. A store connection refuses `ATTACH`
   (an authorizer installed as the last open stage denies it, `ATTACH .. KEY ''` included, which would
   write a plaintext file); `VACUUM INTO` is denied by the same authorizer (observed).

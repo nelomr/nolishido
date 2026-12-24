@@ -4,10 +4,12 @@
 
 //! Store requirement "Failed or newer migrations change nothing", through
 //! `Store::open` with the real `Vault` over this area's in-memory keychain and the real
-//! `AwsLcRandomBytes`. Covered: scenarios "Failing migration rolls back its step" and "File
-//! from a newer schema is refused".
+//! `AwsLcRandomBytes`. Covered: scenarios "Failing migration rolls back its step", "File
+//! from a newer schema is refused" and, of the requirement "Refused file is not written", "File
+//! from a newer schema keeps its bytes".
 
 mod failing_migration_rolls_back_its_step;
 mod file_from_a_newer_schema_is_refused;
+mod file_from_a_newer_schema_keeps_its_bytes;
 mod memory_keychain;
 mod schema_reads;

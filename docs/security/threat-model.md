@@ -8,7 +8,7 @@ from whom, what stops each attack and where that is written and tested, and what
 independent security audit.
 
 It describes the `main` branch. A published version has what [CHANGELOG.md](../../CHANGELOG.md) lists up to its
-number. `nolishido-plan-executor` and `nolishido-https-client` are not published.
+number.
 
 Of `nolishido-https-client` it covers the client for a host that comes in data, which the executor sends with;
 [its README](../../crates/core/https-client/README.md) says the rules of the other one.

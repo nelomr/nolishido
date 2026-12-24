@@ -50,16 +50,18 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 
 ## Contents
 
-| Item                  | Kind        | What it is                                                                                     |
-| --------------------- | ----------- | ---------------------------------------------------------------------------------------------- |
-| `nolishido-shell`     | Rust crate  | The shell library: tray, window state, single instance, logging, `run_with`.                   |
-| `nolishido-trust`     | Rust crate  | Trust chain for signed metadata: root metadata, envelopes, publishers list and registry index. |
-| `nolishido-updater`   | Rust crate  | Signed updates for Tauri apps: release manifest, timestamp, root chain and artifact check.     |
-| `nolishido-pack`      | Rust crate  | VerticalPack format: install and load checks, checked catalog, requests and answers.           |
-| `nolishido-engine`    | Rust crate  | Guard of the text that a person writes, and plan of a question, shown before it is sent.       |
-| Nolishido Core app    | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                |
-| `@nolishido/ui`       | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar. |
-| `@nolishido/pack-sdk` | npm package | Pack contract: schema, signed-pack validator and signature policy.                             |
+| Item                      | Kind        | What it is                                                                                       |
+| ------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
+| `nolishido-shell`         | Rust crate  | The shell library: tray, window state, single instance, logging, `run_with`.                     |
+| `nolishido-trust`         | Rust crate  | Trust chain for signed metadata: root metadata, envelopes, publishers list and registry index.   |
+| `nolishido-updater`       | Rust crate  | Signed updates for Tauri apps: release manifest, timestamp, root chain and artifact check.       |
+| `nolishido-pack`          | Rust crate  | VerticalPack format: install and load checks, checked catalog, requests and answers.             |
+| `nolishido-engine`        | Rust crate  | Guard of the text that a person writes, and plan of a question, shown before it is sent.         |
+| `nolishido-https-client`  | Rust crate  | HTTPS client with rules that cannot be turned off, for a host of the build or one given by data. |
+| `nolishido-plan-executor` | Rust crate  | Sends the request of a plan to the host of its pack, and ends its run.                           |
+| Nolishido Core app        | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                  |
+| `@nolishido/ui`           | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar.   |
+| `@nolishido/pack-sdk`     | npm package | Pack contract: schema, signed-pack validator and signature policy.                               |
 
 ```mermaid
 flowchart LR

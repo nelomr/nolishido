@@ -8,7 +8,7 @@ repository.workspace = true
 readme = "README.md"
 keywords = ["signature", "catalog", "verification", "wasm", "post-quantum"]
 categories = ["cryptography", "parser-implementations", "wasm"]
-description = "VerticalPack format and install checks over the Nolishido trust chain."
+description = "VerticalPack format: install and load checks, checked catalog, requests and answers."
 
 [features]
 # Forwards the third-party trust roots switch of nolishido-trust, off by default.

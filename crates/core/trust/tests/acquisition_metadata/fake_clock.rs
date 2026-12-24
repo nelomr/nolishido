@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A fake `Clock` (CLAUDE.md section 6, "fake clock") whose current time is fixed.
+//! A fake `Clock` whose current time is fixed.
 
 use nolishido_trust::{Clock, Timestamp};
 

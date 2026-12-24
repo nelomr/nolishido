@@ -28,8 +28,8 @@ published with its correction, so it is not listed here before that.
   pack carries no code.
 - **The arrival of updates**, and that the user knows when they stop arriving.
 
-The Rust crates never hold a private key or a secret of the user. The SDK signs with the keys given to each call
-and stores none.
+The Rust crates that this page covers never hold a private key or a secret of the user. The SDK signs with the keys
+given to each call and stores none.
 
 ## Where outside data comes in
 

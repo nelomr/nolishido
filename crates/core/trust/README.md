@@ -53,7 +53,8 @@ Versions are 0.x: the public API may break in a minor release. See the
 
 - Every signed format carries a list of signatures with an algorithm id per entry; a key counts only
   when its Ed25519 and ML-DSA-65 signatures are both valid.
-- What this crate protects against, and what stays open:
+- What this crate protects against, what stays open, and the
+  [duties](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md#duties) of the app that uses it:
   [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - To report a vulnerability, follow
   [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).

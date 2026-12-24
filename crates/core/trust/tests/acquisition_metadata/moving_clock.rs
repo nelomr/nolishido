@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A fake `Clock` (CLAUDE.md section 6, "fake clock") that the test moves forward while an update
-//! runs: scenario "Expiry is judged at the update start time".
+//! A fake `Clock` that the test moves forward while an update runs: scenario "Expiry is judged at
+//! the update start time".
 
 use std::cell::Cell;
 

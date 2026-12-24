@@ -51,10 +51,10 @@ even then is kept from inside the task.
   fails with `RequestError::TlsUnavailable`.
 - A tokio runtime with its timer on, which lives until the run ends. A thread has to run it: use `Runtime::block_on`
   or a runtime with several threads. With `Handle::block_on` on a current-thread runtime that no thread runs, the
-  limits of time do not hold.
-- A log with no `debug` or `trace` records of `reqwest` and `hyper_util`, in a debug build too: at that level they
-  write the host and its addresses. And with `rustls_platform_verifier` off, in a release too: at `error` it writes
-  the text of the system on a certificate, which can hold a name that the server chose.
+  limits of time may not hold.
+- A log with no `debug` or `trace` records of `reqwest`, `hyper_util` and `rustls`, in a debug build too: they can hold
+  the host and its addresses. And with `rustls_platform_verifier`, a target of its own, off, in a release too: at
+  `error` it writes the text of the system on a certificate, which can hold a name that the server chose.
 - The pack, loaded right before `run`, and never one kept beside the plan. If it does not load, drop the plan.
 - The yes of the person: show the plan, and run it only after that.
 - No other way out: send only with the executor, never by other means what `Plan::into_request` gives.
@@ -77,7 +77,8 @@ each request writes a note, with an id of its own, before the run, and completes
 | `Run.Unanswered` | No reply that can be read came, and the request may have left | One, failed             |
 | `Run.TooLarge`   | The body is over its limit                                    | One, failed             |
 
-Neither the outcome nor the receipt holds the text of a failure.
+Neither the outcome nor the receipt holds the text of a failure. Where a proxy is the only way out, each run ends as
+`Run.NotSent`, since no proxy is used.
 
 ## Licence
 

@@ -2,13 +2,16 @@
 
 Read when: auditing these crates, deciding whether to rely on them, or changing what they take from outside.
 
-It covers the crates `nolishido-trust`, `nolishido-updater` and `nolishido-pack`, and the npm package
-`@nolishido/pack-sdk`, whose verifier is `nolishido-pack` compiled to wasm. It says what they protect and from
-whom, what stops each attack and where that is written and tested, and what stays open. They have had no
+It covers the crates `nolishido-trust`, `nolishido-updater`, `nolishido-pack` and `nolishido-plan-executor`, and the
+npm package `@nolishido/pack-sdk`, whose verifier is `nolishido-pack` compiled to wasm. It says what they protect and
+from whom, what stops each attack and where that is written and tested, and what stays open. They have had no
 independent security audit.
 
 It describes the `main` branch. A published version has what [CHANGELOG.md](../../CHANGELOG.md) lists up to its
-number.
+number. `nolishido-plan-executor` and `nolishido-https-client` are not published.
+
+Of `nolishido-https-client` it covers the client for a host that comes in data, which the executor sends with;
+[its README](../../crates/core/https-client/README.md) says the rules of the other one.
 
 Of `nolishido-engine` it covers what is [asked of an API and what comes back](#4-what-is-asked-and-what-comes-back);
 [its README](../../crates/core/engine/README.md) says what its guard does not see. Not covered: the other crates and
@@ -36,16 +39,17 @@ flowchart LR
     Registry["Registry host, network"] -->|"2. publishers list, index, pack"| App["App: fetches and stores"]
     App -->|"2, 3"| Pack["nolishido-pack"]
     Publisher["Publisher"] -->|"3. what a signed pack says"| Registry
-    API["API"] -->|"4. response"| App
+    API["API"] -->|"4. response"| Executor["nolishido-plan-executor"]
+    Executor -->|"4. run"| App
     Js["Node or a page"] -->|"5. cryptography, inputs"| Wasm["pack-sdk (wasm)"]
     Updater --> Trust["nolishido-trust"]
     Pack --> Trust
     Wasm --- Pack
 ```
 
-The updater fetches its own documents. Nothing here fetches a list, an index or a pack, keeps their versions on
-disk, or sends a request to an API: the app does. The updater gives no command to the web view; those
-of the Tauri plugin that it uses are in the duties.
+The updater fetches its own documents. Nothing here fetches a list, an index or a pack, or keeps their versions on
+disk: the app does. It also sends the request to an API, unless it uses the executor. The updater gives no command to
+the web view; those of the Tauri plugin that it uses are in the duties.
 
 ## Who is trusted, and what follows if they fail
 
@@ -81,12 +85,13 @@ reaches the user by another road.
 
 ## What stops each attack
 
-The names are those of [TUF](https://theupdateframework.io/docs/security/) where it has one. The letters are those
-of STRIDE: spoofing, tampering, denial of service, elevation of privilege. Repudiation and disclosure have no
-row, since these crates keep no audit log and no secret of the user (what the release host learns is in the limits);
-nor have extraneous dependencies, since no document names any. Loss of keys is the table above. `trust/`, `updater/` and `pack/` stand for
-`crates/core/<name>/`. The figures of the limits are in [signatures.md](../architecture/signatures.md),
-[pack.md](../architecture/pack.md) and the README of each crate.
+The names are those of [TUF](https://theupdateframework.io/docs/security/) where it has one. The letters are those of
+STRIDE: spoofing, tampering, denial of service, elevation of privilege. Repudiation and disclosure have rows only for
+[what is asked](#4-what-is-asked-and-what-comes-back), since the rest of what this page covers keeps no audit log and
+no secret of the user (what the release host learns is in the limits). Extraneous dependencies have no row, since no
+document names any. Loss of keys is the table above. `trust/`, `updater/`, `pack/`, `engine/`, `plan-executor/` and
+`https-client/` stand for `crates/core/<name>/`. The figures of the limits are in
+[signatures.md](../architecture/signatures.md), [pack.md](../architecture/pack.md) and the README of each crate.
 
 ### Any signed document
 
@@ -133,26 +138,34 @@ nor have extraneous dependencies, since no document names any. Loss of keys is t
 
 | Attack                                     | What stops it                                                                                         | Code                                                                     | Tests                                                                                    | What stays open                                                                                                                     |
 | ------------------------------------------ | ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| E: a pack calls other hosts                | It names one host, equal to one that the publishers list gives its publisher                          | `pack/src/domain/api_host_policy.rs`                                     | `pack/tests/install/api_hosts_within_the_publishers_allowed_hosts.rs`                    | It is checked at install only, so an installed pack keeps a host that the list drops later. The request itself, which the app sends |
+| E: a pack calls other hosts                | It names one host, equal to one that the publishers list gives its publisher                          | `pack/src/domain/api_host_policy.rs`                                     | `pack/tests/install/api_hosts_within_the_publishers_allowed_hosts.rs`                    | It is checked at install only, so an installed pack keeps a host that the list drops later. The request itself is in the next table |
 | E: a pack asks for code                    | It names modules that are built in, or it is refused                                                  | `pack/src/domain/module_policy.rs`                                       | `pack/tests/install/required_modules_must_be_built_in.rs`                                | -                                                                                                                                   |
 | T: a value changes the request             | Values are checked by kind and percent-encoded                                                        | `pack/src/domain/catalog/percent_encoding.rs`                            | `pack/tests/catalog_format/values_cannot_change_the_route.rs`                            | -                                                                                                                                   |
 | D: a slow pattern                          | A closed syntax, with limits, in an engine of linear time                                             | `pack/src/domain/catalog/pattern_text.rs`                                | `pack/tests/catalog_format/bounded_patterns.rs`                                          | -                                                                                                                                   |
 | S: text that reads as another              | No invisible character in any text that the crate reads; hosts and ids are plain ASCII                | `pack/src/domain/catalog/text_check.rs`, `pack/src/domain/shown_text.rs` | `pack/tests/catalog_format/safe_texts.rs`, `pack/tests/install/names_and_legal_texts.rs` | Letters that look alike or that run from right to left, and texts that are false                                                    |
 | S: an asset that runs                      | Four types of image                                                                                   | `pack/src/domain/media_type.rs`                                          | `pack/tests/install/media_types_of_assets.rs`                                            | The type is not compared with the bytes. Show an asset only through `<img>`                                                         |
 | T: a response adds lines or invisible text | A line break becomes a space and an invisible character its code; a value is never read as a template | `pack/src/domain/catalog/value_text.rs`                                  | `pack/tests/catalog_format/response_text_cannot_add_a_line.rs`                           | A line may hold received text: see the duties                                                                                       |
-| D: a huge response or answer               | Limits of values read and of text written                                                             | `pack/src/domain/catalog/answer_rendering.rs`                            | `pack/tests/catalog_format/bounded_answers.rs`                                           | The bytes of a response are limited by the app                                                                                      |
+| D: a huge response or answer               | Limits of values read and of text written                                                             | `pack/src/domain/catalog/answer_rendering.rs`                            | `pack/tests/catalog_format/bounded_answers.rs`                                           | The bytes of a response are limited by the executor, or by the app that sends without it                                            |
 
 ### 4. What is asked and what comes back
 
-For an app that asks through `nolishido-engine`:
+For an app that asks through `nolishido-engine`. What the rows say of `plan-executor/` and `https-client/` holds for a
+request that `nolishido-plan-executor` sends, which has no setting that changes it. Who sends by other means has the
+[duties](#duties) instead.
 
-| Attack                              | What stops it                                                                                          | Code                                   | Tests                                                                                                         | What stays open                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| I: a secret goes out in a value     | The guard judges each value, sent or not, before anything else reads it                                | `engine/src/domain/value_admission.rs` | `engine/tests/question_plan/every_value_passes_the_guard.rs`                                                  | The secrets that the guard does not know. It refuses a value of over 2,000 characters, a list included |
-| T: more is sent than the person saw | The plan shows each value, what was left out and the full address, and only it gives the request, once | `engine/src/domain/plan.rs`            | `engine/tests/question_plan/what_a_plan_shows.rs`, `engine/tests/question_plan/one_plan_gives_one_request.rs` | The app has to show the plan. Letters that look alike are told only by the address                     |
-| S: a mistyped or false code         | Value checks of the modules that the pack requires                                                     | `engine/src/domain/genuine_values.rs`  | `engine/tests/question_plan/checks_of_values_by_kind.rs`                                                      | A wrong account whose digits are right, and a kind that the check does not know                        |
-| S: a reply that is no answer        | Only JSON of status 200, up to 1 MiB, is read, and no text of an error is given                        | `engine/src/domain/http_reply.rs`      | `engine/tests/run_receipt/`                                                                                   | Nothing proves that the reply came from the host: the app fetches it                                   |
-| R: what was asked is denied         | A receipt says what was asked, when and its cost                                                       | `engine/src/domain/receipt.rs`         | `engine/tests/run_receipt/what_a_receipt_holds.rs`                                                            | It is a note for its owner: it is not signed and proves nothing to others                              |
+| Attack                                                 | What stops it                                                                                                                                                        | Code                                                                                                                                        | Tests                                                                                                                                                                                       | What stays open                                                                                                                                                                                                                |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| I: a secret goes out in a value                        | The guard judges each value, sent or not, before anything else reads it                                                                                              | `engine/src/domain/value_admission.rs`                                                                                                      | `engine/tests/question_plan/every_value_passes_the_guard.rs`                                                                                                                                | The secrets that the guard does not know. It refuses a value of over 2,000 characters, a list included                                                                                                                         |
+| T: more is sent than the person saw                    | The plan shows each value, what was left out and the full address, and only it gives the request, once                                                               | `engine/src/domain/plan.rs`                                                                                                                 | `engine/tests/question_plan/what_a_plan_shows.rs`, `engine/tests/question_plan/one_plan_gives_one_request.rs`                                                                               | The app has to show the plan. Letters that look alike are told only by the address                                                                                                                                             |
+| S: a mistyped or false code                            | Value checks of the modules that the pack requires                                                                                                                   | `engine/src/domain/genuine_values.rs`                                                                                                       | `engine/tests/question_plan/checks_of_values_by_kind.rs`                                                                                                                                    | A wrong account whose digits are right, and a kind that the check does not know                                                                                                                                                |
+| E: a plan of a pack that is no longer in force is sent | A plan made from other signed bytes than those of the pack given with it is not sent                                                                                 | `plan-executor/src/plan_executor.rs`, `engine/src/domain/plan.rs`                                                                           | `plan-executor/src/plan_executor/tests.rs`, `engine/tests/question_plan/plan_knows_its_pack.rs`                                                                                             | The app gives that pack, and has to load it right before                                                                                                                                                                       |
+| E: a pack names a machine of the local network         | The name is looked up once, and refused when any address of that answer is not public. The client connects only to those addresses, over TLS                         | `https-client/src/public_address.rs`, `https-client/src/public_lookup.rs`, `https-client/src/given_host_client.rs`                          | `https-client/src/public_address/tests.rs`, `https-client/src/public_lookup/tests.rs`, `https-client/src/given_host_client/tests.rs`, `plan-executor/src/plan_executor/tests.rs`            | What counts as public is a table taken from the IANA registries, which names their dates. No test here covers a connection to a public address                                                                                 |
+| T: a redirect or a proxy changes the host              | The request goes to the host of the plan. A redirect is not followed and ends the run as a failure, and no proxy is used                                             | `plan-executor/src/planned_reply.rs`, `https-client/src/client_rules.rs`, `https-client/src/given_host_client.rs`                           | `plan-executor/src/plan_executor/tests.rs`, `https-client/src/client_rules/tests.rs`, `https-client/src/given_host_client/tests.rs`, `engine/tests/run_receipt/status_that_is_a_failure.rs` | What the host itself does with the request. Where a proxy is the only way out, no request is sent and the run ends as not sent                                                                                                 |
+| T: a request is sent twice                             | A run uses its plan up and asks once. A request that fails is not repeated, and one that nobody waits for any more is not sent later                                 | `engine/src/domain/plan.rs`, `plan-executor/src/planned_reply.rs`, `https-client/src/client_rules.rs`, `https-client/src/request_thread.rs` | The examples of `engine/src/domain/plan.rs`, `plan-executor/src/plan_executor/tests.rs`, `https-client/src/client_rules/tests.rs`                                                           | The same question can be planned again. The settings that keep to HTTP/1.1 and turn off the repeats of `reqwest` have no test of their own                                                                                     |
+| S: a reply that is no answer                           | Only JSON of status 200, up to 1 MiB, is read, and no text of an error is given                                                                                      | `engine/src/domain/http_reply.rs`                                                                                                           | `engine/tests/run_receipt/`                                                                                                                                                                 | With the executor, TLS proves the host, by the authorities that the system trusts; no test here covers that check. Sent by other means, the app has to be sure of the host                                                     |
+| D: a reply that never ends, is huge or is compressed   | 30 seconds from the lookup of the name to the last byte, and 1 MiB of body. A body is read only with status 200 and the type of JSON, and refused when it is encoded | `plan-executor/src/planned_reply.rs`, `https-client/src/reply.rs`, `https-client/src/client_rules.rs`                                       | `plan-executor/src/plan_executor/tests.rs`, `plan-executor/src/planned_reply/tests.rs`, `https-client/src/reply/tests.rs`                                                                   | The thread of a request that ran out of time can last minutes                                                                                                                                                                  |
+| I: the host learns more than the plan showed           | It gets the path and the query of the address shown, and the headers `Host`, `Accept` and `Accept-Encoding`: no cookie and no name of the app                        | `plan-executor/src/planned_reply.rs`, `https-client/src/client_rules.rs`                                                                    | `plan-executor/src/plan_executor/tests.rs`, `https-client/src/client_rules/tests.rs`                                                                                                        | The host sees the address of the computer, the values and when they are asked. The proxy of the system is not used, so it does not hide that address. Whoever controls an authority added to the computer can read the traffic |
+| R: what was asked is denied                            | A receipt says what was asked, when and its cost                                                                                                                     | `engine/src/domain/receipt.rs`                                                                                                              | `engine/tests/run_receipt/what_a_receipt_holds.rs`                                                                                                                                          | It is a note for its owner: it is not signed and proves nothing to others. A run that is dropped after its request left gives none                                                                                             |
 
 ### 5. The wasm verifier
 
@@ -164,7 +177,7 @@ For an app that asks through `nolishido-engine`:
 
 - A signature says who signed. It does not say that a release is good or that a pack is true: that is review.
 - Their dependencies are relied on and were not examined, among them `aws-lc-rs`, Tauri and its updater plugin,
-  `reqwest`, `rustls`, `serde_json`, `url` and `regex-lite`; so is `node:crypto` of Node.
+  `reqwest`, `rustls`, `rustls-platform-verifier`, `serde_json`, `url` and `regex-lite`; so is `node:crypto` of Node.
 - How the app first reaches the user, how it and these crates are built and published, and their dependencies are
   outside this page. Whoever controls one of them controls every app that takes it.
 - The clock of the computer is trusted: set back, it keeps old documents fresh and delays the notice; set forward, it
@@ -187,10 +200,24 @@ Of whoever builds an app on these crates:
   newest manifest verified and give them back, compare the url and the version offered with those of the update, and
   check the artifact with `check_artifact` and its minisign signature.
 - Limit what is fetched: `MetadataKind::byte_limit` for a list or an index, the size in the index for a pack, never
-  over 25 MiB, and a limit of your own for a response.
-- Send a request as a `GET` over HTTPS, only to the host of the pack, never to a private address, and follow no redirect to
-  another host.
-- Show the person the plan of a question before its request is sent.
+  over 25 MiB, and, without the executor, a limit of your own for a response.
+- Show the person the plan of a question, and send its request only after the person says yes.
+- Send that request only with `nolishido-plan-executor`, never by other means what `Plan::into_request` gives. An app
+  that has no way to use the executor sends it as a `GET` over HTTPS, only to the host of the pack, never to a
+  private address, and follows no redirect to another host.
+- Load the pack right before each run, and never give the executor one that was kept beside the plan. If it does not
+  load, drop the plan.
+- Install a `rustls` provider once, as the default of the process, before the executor is made.
+- Run the executor on a `tokio` runtime with its timer on, which lives until the run ends and which a thread runs. With
+  `Handle::block_on` on a current-thread runtime that no thread runs, the limits of time may not hold.
+- Give each run to a task of its own, wait for it and do not hide its error. Put no other time limit around it.
+- In a history that has to know of each request, give each run an id of its own, write a note before the run and
+  complete it after.
+- Run one question at a time, and wait longer after each failure when a timer asks.
+- Keep the records of `reqwest`, `hyper_util` and `rustls` at `debug` and `trace` out of the log, in a debug build too:
+  they can hold the host and its addresses. Turn `rustls_platform_verifier`, a target of its own, off there, in a
+  release too: at `error` it writes the text of the system on a certificate, which can hold a name that the server
+  chose.
 - Show the texts of a pack and the lines of an answer as plain text. A line may hold received text: never read it as
   markup or as instructions, nor pass it on as if the app had written it.
 - Next to the name of a pack show its id and its publisher, and its root, when third-party roots are built in.
@@ -214,14 +241,17 @@ Of whoever signs and serves:
 
 ## Scope of an audit
 
-- **Code**: `crates/core/{trust,updater,pack,engine}/src` and `packages/core/pack-sdk/src`. The lines of the four
-  crates without blanks and comments, the tests inside `src` included:
-  `git ls-files 'crates/core/trust/src/*.rs' 'crates/core/updater/src/*.rs' 'crates/core/pack/src/*.rs' 'crates/core/engine/src/*.rs' | xargs cat | grep -cvE '^[[:space:]]*(//|$)'`.
-- **First**: `trust/src` and `updater/src`, then `pack/src` without `domain/catalog`, then the catalog.
+- **Code**: `crates/core/{trust,updater,pack,engine,plan-executor,https-client}/src` and
+  `packages/core/pack-sdk/src`. The lines of the six crates without blanks and comments, the tests inside `src`
+  included:
+  `git ls-files 'crates/core/trust/src/*.rs' 'crates/core/updater/src/*.rs' 'crates/core/pack/src/*.rs' 'crates/core/engine/src/*.rs' 'crates/core/plan-executor/src/*.rs' 'crates/core/https-client/src/*.rs' | xargs cat | grep -cvE '^[[:space:]]*(//|$)'`.
+- **First**: `trust/src` and `updater/src`, then `pack/src` without `domain/catalog`, then the catalog, then
+  `https-client/src` and `plan-executor/src`.
 - **Cryptography**: `aws-lc-rs` in native builds, for signatures and SHA-256; the functions of the host in wasm; for
   TLS, `rustls` with the provider that the app installs; minisign in the Tauri plugin. No algorithm is written here.
-- **Closed parts**: none is needed. The official app is closed, but all that this page describes is built and tested
-  from this repository, with no account and no secret, except the end-to-end run, which needs a GitHub-hosted runner.
+- **Closed parts**: none is needed. The official app is closed, but all that this page describes is built from
+  this repository, and its tests run with no account and no secret, except the end-to-end run, which needs a
+  GitHub-hosted runner.
 - **Tests, fuzzing and CI**: [testing.md](../testing.md). Fuzzing is run by hand, not continuously.
 
 Questions worth asking:
@@ -234,6 +264,8 @@ Questions worth asking:
    included?
 5. Can a pack that is signed and hostile exhaust the app, deceive a person or leave its hosts?
 6. Do the native verifier and the wasm one agree on every input?
+7. Can the executor send a request that no plan showed, send one twice, or reach another place than the host of the
+   pack?
 
 ## When this page changes
 

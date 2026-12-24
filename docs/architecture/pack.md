@@ -92,5 +92,7 @@ installed. A loaded pack gives its checked catalog and its API host.
 Before the request of a question is sent, the person has to see what will be sent. The plan of `nolishido-engine`
 meets that duty: it judges every value, shows them with the full address and what was left out, and only it gives the
 request, once. The request ends with its reply in an answer or a failure and a receipt; the crate sends nothing itself.
+`nolishido-plan-executor` sends it: over HTTPS, only to the host of the pack, and only when the pack just loaded has the
+signed bytes that the plan was made from.
 A kind of value that needs a check, beyond its form, comes with a module id in `required_modules`. When a new version
 of the pack adds or renames such a kind, it requires a new module id, so that a build with the old check refuses it.

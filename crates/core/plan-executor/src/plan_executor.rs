@@ -38,7 +38,7 @@ impl PlanExecutor {
     /// Give the run to a task of its own, wait for it, and do not hide the error of that task. Put no other time
     /// limit or `select!` around it: the run has its own limit of 30 seconds. The runtime lives until the run
     /// ends, and a thread has to run it: with `Handle::block_on` on a current-thread runtime that no thread runs,
-    /// the limits of time do not hold.
+    /// the limits of time may not hold.
     ///
     /// The future owns the receipt. If it is dropped, what was not sent is not sent later, but if the request had
     /// left, its receipt is lost; a panic loses it too. Who keeps a history that has to know of each request

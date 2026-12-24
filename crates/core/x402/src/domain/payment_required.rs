@@ -2,32 +2,50 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::fmt;
+
 use super::visible_text::is_visible;
 use super::{PaymentRequirements, X402Error};
 
 /// What a server asks with status 402: the resource that has to be paid and the ways to pay for it.
-#[derive(Debug)]
 pub struct PaymentRequired {
+    resource: String,
     resource_url: String,
     accepts: Vec<PaymentRequirements>,
+    extensions: Option<String>,
 }
 
 impl PaymentRequired {
     /// The name of the header that carries it, in lower case.
     pub const HEADER: &'static str = "payment-required";
 
-    /// The challenge for `resource_url`, refused when that has a character that is not visible ASCII.
-    pub(crate) fn new(
+    /// The challenge for `resource_url`, refused when that has a character that is not visible ASCII. `resource`
+    /// and `extensions` are the JSON texts received.
+    pub(crate) fn checked(
+        resource: String,
         resource_url: String,
         accepts: Vec<PaymentRequirements>,
+        extensions: Option<String>,
     ) -> Result<Self, X402Error> {
         if !is_visible(&resource_url) {
             return Err(X402Error::MemberRefused);
         }
         Ok(Self {
+            resource,
             resource_url,
             accepts,
+            extensions,
         })
+    }
+
+    /// The resource, with the characters received.
+    pub(crate) fn resource(&self) -> &str {
+        &self.resource
+    }
+
+    /// The extensions, when there are any, with the characters received.
+    pub(crate) fn extensions(&self) -> Option<&str> {
+        self.extensions.as_deref()
     }
 
     /// The address of the resource, as the server wrote it. It is not parsed.
@@ -40,5 +58,15 @@ impl PaymentRequired {
     #[must_use]
     pub fn accepts(&self) -> &[PaymentRequirements] {
         &self.accepts
+    }
+}
+
+/// Says only how many ways to pay there are: the address can hold what a person asked.
+impl fmt::Debug for PaymentRequired {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PaymentRequired")
+            .field("accepts", &self.accepts.len())
+            .finish_non_exhaustive()
     }
 }

@@ -2,13 +2,17 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+use std::fmt;
+
 use super::network_id::is_network_id;
 use super::visible_text::is_visible_name;
 use super::{Amount, X402Error};
 
-/// The values of a way to pay, as read. Only its amount is checked yet.
-#[derive(Debug)]
+/// The values of a way to pay, as read. Only its amount is checked yet. It has no debug text, since it holds who
+/// is paid.
 pub(crate) struct PaymentRequirementsParts {
+    /// The whole JSON text of the way to pay, with the characters received.
+    pub(crate) received: String,
     pub(crate) scheme: String,
     pub(crate) network: String,
     pub(crate) amount: Amount,
@@ -35,17 +39,21 @@ impl PaymentRequirementsParts {
 }
 
 /// One way to pay that a 402 lists.
-#[derive(Debug)]
 pub struct PaymentRequirements(PaymentRequirementsParts);
 
 impl PaymentRequirements {
     /// The way to pay of `parts`, refused when one of them breaks its rule.
-    pub(crate) fn new(parts: PaymentRequirementsParts) -> Result<Self, X402Error> {
+    pub(crate) fn checked(parts: PaymentRequirementsParts) -> Result<Self, X402Error> {
         if parts.follow_their_rules() {
             Ok(Self(parts))
         } else {
             Err(X402Error::MemberRefused)
         }
+    }
+
+    /// The whole way to pay, with the characters received.
+    pub(crate) fn received(&self) -> &str {
+        &self.0.received
     }
 
     /// The scheme of the payment, such as `exact`.
@@ -100,5 +108,17 @@ impl PaymentRequirements {
     #[must_use]
     pub fn extra(&self) -> Option<&str> {
         self.0.extra.as_deref()
+    }
+}
+
+/// Says only the scheme, the network and the amount: the receiver and `extra` lead to who pays.
+impl fmt::Debug for PaymentRequirements {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter
+            .debug_struct("PaymentRequirements")
+            .field("scheme", &self.0.scheme)
+            .field("network", &self.0.network)
+            .field("amount", &self.0.amount)
+            .finish_non_exhaustive()
     }
 }

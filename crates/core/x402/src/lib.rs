@@ -12,5 +12,7 @@ mod domain;
 #[doc = include_str!("../README.md")]
 struct ReadmeExamples;
 
-pub use adapters::parse_payment_required;
-pub use domain::{Amount, PaymentRequired, PaymentRequirements, X402Error};
+pub use adapters::{parse_payment_required, parse_settlement_response, write_payment_signature};
+pub use domain::{
+    Amount, PaymentRequired, PaymentRequirements, PaymentSignature, SettlementResponse, X402Error,
+};

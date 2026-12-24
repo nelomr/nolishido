@@ -4,7 +4,8 @@
 
 //! The characters that a value of a message may have, and how many.
 
-/// The most characters of a name: a scheme, an asset, a receiver, a method or a flow.
+/// The most characters of a name: a scheme, an asset, a receiver, a method, a flow, a transaction or the code of a
+/// failure.
 const LONGEST_NAME: usize = 256;
 
 /// Whether `text` has 1 to [`LONGEST_NAME`] visible ASCII characters.

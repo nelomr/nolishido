@@ -8,6 +8,8 @@ mod amount;
 mod network_id;
 mod payment_required;
 mod payment_requirements;
+mod payment_signature;
+mod settlement_response;
 mod visible_text;
 mod x402_error;
 
@@ -15,4 +17,6 @@ pub use amount::Amount;
 pub use payment_required::PaymentRequired;
 pub use payment_requirements::PaymentRequirements;
 pub(crate) use payment_requirements::PaymentRequirementsParts;
+pub use payment_signature::PaymentSignature;
+pub use settlement_response::SettlementResponse;
 pub use x402_error::X402Error;

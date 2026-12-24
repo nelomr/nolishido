@@ -13,8 +13,8 @@ use crate::domain::{
     Amount, PaymentRequired, PaymentRequirements, PaymentRequirementsParts, X402Error,
 };
 
-/// The JSON text of the version of the protocol that is read.
-const VERSION: &str = "2";
+/// The JSON text of the version of the protocol that is read and written.
+pub(super) const VERSION: &str = "2";
 
 /// Reads the value of a [`PaymentRequired::HEADER`] header. A way to pay with a value that breaks a rule is left
 /// out, and the others are given.
@@ -27,13 +27,20 @@ pub fn parse_payment_required(header: &str) -> Result<PaymentRequired, X402Error
     let bytes = decoded_header(header)?;
     let challenge = JsonMembers::of(plain_object(&bytes)?)?;
     require_version(&challenge)?;
-    let resource = JsonMembers::of(challenge.required::<&RawValue>("resource")?.get())?;
+    let resource = challenge.required::<&RawValue>("resource")?.get();
+    let resource_url = JsonMembers::of(resource)?.required("url")?;
+    let extensions = challenge.optional::<&RawValue>("extensions")?;
     let entries: Vec<&RawValue> = challenge.required("accepts")?;
     let accepts = entries
         .into_iter()
         .filter_map(|entry| way_to_pay(entry.get()).ok())
         .collect();
-    PaymentRequired::new(resource.required("url")?, accepts)
+    PaymentRequired::checked(
+        resource.to_owned(),
+        resource_url,
+        accepts,
+        extensions.map(|extensions| extensions.get().to_owned()),
+    )
 }
 
 /// Refuses a challenge of another version than [`VERSION`], or that says none.
@@ -46,15 +53,16 @@ fn require_version(challenge: &JsonMembers<'_>) -> Result<(), X402Error> {
     }
 }
 
-/// The way to pay that the JSON text `entry` describes.
-fn way_to_pay(entry: &str) -> Result<PaymentRequirements, X402Error> {
-    let entry = JsonMembers::of(entry)?;
+/// The way to pay that the JSON text `received` describes.
+fn way_to_pay(received: &str) -> Result<PaymentRequirements, X402Error> {
+    let entry = JsonMembers::of(received)?;
     let extra = entry.optional::<&RawValue>("extra")?.map(RawValue::get);
     let scheme_data = extra.map(JsonMembers::of).transpose()?;
-    PaymentRequirements::new(PaymentRequirementsParts {
+    PaymentRequirements::checked(PaymentRequirementsParts {
+        received: received.to_owned(),
         scheme: entry.required("scheme")?,
         network: entry.required("network")?,
-        amount: Amount::new(entry.required("amount")?)?,
+        amount: Amount::checked(entry.required("amount")?)?,
         asset: entry.required("asset")?,
         pay_to: entry.required("payTo")?,
         max_timeout_seconds: entry.required("maxTimeoutSeconds")?,

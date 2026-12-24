@@ -3,9 +3,10 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Only one plain message is read": the limit of the header, its base64, and the one JSON object of
-//! version 2 with no repeated name. Each text is a good challenge but for what its case names.
+//! version 2 with no repeated name. Each text is a good challenge, or a good settlement where its case says so, but
+//! for what its case names.
 
-use nolishido_x402::{X402Error, parse_payment_required};
+use nolishido_x402::{X402Error, parse_payment_required, parse_settlement_response};
 
 use crate::challenge_text::{
     RESOURCE, challenge_of, challenge_with, entry, entry_with, header_of, list, with_another,
@@ -23,6 +24,17 @@ fn header_of_length(characters: usize) -> String {
     header_of(with_note(&"a".repeat(missing)))
 }
 
+/// The header of a good settlement, with `characters` characters, a multiple of four, by the length of its payer.
+fn settlement_of_length(characters: usize) -> String {
+    let paid_by = |payer: &str| {
+        format!(
+            r#"{{"success":true,"transaction":"hash-one","network":"example:1","payer":"{payer}"}}"#
+        )
+    };
+    let missing = characters / 4 * 3 - paid_by("").len();
+    header_of(paid_by(&"a".repeat(missing)))
+}
+
 /// A good challenge whose resource has the JSON text `description` as its description.
 fn challenge_described(description: &str) -> String {
     challenge_with(
@@ -33,13 +45,17 @@ fn challenge_described(description: &str) -> String {
 
 #[test]
 fn header_at_its_limit() {
-    let headers = [header_of_length(16_384), header_of_length(16_388)];
+    let challenges = [header_of_length(16_384), header_of_length(16_388)];
+    let settlements = [settlement_of_length(16_384), settlement_of_length(16_388)];
 
-    let results = headers.map(|header| (header.len(), parse_payment_required(&header).err()));
+    let challenges = challenges.map(|header| (header.len(), parse_payment_required(&header).err()));
+    let settlements =
+        settlements.map(|header| (header.len(), parse_settlement_response(&header).err()));
 
+    let expected = [(16_384, None), (16_388, Some(X402Error::TooLong))];
     assert_eq!(
-        results,
-        [(16_384, None), (16_388, Some(X402Error::TooLong))]
+        [("challenge", challenges), ("settlement", settlements)],
+        [("challenge", expected), ("settlement", expected)]
     );
 }
 
@@ -110,25 +126,32 @@ fn name_that_is_repeated() {
     let pay_to_escaped = entry_with(r"pay\u0054o", r#""library-two""#);
     let extra = r#"{"feePayer":"payer-one","feePayer":"payer-two"}"#;
     let extensions = r#"{"catalogue":{"note":"one","note":"two"}}"#;
-    let challenges = [
+    let settlement = r#"{"success":true,"transaction":"hash-one","transaction":"hash-two","network":"example:1"}"#;
+    let refusal = |challenge: String| parse_payment_required(&header_of(challenge)).err();
+
+    let refusals = [
         (
             "accepts",
-            with_another(&challenge_of(&[entry()]), "accepts", &accepts),
+            refusal(with_another(&challenge_of(&[entry()]), "accepts", &accepts)),
         ),
-        ("payTo", challenge_of(&[pay_to_twice])),
-        (r"payTo and pay\u0054o", challenge_of(&[pay_to_escaped])),
+        ("payTo", refusal(challenge_of(&[pay_to_twice]))),
+        (
+            r"payTo and pay\u0054o",
+            refusal(challenge_of(&[pay_to_escaped])),
+        ),
         (
             "a member of extra",
-            challenge_of(&[entry_with("extra", extra)]),
+            refusal(challenge_of(&[entry_with("extra", extra)])),
         ),
         (
             "a member inside an extension",
-            challenge_with("extensions", extensions),
+            refusal(challenge_with("extensions", extensions)),
+        ),
+        (
+            "transaction of a settlement",
+            parse_settlement_response(&header_of(settlement)).err(),
         ),
     ];
-
-    let refusals = challenges
-        .map(|(case, challenge)| (case, parse_payment_required(&header_of(challenge)).err()));
 
     assert_eq!(
         refusals,

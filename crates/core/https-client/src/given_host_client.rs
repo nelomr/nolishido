@@ -9,7 +9,7 @@ use std::net::SocketAddr;
 
 use reqwest::Client;
 
-use crate::client_rules::{build, client_rules, send};
+use crate::client_rules::{ask, build, client_rules};
 use crate::public_lookup::{PublicLookup, system_lookup};
 use crate::{Reply, Request, RequestError};
 
@@ -50,7 +50,6 @@ impl GivenHostClient {
     ///
     /// The [`RequestError`] that says why there is none.
     pub async fn get(&self, host: &str, request: &Request<'_>) -> Result<Reply, RequestError> {
-        let address = request.address(host)?;
-        send(&self.client, address, request.time_limit).await
+        ask(&self.client, host, request).await
     }
 }

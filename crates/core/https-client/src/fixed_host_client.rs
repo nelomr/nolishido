@@ -6,7 +6,7 @@
 
 use reqwest::Client;
 
-use crate::client_rules::{build, client_rules, send};
+use crate::client_rules::{ask, build, client_rules};
 use crate::{Reply, Request, RequestError};
 
 #[cfg(test)]
@@ -36,7 +36,6 @@ impl FixedHostClient {
     ///
     /// The [`RequestError`] that says why there is none.
     pub async fn get(&self, request: &Request<'_>) -> Result<Reply, RequestError> {
-        let address = request.address(self.host)?;
-        send(&self.client, address, request.time_limit).await
+        ask(&self.client, self.host, request).await
     }
 }

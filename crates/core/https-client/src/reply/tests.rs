@@ -2,15 +2,17 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The limits of a body and the head of a reply, against a server on this computer. In each test
-//! the limit of time that it looks at is [`SOON`], and any other is far beyond the time bound of the
-//! test, so a failure within that bound comes from the first one.
+//! The limits of a body, the head of a reply and its headers of a payment, against a server on this
+//! computer. In each test the limit of time that it looks at is [`SOON`], and any other is far
+//! beyond the time bound of the test, so a failure within that bound comes from the first one.
 
 use std::time::{Duration, Instant};
 
 use crate::RequestError;
 use crate::client_rules::send;
-use crate::loopback_server::{FAR, LoopbackServer, Then, answer, client, run, url};
+use crate::loopback_server::{
+    FAR, LoopbackServer, NEXT_TO_PAYMENT_CHARACTERS, Then, answer, client, payment_text, run, url,
+};
 
 /// A limit of time that is over soon.
 const SOON: Duration = Duration::from_millis(200);
@@ -27,7 +29,7 @@ async fn body(
     total: Duration,
 ) -> Result<Vec<u8>, RequestError> {
     let server = LoopbackServer::start(answer, then).await;
-    send(&client(stall), url(server.address, "/books"), total)
+    send(&client(stall), url(server.address, "/books"), None, total)
         .await?
         .body(1_000)
         .await
@@ -149,7 +151,7 @@ fn refusal_with_an_endless_body() {
     let (status, content_type, retry_after) = run(async {
         let then = Then::SendByteEvery(BETWEEN_BYTES);
         let server = LoopbackServer::start(answer(head, b""), then).await;
-        let reply = send(&client(FAR), url(server.address, "/books"), FAR).await;
+        let reply = send(&client(FAR), url(server.address, "/books"), None, FAR).await;
         let reply = reply.expect("a reply");
         (
             reply.status(),
@@ -163,5 +165,99 @@ fn refusal_with_an_endless_body() {
         (status, content_type.as_deref(), retry_after.as_deref()),
         (429, Some("text/html"), Some("30")),
         "the head must be known with no byte of the body read"
+    );
+}
+
+/// The terms and then the settlement that a reply gives, when each is there.
+type PaymentHeaders = (Option<String>, Option<String>);
+
+/// What the reply of a server gives whose head is `head`, and whose body does not arrive.
+fn payment_headers(head: &str) -> PaymentHeaders {
+    run(async {
+        let server = LoopbackServer::start(answer(head, b""), Then::KeepOpen).await;
+        let reply = send(&client(FAR), url(server.address, "/books"), None, FAR).await;
+        let reply = reply.expect("a reply");
+        (
+            reply.payment_required().map(str::to_owned),
+            reply.payment_response().map(str::to_owned),
+        )
+    })
+    .expect("a head in time")
+}
+
+/// The terms that a reply gives when its `PAYMENT-REQUIRED` is `text`.
+fn terms(text: &str) -> Option<String> {
+    payment_headers(&format!("402 Payment Required\r\nPAYMENT-REQUIRED: {text}")).0
+}
+
+#[test]
+fn two_headers_of_a_payment() {
+    let given = [
+        "402 Payment Required\r\nPAYMENT-REQUIRED: dGVybXM=",
+        "200 OK\r\nPayment-Response: c2V0dGxlZA==",
+        "200 OK",
+    ]
+    .map(payment_headers);
+
+    assert_eq!(
+        given,
+        [
+            (Some("dGVybXM=".to_owned()), None),
+            (None, Some("c2V0dGxlZA==".to_owned())),
+            (None, None)
+        ],
+        "the first must give only the terms, the second only the settlement, and the third none"
+    );
+}
+
+#[test]
+fn header_that_is_there_twice() {
+    let given = [
+        "402 Payment Required\r\nPAYMENT-REQUIRED: dGVybXM=\r\nPAYMENT-REQUIRED: dGVybXM=",
+        "402 Payment Required\r\nPAYMENT-REQUIRED: dGVybXM=\r\nPAYMENT-REQUIRED: b3RoZXI=",
+        "200 OK\r\nPAYMENT-RESPONSE: c2V0dGxlZA==\r\nPAYMENT-RESPONSE: c2V0dGxlZA==",
+    ]
+    .map(payment_headers);
+
+    assert_eq!(
+        given,
+        [(None, None), (None, None), (None, None)],
+        "a header that is there twice, with the same text or with two, must not be given"
+    );
+}
+
+#[test]
+fn header_that_is_no_base64_text() {
+    let named = [
+        "",
+        "dGVybXM=, dGVybXM=",
+        "dGVy bXM=",
+        "dGVy_bXM",
+        "dGVy\u{e9}",
+    ]
+    .map(str::to_owned);
+    let next_to = NEXT_TO_PAYMENT_CHARACTERS
+        .chars()
+        .map(|character| format!("dGVy{character}bXM"));
+
+    let given: Vec<_> = named
+        .into_iter()
+        .chain(next_to)
+        .filter_map(|text| terms(&text))
+        .collect();
+
+    assert!(given.is_empty(), "none must be given, got {given:?}");
+}
+
+#[test]
+fn longest_header() {
+    let longest = payment_text(16_384);
+
+    let given = [&longest, &payment_text(16_385)].map(|text| terms(text));
+
+    let lengths = given.each_ref().map(|text| text.as_ref().map(String::len));
+    assert!(
+        given == [Some(longest), None],
+        "16,384 letters must be given as they came and 16,385 must not, got the lengths {lengths:?}"
     );
 }

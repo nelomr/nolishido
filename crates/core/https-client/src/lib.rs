@@ -10,6 +10,7 @@ mod fixed_host_client;
 mod given_host_client;
 #[cfg(test)]
 mod loopback_server;
+mod payment_header;
 mod public_address;
 mod public_lookup;
 mod reply;

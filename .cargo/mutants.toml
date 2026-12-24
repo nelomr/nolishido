@@ -184,6 +184,7 @@ examine_globs = [
   "crates/core/https-client/src/request.rs",
   "crates/core/https-client/src/request_error.rs",
   "crates/core/https-client/src/client_rules.rs",
+  "crates/core/https-client/src/payment_header.rs",
   "crates/core/https-client/src/reply.rs",
   "crates/core/https-client/src/public_lookup.rs",
   "crates/core/https-client/src/request_thread.rs",

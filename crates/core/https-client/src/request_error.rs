@@ -15,6 +15,9 @@ pub enum RequestError {
     /// The host is not a plain name, or the path would change the address or make it too long.
     #[error("the host and the path make no plain https address")]
     AddressRefused,
+    /// The text given for a header is empty, too long, or has a character that it may not have.
+    #[error("the text given for a header cannot be sent")]
+    HeaderRefused,
     /// At least one address of the host is not public.
     #[error("the host has an address that is not public")]
     HostNotPublic,
@@ -39,6 +42,7 @@ impl RequestError {
         match self {
             Self::TlsUnavailable
             | Self::AddressRefused
+            | Self::HeaderRefused
             | Self::HostNotPublic
             | Self::NotConnected => true,
             Self::NoReply | Self::BodyTooLong | Self::BodyEncoded => false,

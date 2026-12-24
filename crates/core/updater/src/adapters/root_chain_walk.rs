@@ -16,9 +16,9 @@ const MAX_WALK_STEPS: usize = 64;
 /// the walk's outcome.
 ///
 /// The walk fetches `root/<N+1>.json`, N being the trusted primary root's version, until not found,
-/// a root that fails to verify (the check continues with the last trusted root) or
-/// [`MAX_WALK_STEPS`] rotations. Rotations already applied stay when a later fetch fails, and
-/// their envelopes are returned with the error, so the caller keeps every verified rotation.
+/// a root that fails to verify (the check continues with the last trusted root) or 64 rotations.
+/// Rotations already applied stay when a later fetch fails, and their envelopes are returned with
+/// the error, so the caller keeps every verified rotation.
 ///
 /// The outcome is [`UpdaterError::ReleaseUnavailable`] when the release source fails for anything
 /// but not found.

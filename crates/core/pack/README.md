@@ -147,7 +147,8 @@ Versions are 0.x: the public API may break in a minor release. See the
 - Send the request of the plan with [`nolishido-plan-executor`](https://crates.io/crates/nolishido-plan-executor). An
   app that has no way to use it sends the request as a `GET` over HTTPS, only to the host of the pack, never to a private
   address, and follows no redirect to another host.
-- What this crate protects against, and what stays open:
+- What this crate protects against, what stays open, and the
+  [duties](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md#duties) of the app that uses it:
   [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - How this crate is checked is in
   [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).

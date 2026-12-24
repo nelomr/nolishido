@@ -72,10 +72,10 @@ each system.
 
 ## Stability
 
-Versions are 0.x: the public API may break in a minor release. The file format and the keychain item carry a version: one
-that this crate does not know is refused, and nothing is changed. See the
-[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
-[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+Versions are 0.x: the public API may break in a minor release. The keychain item carries a version: one that this crate
+does not know is refused, and nothing is changed. The format of each file is only recorded here; `nolishido-store`
+refuses one that it does not know. See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md)
+and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
 
 ## Security notes
 

@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A fake `SeenVersions` (CLAUDE.md section 6, "in-memory fakes for ports") whose record cannot be
-//! read: scenario "Unavailable seen versions refuse the artefact".
+//! A fake `SeenVersions` whose record cannot be read: scenario "Unavailable seen versions refuse
+//! the artefact".
 
 use nolishido_trust::{SeenVersions, SeenVersionsUnavailable, Version, VersionedItem};
 

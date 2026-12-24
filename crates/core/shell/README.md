@@ -21,7 +21,7 @@ context, its tray icons and its own plugins and state.
   `app_info`, which returns `version`, `identifier` and `productName`, and `report_ui_error`.
 - **Errors of a window.** `report_ui_error` writes an error that the page did not handle to the log, with its
   kind, its source and its place, and no field for its message.
-- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files.
+- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files. It has no filter by target.
 - **Extension hook.** `run_with_extension` registers the app's Tauri plugins and managed state, and
   refuses a name or type that is already taken.
 

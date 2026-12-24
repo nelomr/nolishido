@@ -2,9 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A fake `ReleaseSource` (CLAUDE.md section 6, in-memory fakes for ports): a release location
-//! that serves fixed bytes at fixed paths and answers not found for every other path, or one that
-//! does not answer.
+//! A fake `ReleaseSource`: a release location that serves fixed bytes at fixed paths and answers
+//! not found for every other path, or one that does not answer.
 
 use std::collections::HashMap;
 

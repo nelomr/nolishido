@@ -67,8 +67,9 @@ release too: at `error` it writes the text of the system on a certificate, which
 
 - A provider of `rustls` 0.23 (another version of `rustls` does not count), installed as the default of the process
   before a client is made. With none, `new` fails with `RequestError::TlsUnavailable`.
-- A `tokio` 1 runtime (features `rt` and `time`) with its timer on. It needs nothing else. `body` is awaited on a
-  runtime that lives until it ends.
+- A `tokio` 1 runtime (features `rt` and `time`) with its timer on. A thread has to run it: with `Handle::block_on` on a
+  current-thread runtime that no thread runs, the limits of time may not hold. `body` is awaited on a runtime that lives
+  until it ends.
 - The meaning of a status: a reply of any status is a `Reply`, not an error.
 
 ## Use

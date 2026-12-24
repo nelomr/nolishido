@@ -17,7 +17,8 @@ cargo add nolishido-updater
 ```
 
 It needs Tauri 2.13 or later. The app also registers `tauri-plugin-updater` and `tauri-plugin-dialog`, and installs
-a rustls provider.
+a rustls provider. Give the app a version of three numbers, such as 1.4.0: with any other no update is offered, and only
+the log says so.
 
 ## Overview
 
@@ -66,7 +67,8 @@ Versions are 0.x: the public API may break in a minor release. See the
   counts as failed.
 - Give no window a permission of `tauri-plugin-updater` (`updater:`): its commands check and install by the
   configuration of that plugin, without the checks of this crate.
-- What this crate protects against, and what stays open:
+- What this crate protects against, what stays open, and the
+  [duties](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md#duties) of the app that uses it:
   [threat model](https://github.com/nelomr/nolishido/blob/main/docs/security/threat-model.md).
 - To report a vulnerability, follow
   [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).

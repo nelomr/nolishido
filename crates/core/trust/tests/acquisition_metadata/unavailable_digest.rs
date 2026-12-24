@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! A fake `Digest` (CLAUDE.md section 6, "in-memory fakes for ports") that cannot compute any
-//! SHA-256: scenario "Unavailable digest refuses the registry index".
+//! A fake `Digest` that cannot compute any SHA-256: scenario "Unavailable digest refuses the
+//! registry index".
 
 use nolishido_trust::{Digest, DigestUnavailable};
 

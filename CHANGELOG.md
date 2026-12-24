@@ -1,5 +1,326 @@
 # Changelog
 
+## 0.5.0 (2026-12-24)
+
+### Breaking Changes
+
+- load a pack by its recorded id, version and hash and keep its publisher
+- set the rules of ids, hosts, names, legal texts and assets, and the limit of values
+- take one signature per key and algorithm in an envelope
+- `VersionedItem::Metadata` has the member `key`, and `VersionedItem` has the variant
+`SignedPack`.
+- a pack with required modules loads only when the request gives them.
+- verify_release gives a VerifiedRelease, whose into_update gives the update;
+ReleaseCheck takes the kept manifest in place of the offered url and version; UpdatePrompt has
+two new required methods, warn_unconfirmed and warn_not_installed.
+- a pack whose texts hold an invisible character, or white space other than U+0020,
+is refused with `Catalog.Text`, `Member.Name` or `Member.Disclaimer`.
+- `validatePack`, `previewAnswer` and `previewRequest` refuse a pack or a catalog
+that does not follow these rules, in `catalog_schema` 1 and 2.
+
+#### Add the design system
+
+`@nolishido/ui` is now a design system: design tokens and base styles (light theme only), the Atkinson
+Hyperlegible Next and Mono fonts, the components `AppIcon`, `AppButton`, `TextInput`, `FieldRow` and
+`ScreenHeader`, and `AppFrame`, the frame of a window with its sidebar. The stylesheet is
+`@nolishido/ui/styles.css`.
+
+Breaking: the export `PACKAGE_NAME` is gone, and the package now ships its sources, so an app that uses it
+needs Vite with `@vitejs/plugin-vue` and Vue 3.5 or later.
+
+The licence that `@nolishido/ui` declares changes from `MPL-2.0` to `MPL-2.0 AND OFL-1.1 AND ISC AND MIT`,
+since it now carries the fonts and the icons of others.
+
+The Nolishido Core app is drawn with it, with an About screen inside the frame. It now opens a light window
+whatever the theme of the system, and needs macOS 13.3 or later.
+
+#### Bound the words of a catalog and settle the API of the pack crate
+
+The keywords, the words of the reading aids and the alias names of a catalog have up to 1,048,576 characters in
+all. A keyword, an example question and a word of a reading aid have at least one letter. An alias name that is a
+value of its kind in another case must stand for that value. A pattern has at most 32 groups one inside another,
+and no repetition right after another one. A code such as `\xE9` names only a character outside ASCII. A request is
+a `GET` with no body.
+
+A loaded pack gives its API host with `api_host`, and `ApiHost` of `nolishido-trust` gives its text with `as_str`.
+The wasm exports of `nolishido-pack` need the feature `wasm-exports`.
+
+Breaking: `validatePack`, `previewAnswer` and `previewRequest` refuse a pack or a catalog that does not follow
+these rules, in `catalog_schema` 1 and 2.
+
+#### Limit downloads and confirm every update check
+
+The updater takes up to 1 MiB and 30 seconds for each release document, and for an artifact up to its
+signed size, one hour, and 30 seconds without a byte. It follows no redirect.
+
+Every check verifies the release manifest and its timestamp, also when there is no newer version. A failed
+check is repeated after an hour, and a random part is added to each wait. A check is confirmed when they
+verify and, for a newer version with a target for the platform, the offer matches the manifest. The
+updater keeps in `update-record.json`, in the app data directory, the time of the last confirmed check, or
+of the start of the count before the first one, and the newest release manifest it has verified. A release
+older than that one, while the current `release` keys verify it, or than the running version, is refused.
+When no check has been confirmed for 14 days and two in a row have failed, the app tells the user. It also
+tells when an accepted update could not be installed.
+
+Root metadata has up to 1 MiB; a publishers list or a registry index up to 8 MiB, and its signatures are
+checked before its content is read. A longer one has an `Oversized.` code. Versions seen count per signing
+key: the floor is the version that a threshold of the current keys has reached. With no recorded
+publisher, a pack seen before is accepted only at the highest version seen, reached by the current keys of
+its publisher.
+
+Breaking: `VersionedItem::Metadata` has the member `key` and `VersionedItem` has the variant `SignedPack`:
+a store of seen versions keeps one version for each of them; `verify_release` returns a `VerifiedRelease`,
+whose `into_update` gives the update or `NotNewer` or `TargetMissing`, and a release older than the
+running version is `UpdaterError::Rollback`; `ReleaseCheck` has `kept_manifest` and no `offered_version`
+or `offered_url`; `UpdatePrompt` has the methods `warn_unconfirmed` and `warn_not_installed`.
+`verify_release` does not look at what the plugin offers, so a caller compares the url and the version
+offered with those of the `VerifiedUpdate`. The url of an artifact must answer with the artifact itself,
+not with a redirect, and the headers and client options set on the updater plugin do not apply to these
+requests.
+
+#### Keep the texts of a pack visible
+
+The texts of a pack hold no invisible character, and U+0020 is their only white space: those of the catalog, in
+`catalog_schema` 1 and 2, the name of the pack and its legal text, which keeps its line feeds.
+`docs/architecture/catalog-format.md` lists the characters. An answer prints those of a received value as `\u`
+escapes; a line feed is still a space, and a tab still a tab.
+
+Breaking: `validatePack` refuses a pack with such a character, with `Catalog.Text`, `Member.Name` or
+`Member.Disclaimer`.
+
+#### Read catalogs and guard the text of a person
+
+A catalog may say `catalog_schema` 2, where an input of a question type has three reading aids: `marks`,
+`only_marked` and `not_beside`. `nolishido-pack` and `@nolishido/pack-sdk` check them; schema 1 is read as
+before.
+
+A checked catalog of `nolishido-pack` can be read: its languages, its scopes and its question types with their
+inputs. A loaded pack gives its catalog. `value_text`, `takes_numbers` and `value_names` of a catalog say what
+an input takes, and `is_hidden_character` says whether a character is invisible.
+
+A load takes the modules built into the app and refuses a pack that requires another one.
+
+`nolishido-pack` is on crates.io for the first time, as is the new crate `nolishido-engine`. The latter
+guards a text that a person writes before anything reads it: `InputGuard` refuses one of over 2,000
+characters, one that holds a private key, and one with a character that turns the direction of the text;
+`AdmittedText` is the text that passed.
+
+Breaking: `verify_pack` refuses a pack that requires modules until `LoadRequest::with_built_in_modules` gives
+them.
+
+#### Set the rules of a pack
+
+Every member of a pack manifest has a rule. Ids and asset names are lower-case names of up to 64
+characters. The version goes from 1 to 9007199254740991. A pack names exactly one API host, a lower-case
+DNS host name. The name of a pack has up to 100 characters and its legal text up to 20,000, each with a
+letter or digit, both in the languages of its catalog. Assets are PNG, JPEG, WebP or SVG images. A
+manifest holds up to 200,000 JSON values besides those of its catalog. A breach has a `Member.` code or
+`Oversized.Values`.
+
+An envelope has one signature per key and algorithm. `signPack`, `signEnvelope` and `assembleEnvelope` of
+`@nolishido/pack-sdk` throw a `TypeError` when a signature is repeated.
+
+`PublisherId` of `nolishido-trust` gives its text with `as_str`.
+
+Breaking: `validatePack` refuses a pack that does not follow these rules, and `nolishido-trust` and
+`nolishido-updater` refuse an envelope with a repeated signature.
+
+### Features
+
+- add the design system with tokens, fonts, components and the window frame
+- read catalogs of schema 2, with reading aids for the inputs of a question type
+- bound trust metadata, verify before reading and count versions per key
+- read a checked catalog, and judge the modules a pack requires when it is loaded
+- limit the size and time of every download
+- add the guard of the text that a person writes
+- confirm the release on every check and tell when none is confirmed
+- keep the texts of a pack free of invisible characters
+- show a load that runs or fails, with a way to try again
+- log the unexpected errors of the window without their message
+- show an invisible character of the release notes as its code
+- refuse a text with a character that turns its direction
+- bound the words of a catalog and settle the API of the crate
+- name the values of an answer and what an input left out means
+- say in a catalog what an amount counts and which inputs the order tells apart
+- give what an app shows of a loaded pack and of its catalog
+- tell what each part of an answer is and show the whole response
+- refuse reading aids that could place a value wrong
+- plan a question and show what will be sent before anything is
+- read pack and key ids as text
+- end a plan in an answer or a failure, with a receipt
+- judge the address and the IP addresses of a request
+- let a program read the most bytes that a pack may have
+- send one request and read its reply within its limits
+- ask a fixed host, or one that data names
+- give each request a thread of its own
+- tell which pack a plan is from and which replies need their body
+- send the one request of a plan over HTTPS and end its run
+- publish the https client and the plan executor
+- write files through to the drive and let new ones shrink
+- refuse in migrations what could write in clear or change the key
+- make a vault with two arguments and add a README to each crate
+- publish the vault and the store
+
+#### End a plan in an answer and a receipt
+
+`nolishido-engine` takes the reply to the request of a plan and gives a `Run`: an answer or a failure, and a receipt.
+
+- `PlannedRequest::finish` uses the request up. It takes an `HttpReply`, or a `NoReply`, and the time.
+- Only a reply of status 200 and type `application/json`, of up to 1,048,576 bytes, is read. Any other is a `Failure`
+  with a code, and with the status or the seconds to wait when the reply gives them. No text of an error is given.
+- `Answered::detail` gives what follows the lines in each `Mode`, and nothing is asked again.
+- A `Receipt` holds the pack, the question type, the time and each request with its host, its path without the query,
+  whether it gave an answer, and its cost. It is a note for its owner, not a proof.
+
+#### Say in a catalog what its values are and how its inputs are read
+
+A catalog with `catalog_schema` 2 has four more optional members, which `nolishido-pack` and
+`@nolishido/pack-sdk` check. Schema 1 refuses them, and none changes a request or a line of an answer.
+
+- `label`, in a value of an answer: its name for people, of up to 100 characters with a letter.
+- `when_left_out`, in an input that is not required: what is asked when it gets no value, of up to 200 characters
+  with a letter.
+- `counts`, in an input that takes one number: the input before it whose value it is an amount of. A required input
+  counts only a required one.
+- `by_order`, in a question type: the inputs whose values can be told apart by their order alone, named in the order
+  of the inputs. None of them needs a mark, has `counts` or takes a list.
+
+`TypeInput::when_left_out`, `TypeInput::counts` and `QuestionType::by_order` read them from a checked catalog.
+
+#### Plan a question before anything is sent
+
+`nolishido-engine` makes the plan of a question: what a person sees before its request is sent.
+
+- `Engine` is built with an `InputGuard` and the `ValueCheck`s of a build, and `modules` gives the ids of both, for the
+  load of a pack.
+- `Engine::plan` takes a loaded pack and a `PlanRequest`. It judges every value: with the guard, for characters that
+  are not seen, by the rules of the catalog, for amounts with nothing to count, and with the checks whose module the
+  pack requires. A `PlanRefusal` has a code and the name of the input, and holds nothing of a value.
+- A `Plan` shows the pack, the question type, each value as given and as sent, what was left out, the full address and
+  the cost. It gives one `PlannedRequest`, and neither can be copied.
+
+It sends nothing. The crate exports the types of `nolishido-trust` that a plan shows.
+
+#### Publish nolishido-https-client and nolishido-plan-executor
+
+Both are on crates.io for the first time. `nolishido-https-client` has two HTTPS clients whose rules cannot be turned
+off: one for a host that the build names, and one for a host that comes in data.
+
+#### Publish nolishido-vault and nolishido-store
+
+Both are on crates.io for the first time. `nolishido-vault` keeps master keys in the OS keychain and derives the key of
+each file. `nolishido-store` opens one encrypted SQLite file per module and runs its migrations.
+
+#### Read pack and key ids as text
+
+`PackId` and `KeyId` of `nolishido-trust` give their text with `as_str`, as `PublisherId` does, so an app can
+write down the versions it has seen.
+
+#### Read the limit of a pack
+
+`MOST_PACK_BYTES` of `nolishido-pack` is the most bytes that a signed pack may have, so a program can stop a
+download there.
+
+#### Read what a loaded pack says
+
+`nolishido-pack` gives what an app shows of a pack and of a checked catalog.
+
+- `VerifiedPack`: `name`, `legal_text` and `required_modules`.
+- `Catalog`: `language`, `topics`, `profiles`, `hint`, `example` and `name_of`.
+- The new `Topic`, `Profile` and `Mode`; `title` in `Scope` and `QuestionType`; `examples`, `topic`, `profiles` and
+  `routes` in `QuestionType`; `description` and `is_sent` in `TypeInput`.
+
+A text is read in a language that the catalog declares, spelled as it spells it. `PackId` and `ModuleId` of
+`nolishido-trust` give their text with `as_str`.
+
+#### Refuse `ATTACH` in a migration, and make a vault with two arguments
+
+`nolishido-store`:
+
+- A migration that runs `ATTACH` fails, as a statement of the connection does. Before, it could write a file that was not
+  encrypted.
+- The connection and the migrations refuse, when they are given a value, `PRAGMA temp_store`, every pragma of SQLCipher
+  whose name begins with `cipher_`, and its other pragmas for the key, such as `key`, `rekey` and `kdf_iter`. Some of them
+  could write in clear, and others left files that did not open again.
+- Two opens of the same file at once run each pending migration once. Before, the second could run it again.
+- `StoreConnection` no longer prints the path of its file with `Debug`.
+- The feature `backup` of `rusqlite` is no longer on.
+
+`nolishido-vault`:
+
+- `Vault::new` takes the bundle id and the keychain. `RandomBytes`, `AwsLcRandomBytes` and `FileKey::new` are not public
+  any more.
+
+`OsKeychain`, `Store` and `StoreError::Migration` are `#[non_exhaustive]`. Each crate has a README.
+
+#### Send the request of a plan to the host of its pack
+
+`nolishido-plan-executor`, a new library, takes a plan and ends its run.
+
+- `PlanExecutor::run` asks the host of the pack once, with the address that the plan showed, over the rules of
+  `nolishido-https-client`, and reads the body only when it is used.
+- A plan made from other signed bytes than those of the pack just loaded is not sent.
+- A failure of the connection ends the run too, with a receipt that says whether the request may have left.
+
+#### Show and log what fails in the window
+
+`@nolishido/ui` has `LoadNotice`: it says that a load runs or has failed, with a button to try again. The text of
+a running load shows after half a second. Its types are `LoadState` and `LoadTexts`.
+
+`nolishido-shell` has the command `report_ui_error`, for the errors of a window that no code handles. It takes the
+kind of the error, its source and its place, with no field for its message, and writes up to 100 in each run of
+the app. An app that wants it declares it in `build.rs` and grants `allow-report-ui-error`. As with `app_info`, an
+app that lists no commands in `build.rs` lets every window of its own pages call it.
+
+Nolishido Core shows when its About screen is loading, and offers to try again when it fails. It writes to its log,
+once in a run, each different error that no code handles, and each one of its own code that makes a load fail: its
+kind, from a closed list, its source and its place.
+
+#### Show the invisible characters of the release notes
+
+The update prompt shows an invisible character of the release notes as its code, such as `\u{202e}`, and does
+the same with any white space but a space, a tab or a line feed. A carriage return before a line feed is left
+out. Such a character does not stop the update. `VerifiedUpdate::notes` gives that text, also to a caller of
+`verify_release`; `ReleaseManifest::notes` gives it as signed. `nolishido-trust` has `is_hidden_character`,
+and `nolishido-pack` gives it too.
+
+#### Tell what each part of an answer is, and show the whole response
+
+`nolishido-pack` gives the parts of each line that `render_answer` prints, so an app can keep what was received apart
+from the words of the pack. No line changes.
+
+- `AnswerLine::Text` has `pieces`, a list of the new `LinePiece`: `Words` of the pack, or a `Value` with its label,
+  the path it was read from, its text and its `ValueForm` (`Number`, `Text` or `Missing`). Joined, they are the line.
+- `is_row` says whether the line is one item of a list.
+- `readable_response` gives the JSON of a response with one member in each line and nothing hidden in it, up to
+  4,194,304 bytes. It reads back as the same values.
+
+`AnswerLine` can be cloned, and `PreviewError` can be cloned and compared.
+
+#### Tell which pack a plan is from, and which replies need their body
+
+`nolishido-pack` and `nolishido-engine` tell a program that sends the request of a plan what it has to know.
+
+- `VerifiedPack::is_same_as` says whether two loaded packs came from the same signed bytes. The same content signed
+  again is another pack.
+- `Plan::is_from` says whether a plan was made from a loaded pack, so a plan that waited can be made again after an
+  update.
+- `HttpReply::needs_body` says, from the status and the type, whether the body of a reply is read, and
+  `HttpReply::with_body` adds it later.
+- `NoReply::BodyTooLong` ends a run whose reply had a body over the limit, as `Run.TooLarge`.
+
+#### Write store files through to the drive, and let them shrink
+
+`nolishido-store` opens each file with `PRAGMA fullfsync`, so on macOS a commit ends when the drive has written it.
+Each commit takes longer there, about 20 ms: write many rows in one transaction.
+
+A file that it creates can give back the disk space of what is deleted from it, with `PRAGMA incremental_vacuum`, when
+its module asks for it; the file shrinks at the next checkpoint. A file made before opens as before.
+
+### Fixes
+
+- run each migration once when two opens happen at once
+
 ## 0.4.0 (2026-12-22)
 
 ### Breaking Changes

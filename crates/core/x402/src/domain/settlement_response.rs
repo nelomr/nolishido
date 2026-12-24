@@ -59,7 +59,7 @@ impl SettlementResponse {
         &self.network
     }
 
-    /// The code of the failure, when the server gives one. A reason that is no code is not given.
+    /// The reason that the server gives, when it is a code, also of a settlement that says success.
     #[must_use]
     pub fn error_reason(&self) -> Option<&str> {
         self.error_reason.as_deref()

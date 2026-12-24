@@ -12,13 +12,15 @@ pub enum X402Error {
     /// The text is not base64 of the standard alphabet with its padding.
     #[error("the text is not base64 with its padding")]
     NotBase64,
-    /// The text is not one JSON object in UTF-8, or an object in it repeats a name.
+    /// The text is not one JSON object in UTF-8, an object in it repeats a name, or it has 128 levels or more, a
+    /// number out of range or half of a surrogate pair.
     #[error("the text is not one JSON object with no repeated name")]
     NotPlainJson,
-    /// The message says another version of the protocol.
+    /// The version of the message is not the number 2, written `2`.
     #[error("the message is not of version 2 of the protocol")]
     OtherVersion,
-    /// A member that the message must have is missing, or has a value that its rule refuses.
+    /// A member that the message must have is missing or has a value that its rule refuses, or an object uses a name
+    /// that the reader of JSON keeps for itself.
     #[error("a member is missing or breaks its rule")]
     MemberRefused,
     /// The way to pay that was chosen is not one of the challenge that it was given with.

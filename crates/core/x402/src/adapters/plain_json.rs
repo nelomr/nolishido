@@ -15,7 +15,7 @@ use serde::{Deserialize, Deserializer};
 
 use crate::domain::X402Error;
 
-/// The text of `bytes`, once it is proved to be one JSON object in UTF-8 with no repeated name.
+/// The text of `bytes`, once it is proved to have nothing that [`X402Error::NotPlainJson`] names.
 pub(super) fn plain_object(bytes: &[u8]) -> Result<&str, X402Error> {
     let text = str::from_utf8(bytes).map_err(|_| X402Error::NotPlainJson)?;
     let mut json = serde_json::Deserializer::from_str(text);

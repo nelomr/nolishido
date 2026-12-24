@@ -9,7 +9,7 @@ use super::X402Error;
 /// The most characters of an amount: the digits of the largest number of 256 bits.
 const LONGEST_AMOUNT: usize = 78;
 
-/// How much a way to pay asks, as the exact text received.
+/// How much a way to pay asks, as the exact text received, with the escapes of JSON read.
 ///
 /// It does not say its unit: only the scheme and the network of its entry do. `10` can be ten of the smallest
 /// units of an asset or ten whole ones. It has no arithmetic and no equality: `10.5` and `10.50` are two texts.
@@ -26,7 +26,7 @@ impl Amount {
         }
     }
 
-    /// The text, with the characters received.
+    /// The text, with the escapes of JSON read; the message of the payment keeps them.
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

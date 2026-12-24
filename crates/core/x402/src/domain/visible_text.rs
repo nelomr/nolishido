@@ -13,8 +13,8 @@ pub(crate) fn is_visible_name(text: &str) -> bool {
     (1..=LONGEST_NAME).contains(&text.len()) && is_visible(text)
 }
 
-/// Whether every character of `text` is visible ASCII, from `!` to `~`: no space, and no character that is
-/// hidden, turns the direction of the text or looks like another one.
+/// Whether every character of `text` is visible ASCII, from `!` to `~`: no space, no character that is
+/// hidden or turns the direction of the text, and none of another script that looks like one of these.
 pub(crate) fn is_visible(text: &str) -> bool {
     text.bytes().all(|byte| byte.is_ascii_graphic())
 }

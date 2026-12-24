@@ -21,8 +21,8 @@ use crate::domain::{PaymentRequired, PaymentRequirements, PaymentSignature, X402
 /// # Errors
 ///
 /// [`X402Error::NotOffered`] when `accepted` is not one of the entries of `required`,
-/// [`X402Error::NotPlainJson`] when `payload` is not one JSON object with no repeated name, and
-/// [`X402Error::TooLong`] when the header would be over its limit.
+/// [`X402Error::NotPlainJson`] when `payload` has what that error names, and [`X402Error::TooLong`] when the
+/// header would be over its limit.
 pub fn write_payment_signature(
     required: &PaymentRequired,
     accepted: &PaymentRequirements,

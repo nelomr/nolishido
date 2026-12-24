@@ -105,14 +105,16 @@ impl PaymentRequirements {
     }
 
     /// The data of the scheme, when there is any: the JSON object, with the characters received. Its values are not
-    /// checked: they can hold any character, so they are not for a person.
+    /// checked, but for the two members that have a function of their own: they can hold any character, so they are
+    /// not for a person.
     #[must_use]
     pub fn extra(&self) -> Option<&str> {
         self.0.extra.as_deref()
     }
 }
 
-/// Says only the scheme, the network and the amount: the receiver and `extra` lead to who pays.
+/// Says only the scheme, the network and the amount: the receiver says who is paid, and `extra` can lead to who
+/// pays.
 impl fmt::Debug for PaymentRequirements {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter

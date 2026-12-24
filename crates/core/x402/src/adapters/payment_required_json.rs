@@ -16,13 +16,14 @@ use crate::domain::{
 /// The JSON text of the version of the protocol that is read and written.
 pub(super) const VERSION: &str = "2";
 
-/// Reads the value of a [`PaymentRequired::HEADER`] header. A way to pay with a value that breaks a rule is left
-/// out, and the others are given.
+/// Reads the value of a [`PaymentRequired::HEADER`] header. A way to pay that misses a member or breaks a rule is
+/// left out, and the others are given.
 ///
 /// # Errors
 ///
 /// [`X402Error`] when the header is over its limit, is not base64, does not hold one plain JSON object, is of
-/// another version of the protocol, or has no resource or no list of ways to pay.
+/// another version of the protocol, has no resource or no list of ways to pay, or has a resource whose address is
+/// missing or has a character that is not visible ASCII.
 pub fn parse_payment_required(header: &str) -> Result<PaymentRequired, X402Error> {
     let bytes = decoded_header(header)?;
     let challenge = JsonMembers::of(plain_object(&bytes)?)?;

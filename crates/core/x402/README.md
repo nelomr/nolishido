@@ -11,7 +11,7 @@ nothing. Nothing uses it and it is not published.
 - `write_payment_signature` writes the value of a `payment-signature` header: the resource, the way to pay and any
   extensions with the characters received, and the signed payload that you give.
 - `parse_settlement_response` reads the value of a `payment-response` header: success, transaction, network and the code
-  of a failure.
+  of the reason.
 
 ## Use
 
@@ -41,7 +41,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let required = parse_payment_required(&header)?;
     // Take the entry from `required` itself: an equal one of another challenge is refused.
-    let accepted = required.accepts().first().ok_or("no way to pay that can be read")?;
+    let accepted = required.accepts().first().ok_or("no way to pay that keeps the rules")?;
     assert_eq!(accepted.amount().as_str(), "10000");
 
     // What the scheme of the entry asks for, signed by somebody else.
@@ -68,16 +68,17 @@ read can still be too long to be paid.
 ## Limits
 
 - A header that is read has at most 16,384 characters, and one that is written at most 8,190.
-- A header is base64 of the standard alphabet with its padding, and holds one JSON object. It is refused when an object in
-  it repeats a name, or when its JSON is nested 128 levels deep or more.
+- A header is base64 of the standard alphabet with its padding, and holds one JSON object in UTF-8. It is refused when
+  an object in it repeats a name, or when its JSON is nested 128 levels deep or more, has a number out of range or half of a
+  surrogate pair.
 - An amount has at most 78 characters: a whole number with no sign and no leading zero, or such a number, a point and more
   digits.
 - A network is a CAIP-2 id.
-- A scheme, an asset, a receiver, a method, a flow, a transaction and the code of a failure have 1 to 256 visible ASCII
-  characters. The address of the resource is visible ASCII too, and is not parsed.
+- A scheme, an asset, a receiver, a method, a flow, a transaction and the code of a reason have 1 to 256 visible ASCII
+  characters. An empty transaction is read as none. The address of the resource is visible ASCII too, and is not parsed.
 - The seconds of a way to pay go from 1 to 4,294,967,295.
-- A way to pay that breaks a rule is left out. A challenge or a settlement that breaks one is refused. A reason of a failure
-  that is no code is read as none.
+- A way to pay that misses a member or breaks a rule is left out. A challenge or a settlement that breaks one is refused. A
+  reason that is no code is read as none.
 
 ## Licence
 

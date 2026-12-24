@@ -56,13 +56,14 @@ impl PaymentRequired {
             .any(|entry| std::ptr::eq(entry, accepted))
     }
 
-    /// The address of the resource, as the server wrote it. It is not parsed.
+    /// The address of the resource, with the escapes of JSON read; the message of the payment keeps them. It is not
+    /// parsed.
     #[must_use]
     pub fn resource_url(&self) -> &str {
         &self.resource_url
     }
 
-    /// The ways to pay that can be read, in the order received. There can be none.
+    /// The ways to pay that keep the rules, in the order received. There can be none.
     #[must_use]
     pub fn accepts(&self) -> &[PaymentRequirements] {
         &self.accepts

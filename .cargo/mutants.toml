@@ -118,6 +118,7 @@ examine_globs = [
   "crates/core/store/src/adapters/wal_journal.rs",
   "crates/core/store/src/adapters/connection_authorizer.rs",
   "crates/core/store/src/adapters/store_connection.rs",
+  "crates/core/store/src/adapters/schema_migrations.rs",
   "crates/core/updater/src/domain/artifact_check.rs",
   "crates/core/updater/src/domain/checked_artifact.rs",
   "crates/core/updater/src/domain/release_manifest.rs",

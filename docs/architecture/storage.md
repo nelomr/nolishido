@@ -11,12 +11,18 @@ SurrealDB; revised the same day after the architecture audit.
   `bundled-sqlcipher-vendored-openssl` (target-specific dependency).
 - Migrations: a small runner of our own in `crates/core/store` over `PRAGMA user_version` (one `user_version`
   per database file). Each module embeds its migrations in its code as an ordered list of SQL texts; a
-  migration's position is its index + 1. The runner applies every pending position in order, each in its
-  own transaction that also sets `user_version` to that position, so a step and its version commit together.
-  There are no down migrations. A file whose `user_version` is above the number of migrations the module
-  knows is refused with `NewerSchema` and its data does not change. A failing step rolls back and the error
-  (`Migration`) names its position. Migration SQL holds no `BEGIN` or `COMMIT` (the runner owns the
-  transaction); what a store connection refuses is refused there too.
+  migration's position is its index + 1. The runner applies every pending position in order, each in its own
+  transaction that also sets `user_version` to that position, so a step and its version commit together. That
+  transaction takes the write lock first and reads `user_version` again under it, so two opens at once run
+  each migration once. An open that has one to apply waits some 5 seconds for the lock, and then answers
+  `Sqlite(DatabaseBusy)`; with none it takes no lock. On a new file it can answer that at once, since SQLite
+  does not wait while the file changes to WAL. There are no down migrations. A file whose `user_version` is
+  above the number of migrations the module knows is refused with `NewerSchema` and its data does not change.
+  A failing step rolls back and the error (`Migration`) names its position. Migration SQL holds no `BEGIN` or
+  `COMMIT` (the runner owns the transaction); what a store connection refuses is refused there too. Foreign
+  keys stay checked in a migration, since `PRAGMA foreign_keys` does nothing in a transaction: to drop a table
+  deletes its rows first, and `ON DELETE` acts on those that refer to it: `CASCADE` deletes them, `SET NULL`
+  and `SET DEFAULT` change them.
 - WAL: every file is opened with `journal_mode=WAL`, `synchronous=FULL` and `fullfsync=ON`, on every open,
   because the last two are not stored in the file. In WAL, `FULL` keeps committed transactions across a power
   loss; `NORMAL` may roll back the latest ones. On macOS that holds only with `fullfsync`, which makes a
@@ -53,6 +59,9 @@ a lock file of its own can get a later SQLCipher 4.
 - Each persisting module owns one file with its own migrations, at
   `<app data dir>/<trust domain id>/<module>.db`. The caller passes the app data dir; the store creates
   the trust domain's subdirectory. Membership in a trust domain is the directory itself: no manifest.
+- A copy of a file is made with every connection to it closed, and with its `-wal` if there is one. To put it
+  back, close every connection and first delete the file that it replaces with its `-wal` and its `-shm`: an
+  old `-wal` would be written over the copy, and can break it.
 - `FilesExist` (decides whether a missing master key is an error or a first-run creation): true when any
   `*.db` exists in the trust domain's own subdirectory (`-wal` and `-shm` are ignored). Files of another
   trust domain never count, so a vertical's first open is not blocked by the app's files.
@@ -93,7 +102,8 @@ a lock file of its own can get a later SQLCipher 4.
 - File key derivation: HKDF-SHA256 (RFC 5869) with an empty salt, the trust domain's master key as input key
   material, info `nolishido-store-file-key/v1/<trust domain id>/<file id>` (`v1` is the derivation version)
   and a 32-byte output, via `aws-lc-rs`. Implemented in `crates/core/vault` (`src/adapters/hkdf_file_key.rs`,
-  `src/domain/file_key_info.rs`). File keys are never stored or logged.
+  `src/domain/file_key_info.rs`). File keys are never stored or logged. So the bundle id, a trust domain and a
+  file id never change after a release: each leads to another key.
 - Keychain service name: the bundle id for every item (`<bundle id>` for each app, and
   `com.nolishido.shell` for the neutral shell, so apps with distinct bundle ids never share entries).
 - Keychain item (one per trust domain): account `master-key.<trust domain id>`, service the bundle id.

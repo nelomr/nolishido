@@ -60,12 +60,13 @@ each system.
 
 - **One `Vault` for each process, and one process for each bundle id.** Two that start at the same time can each make a
   master key. The last one written stays, and the files made with the other never open again.
+- **Never change the bundle id, a trust domain or a file id after a release.** Each leads to another key.
 - **A lost master key is lost.** There is no backup and no way to recover it. It is lost with its keychain item, for
   example when the system is installed again, or when the files are moved to another machine without it. The files of its
   trust domain never open again.
 - **A lost master key is not replaced while files exist.** The answer is `VaultError::MissingMasterKey`. The caller says
-  whether files exist, with `FilesExist`: `No` when there are some makes a new key, and they never open again.
-  `nolishido-store` looks at the folder and says it.
+  whether files exist, with `FilesExist`: `No` when there are some and the master key is missing makes a new key, and they
+  never open again. `nolishido-store` looks at the folder and says it.
 - **Windows** limits an item to 2,560 bytes. It has room for at least 60 files in each trust domain. With one more than
   fit, the answer is `VaultError::KeychainUnavailable`. The items stay on the machine and do not roam.
 

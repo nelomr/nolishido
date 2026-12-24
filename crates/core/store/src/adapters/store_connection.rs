@@ -31,7 +31,8 @@ impl StoreConnection {
         Self { connection }
     }
 
-    /// The connection, for reads and statements that need no `&mut`.
+    /// The connection, for reads and statements that need no `&mut`. Its own `Debug` prints the path of
+    /// the file.
     #[must_use]
     pub fn connection(&self) -> &Connection {
         &self.connection

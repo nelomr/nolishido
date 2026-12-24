@@ -53,7 +53,9 @@ fn add_note(folder: &Path, vault: &dyn KeyProvider) -> Result<(), Box<dyn Error>
 }
 ```
 
-`vault` is a `Vault` of `nolishido-vault`, whose README says how to make it. A program has one.
+`vault` is a `Vault` of `nolishido-vault`, whose README says how to make it. A program has one, and runs one process for
+each bundle id: two that start at the same time can each make a master key, and the files made with one of them never
+open again.
 
 `Store::open` and every statement hold their thread. In async code, run them where blocking is allowed.
 
@@ -62,7 +64,13 @@ fn add_note(folder: &Path, vault: &dyn KeyProvider) -> Result<(), Box<dyn Error>
 - **Durability.** Files are opened in WAL mode, with `synchronous = FULL` and `fullfsync = ON`: what is committed stays
   after a power cut, if the drive does what it is asked. On macOS a commit takes some 20 ms, so write many rows in one
   transaction.
-- **Disk space.** What is deleted leaves free pages in the file. On the files that this version creates, the module
+- **Names are for ever.** The bundle id, the trust domain and the module name lead to the key. A changed bundle id makes
+  the files of the same folder unreadable until it is changed back; with a changed folder, trust domain or module name
+  the program sees an empty store and no error, and the old file stays where it was.
+- **Copies.** Close every connection to the file, then copy it, with its `-wal` if there is one. To put a copy back,
+  close every connection and first delete the file that it replaces with its `-wal` and its `-shm`: an old `-wal` would
+  be written over the copy, and can break it. A copy opens only with the same master key, trust domain and module name.
+- **Disk space.** What is deleted leaves free pages in the file. On the files that this crate creates, the module
   gives them back to the disk with `PRAGMA incremental_vacuum`, read to its last row. The file shrinks at the next
   complete checkpoint, at the latest when the last connection closes.
 - **Refused.** `ATTACH`, `VACUUM` and `VACUUM INTO` fail on the connection and in a migration. So do, when they are given
@@ -81,7 +89,11 @@ fn add_note(folder: &Path, vault: &dyn KeyProvider) -> Result<(), Box<dyn Error>
 
 - Add new ones at the end. Never change, move or take away one that was released: a file remembers only how many have run.
 - Write no `BEGIN` and no `COMMIT`: the store opens and ends the transaction.
-- `PRAGMA foreign_keys` does nothing in a migration, since it runs in a transaction.
+- `PRAGMA foreign_keys` does nothing in a migration, since it runs in a transaction. So they stay checked: `DROP TABLE`
+  first deletes the rows of the table, and `ON DELETE` acts: with `CASCADE` the rows that refer to it go too, and with
+  `SET NULL` or `SET DEFAULT` they lose what they referred to. To rebuild such a table, save those rows first.
+- Two opens of one file at once run each migration once. The second waits for the first, up to some 5 seconds. After that,
+  or at once when the file is new, it can answer `StoreError::Sqlite(ErrorCode::DatabaseBusy)`: try it again.
 
 ## What the build needs
 
@@ -90,8 +102,8 @@ fn add_note(folder: &Path, vault: &dyn KeyProvider) -> Result<(), Box<dyn Error>
 - On any other system, OpenSSL is built from source too, which needs Perl and make (nmake with MSVC).
 - `rusqlite` is asked for in one exact version, 0.44.0. A program that needs another one, or another
   `libsqlite3-sys`, does not resolve. A new version of it here is a new minor version.
-- Leave `LIBSQLITE3_SYS_USE_PKG_CONFIG`, `LIBSQLITE3_FLAGS` and, on macOS, the `OPENSSL_` variables unset: they change
-  which SQLCipher or which cryptography is used.
+- Leave `LIBSQLITE3_SYS_USE_PKG_CONFIG`, `LIBSQLITE3_FLAGS`, `OPENSSL_NO_VENDOR` and, on macOS, the other `OPENSSL_`
+  variables unset: they change which SQLCipher or which cryptography is used.
 
 A program that ships this crate ships SQLCipher too, and OpenSSL where it is built. Their licences ask for a notice.
 
@@ -107,11 +119,16 @@ that this crate does not know is refused, and nothing is changed. See the
 - **Protected**: the content of the file and of its WAL, against whoever has the files and not the keychain.
 - **Not protected**: the names of the trust domains and of the modules, and the size and the dates of the files.
 - **Not noticed**: a file that is replaced by an older copy of itself.
+- **The guard is against mistakes.** Do not run SQL written by others on the connection, nor open files that come from
+  others. The engine is SQLCipher 4 (4.21.0 when this was published), and its files have format 4.
 - **Not protected** either: from a program that runs as the same user and can read the keychain, or the memory of the
   process. Rows, pages and keys are in memory while a file is open, and are not all wiped after it.
 - **A lost master key** means that the files are lost, with no way to recover them. `Store::open` answers
-  `StoreError::Vault(VaultError::MissingMasterKey)` and changes nothing. To begin again, delete the folder of the trust
-  domain.
+  `StoreError::Vault(VaultError::MissingMasterKey)` and changes nothing. Before deleting anything, make sure that the
+  bundle id and the user of the system are the same as before: with another bundle id or user and the same folder the
+  answer is the same, or `StoreError::WrongKey` if that one has a master key of its own, and the key is not lost. With
+  another folder, trust domain or module name there is no error: `Store::open` makes a new, empty file, and the old one
+  stays where it was. To begin again, delete the folder of the trust domain.
 - Files are created with the default permissions of the system.
 - No error of this crate holds a key, a path or the text of a statement, and it logs none of them. An error of `rusqlite`,
   from a statement of the caller, can hold that text.

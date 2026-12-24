@@ -45,7 +45,9 @@ impl Store {
     ///
     /// [`StoreError`] when the vault refuses the file key, the key is wrong, the cipher format
     /// version is not the engine's, the schema of the file is newer than `migrations`, a migration
-    /// fails, or the directory or the engine fails.
+    /// fails, or the directory or the engine fails. While another connection writes to the file, it can
+    /// be [`StoreError::Sqlite`] with `ErrorCode::DatabaseBusy`: after some 5 seconds of waiting, or at
+    /// once when the file is new. The open can be tried again.
     pub fn open(
         dir: &Path,
         module: ModuleName,

@@ -14,11 +14,13 @@ pub(crate) trait HostClient: Sync {
     /// The head of a reply, with its body still to read.
     type Reply: HostReply;
 
-    /// The reply of `host` to a `GET` of `path`, which has its query and may take `time_limit` in all.
+    /// The reply of `host` to a `GET` of `path`, which has its query, carries `payment` when there is one, and
+    /// may take `time_limit` in all.
     fn get(
         &self,
         host: &str,
         path: &str,
+        payment: Option<&str>,
         time_limit: Duration,
     ) -> impl Future<Output = Result<Self::Reply, RequestError>> + Send;
 }
@@ -34,6 +36,12 @@ pub(crate) trait HostReply: Send {
     /// The `Retry-After`, when it can be read.
     fn retry_after(&self) -> Option<&str>;
 
+    /// The `payment-required`, when the client gives it.
+    fn payment_required(&self) -> Option<&str>;
+
+    /// The `payment-response`, when the client gives it.
+    fn payment_response(&self) -> Option<&str>;
+
     /// The whole body, of at most `most` bytes.
     fn body(self, most: usize) -> impl Future<Output = Result<Vec<u8>, RequestError>> + Send;
 }
@@ -45,10 +53,15 @@ impl HostClient for GivenHostClient {
         &self,
         host: &str,
         path: &str,
+        payment: Option<&str>,
         time_limit: Duration,
     ) -> Result<Reply, RequestError> {
+        let mut request = Request::new(path, time_limit);
+        if let Some(payment) = payment {
+            request = request.with_payment_signature(payment);
+        }
         // The method of the client itself, which stands before that of the trait.
-        GivenHostClient::get(self, host, &Request::new(path, time_limit)).await
+        GivenHostClient::get(self, host, &request).await
     }
 }
 
@@ -63,6 +76,14 @@ impl HostReply for Reply {
 
     fn retry_after(&self) -> Option<&str> {
         Reply::retry_after(self)
+    }
+
+    fn payment_required(&self) -> Option<&str> {
+        Reply::payment_required(self)
+    }
+
+    fn payment_response(&self) -> Option<&str> {
+        Reply::payment_response(self)
     }
 
     async fn body(self, most: usize) -> Result<Vec<u8>, RequestError> {

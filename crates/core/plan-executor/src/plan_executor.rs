@@ -2,15 +2,16 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The run of a plan: its request goes to the host of its pack, and one run comes back.
+//! The run of a plan: its request goes to the host of its pack, and one run comes back, or the unpaid request
+//! for who may pay.
 
-use nolishido_engine::{NoReply, Plan, Run};
+use nolishido_engine::{Plan, Run};
 use nolishido_https_client::{GivenHostClient, RequestError};
 use nolishido_pack::VerifiedPack;
 use nolishido_trust::Clock;
 
 use crate::host_client::HostClient;
-use crate::planned_reply::reply_to;
+use crate::payable_run::{PaidRun, PayableRun, UnpaidRequest, paid_run_over, payable_run_over};
 
 #[cfg(test)]
 mod tests;
@@ -51,22 +52,62 @@ impl PlanExecutor {
     pub async fn run(&self, plan: Plan, pack: &VerifiedPack, clock: &(dyn Clock + Sync)) -> Run {
         run_over(&self.client, plan, pack, clock).await
     }
+
+    /// As [`Self::run`], for who may pay: when the host answers 402 and says its terms, the run does not end and
+    /// the unpaid request comes back. Nothing is paid here. All that [`Self::run`] says of the pack, the task,
+    /// the limits and the receipt holds.
+    ///
+    /// # Panics
+    ///
+    /// As [`Self::run`].
+    pub async fn run_payable(
+        &self,
+        plan: Plan,
+        pack: &VerifiedPack,
+        clock: &(dyn Clock + Sync),
+    ) -> PayableRun {
+        payable_run_over(&self.client, plan, pack, clock).await
+    }
+
+    /// Sends `unpaid` once more, with `payment` as the value of its `payment-signature` header, and ends its run.
+    /// Load `pack` again right before this call: when its signed bytes are not those that the plan was made from,
+    /// nothing is sent. If it does not load, end the request with [`UnpaidRequest::into_run`].
+    ///
+    /// Nobody checks here that the payment fits the terms. A text that is not 1 to 8,190 characters of base64 is
+    /// not sent. If the host asks for a payment again, its new terms are not given.
+    ///
+    /// Only [`Failure::NotSent`] says that the payment did not leave: after any other outcome never sign another
+    /// at once, since the money may have moved.
+    ///
+    /// Write a note before this call, with the payment or how to find it: if the future is dropped after the
+    /// request left, or the program ends, nothing else says that it was sent. All that [`Self::run`] says of the
+    /// task and the limits holds; these 30 seconds are of this request alone.
+    ///
+    /// # Panics
+    ///
+    /// As [`Self::run`].
+    ///
+    /// [`Failure::NotSent`]: nolishido_engine::Failure::NotSent
+    pub async fn run_with_payment(
+        &self,
+        unpaid: UnpaidRequest,
+        payment: &str,
+        pack: &VerifiedPack,
+        clock: &(dyn Clock + Sync),
+    ) -> PaidRun {
+        paid_run_over(&self.client, unpaid, payment, pack, clock).await
+    }
 }
 
-/// The run of `plan` over `client`, which is asked nothing when the plan was made from other signed bytes than
-/// those of `pack`.
+/// The run of `plan` over `client` for who does not pay: a request that is asked to be paid ends with no payment.
 async fn run_over(
     client: &impl HostClient,
     plan: Plan,
     pack: &VerifiedPack,
     clock: &(dyn Clock + Sync),
 ) -> Run {
-    let is_in_force = plan.is_from(pack);
-    let request = plan.into_request();
-    let reply = if is_in_force {
-        reply_to(client, &request).await
-    } else {
-        Err(NoReply::NotSent)
-    };
-    request.finish(reply, clock.now())
+    match payable_run_over(client, plan, pack, clock).await {
+        PayableRun::Ended(run) => run,
+        PayableRun::PaymentAsked(unpaid) => unpaid.into_run(clock),
+    }
 }

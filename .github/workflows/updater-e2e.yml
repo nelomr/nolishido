@@ -1,11 +1,10 @@
 name: Updater end to end
 
-# Trial, never merged: what macOS does with a keychain item when the program that made it is replaced
-# by its next build. A small C program makes the calls the keychain adapter ends in, on the default
-# keychain of the user. Two builds that differ in one constant take turns at one path. User interaction
-# is turned off, so a question comes back as an error; one last read allows it, under a time limit, to
-# see whether the system would ask. Every key and keychain is a throwaway of the job. The results are
-# printed and never fail the job.
+# Trial, never merged: what the calls of the macOS file keychain answer when the file cannot be opened,
+# and which of them can replace an item. A small C program runs a list of steps in one process, on the
+# default keychain of the user, as the keychain adapter does. Questions are turned off, so one comes
+# back as an error; the last cases allow them, under a time limit, to see whether the system would ask.
+# Every key and keychain is a throwaway of the job. The results are printed and never fail the job.
 on:
   workflow_dispatch:
 
@@ -13,11 +12,11 @@ permissions:
   contents: read
 
 jobs:
-  keychain-after-update:
+  keychain-that-does-not-open:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, macos-26, macos-15]
+        os: [macos-26, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 15
     defaults:
@@ -37,68 +36,176 @@ jobs:
           cat > "$WORK/probe.c" <<'EOF'
           #include <CoreFoundation/CoreFoundation.h>
           #include <Security/Security.h>
+          #include <errno.h>
           #include <signal.h>
           #include <stdio.h>
+          #include <stdlib.h>
           #include <string.h>
+          #include <sys/resource.h>
+          #include <sys/stat.h>
+          #include <sys/time.h>
           #include <unistd.h>
 
           __attribute__((used)) static const char build[] = "probe build " BUILD;
+          static const char service[] = "test.keychain-trial";
+          static const char *account;
+          static SecKeychainRef keychain;
+          static SecKeychainItemRef item;
+          static struct rlimit files;
+          static mode_t mode;
 
           static void waited(int signal_number) {
             (void)signal_number;
-            static const char text[] = "WAITED: no answer within the time limit\n";
+            static const char text[] = "WAITED\n";
             write(STDOUT_FILENO, text, sizeof text - 1);
             _exit(3);
           }
 
-          static int report(const char *call, OSStatus status) {
-            const char *name = "other";
+          static const char *name_of(OSStatus status) {
             switch (status) {
-              case errSecSuccess: name = "errSecSuccess"; break;
-              case errSecInteractionNotAllowed: name = "errSecInteractionNotAllowed"; break;
-              case errSecAuthFailed: name = "errSecAuthFailed"; break;
-              case errSecItemNotFound: name = "errSecItemNotFound"; break;
-              case errSecDuplicateItem: name = "errSecDuplicateItem"; break;
-              case errSecUserCanceled: name = "errSecUserCanceled"; break;
-              case errSecNoDefaultKeychain: name = "errSecNoDefaultKeychain"; break;
+              case errSecSuccess: return "ok";
+              case errSecInteractionNotAllowed: return "errSecInteractionNotAllowed";
+              case errSecAuthFailed: return "errSecAuthFailed";
+              case errSecItemNotFound: return "errSecItemNotFound";
+              case errSecDuplicateItem: return "errSecDuplicateItem";
+              case errSecNoSuchKeychain: return "errSecNoSuchKeychain";
+              case errSecInvalidKeychain: return "errSecInvalidKeychain";
+              case errSecNoDefaultKeychain: return "errSecNoDefaultKeychain";
+              case errSecNotAvailable: return "errSecNotAvailable";
+              case errSecReadOnly: return "errSecReadOnly";
+              case errSecInvalidItemRef: return "errSecInvalidItemRef";
+              case errSecErrnoBase + EMFILE: return "errno EMFILE";
+              case errSecErrnoBase + EACCES: return "errno EACCES";
+              case errSecErrnoBase + ENOENT: return "errno ENOENT";
+              case CSSMERR_DL_OS_ACCESS_DENIED: return "CSSMERR_DL_OS_ACCESS_DENIED";
+              case CSSMERR_DL_DATASTORE_DOESNOT_EXIST: return "CSSMERR_DL_DATASTORE_DOESNOT_EXIST";
             }
-            printf("%s=%d %s; ", call, (int)status, name);
-            return status == errSecSuccess ? 0 : 1;
+            return "other";
           }
 
-          /* probe read|read-asking|set|delete <account> */
-          int main(int argc, char **argv) {
-            if (argc != 3) return 2;
-            const char *action = argv[1], *account = argv[2], *service = "test.keychain-trial";
-            const char *secret = "throwaway-" BUILD;
-            int asking = strcmp(action, "read-asking") == 0;
-            signal(SIGALRM, waited);
-            alarm(asking ? 15 : 30);
-            if (!asking && SecKeychainSetUserInteractionAllowed(false) != errSecSuccess) return 2;
-            SecKeychainRef keychain = NULL;
-            OSStatus status = SecKeychainCopyDomainDefault(kSecPreferencesDomainUser, &keychain);
-            if (status != errSecSuccess) return report("default", status);
-            if (strcmp(action, "delete") == 0) {
-              SecKeychainItemRef item = NULL;
-              status = SecKeychainFindGenericPassword(keychain, (UInt32)strlen(service), service,
-                  (UInt32)strlen(account), account, NULL, NULL, &item);
-              if (status != errSecSuccess) return report("find", status);
-              return report("delete", SecKeychainItemDelete(item));
-            }
+          static void report(const char *step, OSStatus status) {
+            printf("%s %d %s; ", step, (int)status, name_of(status));
+            fflush(stdout);
+          }
+
+          static OSStatus find(const char *step) {
             UInt32 length = 0;
             void *data = NULL;
-            SecKeychainItemRef item = NULL;
-            status = SecKeychainFindGenericPassword(keychain, (UInt32)strlen(service), service,
+            OSStatus status = SecKeychainFindGenericPassword(keychain, (UInt32)strlen(service), service,
                 (UInt32)strlen(account), account, &length, &data, &item);
-            int result = report("find", status);
+            report(step, status);
             if (status == errSecSuccess) printf("value=%.*s; ", (int)length, (const char *)data);
-            if (strcmp(action, "set") != 0) return result;
-            if (status == errSecSuccess) {
-              return report("modify", SecKeychainItemModifyAttributesAndData(item, NULL,
-                  (UInt32)strlen(secret), secret));
+            return status;
+          }
+
+          static void add(const char *value) {
+            report("add", SecKeychainAddGenericPassword(keychain, (UInt32)strlen(service), service,
+                (UInt32)strlen(account), account, (UInt32)strlen(value), value, NULL));
+          }
+
+          static void modify(const char *value) {
+            report("modify", SecKeychainItemModifyAttributesAndData(item, NULL, (UInt32)strlen(value), value));
+          }
+
+          static void wait_until(double when) {
+            struct timeval now;
+            do gettimeofday(&now, NULL);
+            while ((double)now.tv_sec + (double)now.tv_usec / 1e6 < when);
+          }
+
+          /* Every step that makes a trouble has one that ends it. */
+          static int trouble(const char *step) {
+            const char *path = getenv("KEYCHAIN_PATH");
+            char away[1024];
+            struct stat info;
+            struct rlimit none;
+            snprintf(away, sizeof away, "%s.away", path);
+            int result = 0;
+            if (strcmp(step, "no-files") == 0) {
+              int next = dup(STDOUT_FILENO);
+              close(next);
+              getrlimit(RLIMIT_NOFILE, &files);
+              none = files;
+              none.rlim_cur = (rlim_t)next;
+              result = setrlimit(RLIMIT_NOFILE, &none);
+            } else if (strcmp(step, "files") == 0) {
+              result = setrlimit(RLIMIT_NOFILE, &files);
+            } else if (strcmp(step, "no-permission") == 0) {
+              stat(path, &info);
+              mode = info.st_mode & 07777;
+              result = chmod(path, 0);
+            } else if (strcmp(step, "permission") == 0) {
+              result = chmod(path, mode);
+            } else if (strcmp(step, "away") == 0) {
+              result = rename(path, away);
+            } else if (strcmp(step, "back") == 0) {
+              if (access(path, F_OK) == 0) printf("(a new file was there) ");
+              result = rename(away, path);
+            } else {
+              return 0;
             }
-            return report("add", SecKeychainAddGenericPassword(keychain, (UInt32)strlen(service), service,
-                (UInt32)strlen(account), account, (UInt32)strlen(secret), secret, NULL));
+            printf("[%s%s] ", step, result == 0 ? "" : " FAILED");
+            return 1;
+          }
+
+          /* probe <account> <step>... ; the first step is quiet or asking */
+          int main(int argc, char **argv) {
+            if (argc < 3) return 2;
+            account = argv[1];
+            signal(SIGALRM, waited);
+            alarm(strcmp(argv[2], "asking") == 0 ? 10 : 60);
+            for (int i = 2; i < argc; i++) {
+              const char *step = argv[i];
+              const char *value = strchr(step, '=');
+              value = value ? value + 1 : "";
+              if (trouble(step)) continue;
+              if (strcmp(step, "asking") == 0) {
+                printf("[questions allowed] ");
+              } else if (strcmp(step, "quiet") == 0) {
+                if (SecKeychainSetUserInteractionAllowed(false) != errSecSuccess) return 2;
+              } else if (strcmp(step, "default") == 0) {
+                OSStatus status = SecKeychainCopyDomainDefault(kSecPreferencesDomainUser, &keychain);
+                if (status != errSecSuccess) report("default", status);
+              } else if (strncmp(step, "sleep=", 6) == 0) {
+                printf("[%s s] ", value);
+                sleep((unsigned)atoi(value));
+              } else if (strncmp(step, "start=", 6) == 0) {
+                wait_until(atof(value));
+              } else if (keychain == NULL) {
+                printf("%s not run, no keychain; ", step);
+              } else if (strcmp(step, "find") == 0) {
+                find("find");
+              } else if (strcmp(step, "peek") == 0) {
+                report("find without data", SecKeychainFindGenericPassword(keychain, (UInt32)strlen(service),
+                    service, (UInt32)strlen(account), account, NULL, NULL, &item));
+              } else if (strncmp(step, "add=", 4) == 0) {
+                add(value);
+              } else if (strncmp(step, "modify=", 7) == 0) {
+                if (item) modify(value); else printf("modify not run, no item; ");
+              } else if (strncmp(step, "set=", 4) == 0) {
+                if (find("set: find") == errSecSuccess) modify(value); else add(value);
+              } else if (strcmp(step, "status") == 0) {
+                SecKeychainStatus state = 0;
+                OSStatus status = SecKeychainGetStatus(keychain, &state);
+                report("status", status);
+                if (status == errSecSuccess) printf("%s; ", state & kSecUnlockStateStatus ? "unlocked" : "locked");
+              } else if (strcmp(step, "unlock") == 0) {
+                report("unlock", SecKeychainUnlock(keychain, 0, NULL, FALSE));
+              } else if (strcmp(step, "lock") == 0) {
+                report("lock", SecKeychainLock(keychain));
+              } else if (strcmp(step, "settings") == 0) {
+                SecKeychainSettings settings = { SEC_KEYCHAIN_SETTINGS_VERS1, false, false, 0 };
+                report("settings", SecKeychainCopySettings(keychain, &settings));
+              } else if (strcmp(step, "handle") == 0) {
+                CSSM_DL_DB_HANDLE handle;
+                report("handle", SecKeychainGetDLDBHandle(keychain, &handle));
+              } else {
+                printf("unknown step %s; ", step);
+              }
+              fflush(stdout);
+            }
+            printf("\n");
+            return 0;
           }
           EOF
           for build in 1 2; do
@@ -150,91 +257,198 @@ jobs:
             codesign -d -vvv "$WORK/$program" 2>&1 | grep -E '^(CDHash|Identifier|Signature|Authority|TeamIdentifier)='
           done
 
-      - name: Try each keychain with each signature
+      - name: Run the cases
         run: |
           set +e
           results="$WORK/results.md"
-          printf '| Keychain | Signature | Step | Exit | Result |\n| --- | --- | --- | --- | --- |\n' > "$results"
-          installed="$WORK/installed/probe"
-          mkdir -p "$WORK/installed"
-          cdhash() { codesign -d -vvv "$WORK/$1" 2>&1 | sed -n 's/^CDHash=//p'; }
-          # Puts a build at the one path, as an update does, and runs it.
-          try() {
-            local step=$1 build=$2 action=$3 account=$4 output code
-            rm -f "$installed"
-            cp "$WORK/$signature-$build" "$installed"
-            output=$("$installed" "$action" "$account")
-            code=$?
-            echo "$(date '+%H:%M:%S') [$place, $signature] $step: exit $code, $output"
-            echo "| $place | $signature | $step | $code | $output |" >> "$results"
-          }
-          # Prints the attributes and access lists of the trial keychain, without any secret.
-          lists() {
-            echo "-- access lists: $1"
-            security dump-keychain -a "$keychain" 2>&1 \
-              | grep -E '"acct"|authorizations|description|requirement|applications'
-          }
+          one="$WORK/certificate-1"
+          two="$WORK/certificate-2"
+          other="$WORK/adhoc-1"
+          count=0
           login=$(security default-keychain -d user | xargs)
-          echo "Default keychain of the machine: $login"
-          for place in temporary library login; do
-            case "$place" in
-              temporary) keychain="$WORK/trial.keychain-db" ;;
-              library) keychain="$HOME/Library/Keychains/trial.keychain-db" ;;
-              login) keychain="$login" ;;
-            esac
-            if [ "$place" != login ]; then
-              security create-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
-              security set-keychain-settings "$keychain"
-              security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$keychain"
-            fi
-            security default-keychain -d user -s "$keychain"
-            security default-keychain -d user
-            for signature in certificate adhoc; do
-              echo "::group::$place, $signature"
-              a="$signature-a"
-              try "build 1 writes" 1 set "$a"
-              try "build 1 reads" 1 read "$a"
-              if [ "$place" != login ]; then lists "after build 1 wrote"; fi
-              try "build 2 reads" 2 read "$a"
-              try "build 1 reads again" 1 read "$a"
-              try "build 2 replaces (find, then modify or add)" 2 set "$a"
-              try "build 1 reads after that" 1 read "$a"
-              try "build 2 deletes" 2 delete "$a"
-              try "build 2 writes anew" 2 set "$a"
-              try "build 2 reads its own" 2 read "$a"
-              try "build 1 reads that of build 2" 1 read "$a"
-              if [ "$place" != login ]; then
-                b="$signature-b"
-                try "second item: build 1 writes" 1 set "$b"
-                security set-generic-password-partition-list -s test.keychain-trial -a "$b" \
-                  -S "cdhash:$(cdhash "$signature-1"),cdhash:$(cdhash "$signature-2")" \
-                  -k "$KEYCHAIN_PASSWORD" "$keychain" > /dev/null
-                echo "set-generic-password-partition-list: exit $?"
-                try "second item: build 2 reads, its hash added to the partition list" 2 read "$b"
-                try "second item: build 1 reads, both hashes in the list" 1 read "$b"
-                lists "at the end"
-              fi
-              c="$signature-c"
-              try "third item: build 1 writes" 1 set "$c"
-              try "third item: build 2 reads, questions allowed, 15 s" 2 read-asking "$c"
-              echo "::endgroup::"
+          library="$HOME/Library/Keychains/trial.keychain-db"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$library"
+          security set-keychain-settings "$library"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$library"
+          ls -l "$login" "$library"
+
+          use() {
+            place=$1
+            if [ "$place" = login ]; then KEYCHAIN_PATH=$login; else KEYCHAIN_PATH=$library; fi
+            export KEYCHAIN_PATH
+            security default-keychain -d user -s "$KEYCHAIN_PATH"
+            file_mode=$(stat -f %Lp "$KEYCHAIN_PATH")
+          }
+          # Whatever a case did, the next one starts from a file that is in its place and opens.
+          restore() {
+            if [ -e "$KEYCHAIN_PATH.away" ]; then mv -f "$KEYCHAIN_PATH.away" "$KEYCHAIN_PATH"; fi
+            chmod "$file_mode" "$KEYCHAIN_PATH"
+          }
+          row() {
+            echo "$(date '+%H:%M:%S') [$place] $1: $2"
+            echo "| $place | $1 | $2 |" >> "$results"
+          }
+          section() {
+            echo "== $1"
+            printf '\n### %s\n\n| Keychain | Case | Answers, in order |\n| --- | --- | --- |\n' "$1" >> "$results"
+          }
+          # A fresh item with the value first, written and read by build 1; its name goes to $account.
+          fresh() {
+            local output
+            count=$((count + 1))
+            account="$place-$count"
+            output=$("$one" "$account" quiet default add=first find)
+            case "$output" in *'value=first'*) ;; *) row "PREPARATION FAILED" "$output" ;; esac
+          }
+          # One case: a fresh item, the steps in one process, then what a new process of build 1 reads.
+          try() {
+            local title=$1 program=$2 output after
+            shift 2
+            fresh
+            output=$("$program" "$account" "$@")
+            restore
+            after=$("$one" "$account" quiet default find)
+            row "$title" "$output **then, new process:** $after"
+          }
+
+          : > "$results"
+          section "1 and 2. Find when the file does not open, and again when it does"
+          for place in library login; do
+            use "$place"
+            try "all well" "$one" quiet default find find
+            for pair in "no-permission permission" "no-files files" "away back"; do
+              read -r begin end <<< "$pair"
+              try "$begin before the find" "$one" quiet default "$begin" find find "$end" find
+              try "$begin before the default keychain is asked for" "$one" quiet "$begin" default find "$end" default find
+              try "$begin just after a good find" "$one" quiet default find "$begin" find find "$end" find
+              try "$begin 17 s after a good find" "$one" quiet default find sleep=17 "$begin" find find find find "$end" find
             done
           done
+
+          section "3. The loss"
+          for place in library login; do
+            use "$place"
+            for pair in "no-permission permission" "no-files files" "away back"; do
+              read -r begin end <<< "$pair"
+              try "$begin, a find, trouble gone, find then modify or add" "$one" quiet default "$begin" find "$end" set=second
+              try "$begin, find then modify or add inside the trouble" "$one" quiet default "$begin" set=second "$end" find
+            done
+          done
+
+          section "4. Telling did not open from not there"
+          for place in library login; do
+            use "$place"
+            for call in status unlock settings handle; do
+              try "all well: $call" "$one" quiet default "$call"
+              for pair in "no-permission permission" "no-files files" "away back"; do
+                read -r begin end <<< "$pair"
+                try "$begin: $call first" "$one" quiet default "$begin" "$call" "$end" "$call" find
+                try "$begin: $call after the find" "$one" quiet default "$begin" find "$call" "$end" find
+              done
+            done
+            try "no-files only for the find, then status" "$one" quiet default no-files find files status find
+            try "status first, then no-files" "$one" quiet default status no-files find status files find
+            try "status first, no-files 17 s later" "$one" quiet default status sleep=17 no-files find find status unlock files find
+          done
+
+          section "5. Add alone never replaces"
+          for place in library login; do
+            use "$place"
+            try "same build adds" "$one" quiet default add=second
+            try "another build adds" "$two" quiet default add=second
+            try "another program adds" "$other" quiet default add=second
+            for pair in "no-permission permission" "no-files files" "away back"; do
+              read -r begin end <<< "$pair"
+              try "$begin: add" "$one" quiet default "$begin" add=second "$end" add=second
+            done
+          done
+          race() {
+            local title=$1 first=$2 second=$3 round start a b value tally="$WORK/tally"
+            : > "$tally"
+            for round in $(seq 1 100); do
+              account="race-$place-$title-$round"
+              start=$(perl -MTime::HiRes=time -e 'printf "%.3f", time + 0.12')
+              "$first" "$account" quiet default start="$start" add=A > "$WORK/a" &
+              "$second" "$account" quiet default start="$start" add=B > "$WORK/b" &
+              wait
+              a=$(cat "$WORK/a"); b=$(cat "$WORK/b")
+              case "$a" in 'add 0 '*) value=$("$first" "$account" quiet default find) ;;
+                *) value=$("$second" "$account" quiet default find) ;; esac
+              echo "A: $a B: $b read by the winner: $value" >> "$tally"
+            done
+            while read -r line; do row "100 rounds, $title: times, answers" "$line"; done < <(sort "$tally" | uniq -c)
+          }
+          use library
+          race "same-build" "$one" "$one"
+          race "two-builds" "$one" "$two"
+          use login
+          race "two-builds" "$one" "$two"
+
+          section "6. Replace without reading"
+          for place in library login; do
+            use "$place"
+            for case in "certificate-1 certificate-2" "certificate-1 adhoc-1" "adhoc-1 adhoc-2"; do
+              read -r maker changer <<< "$case"
+              count=$((count + 1)); account="$place-$count"
+              made=$("$WORK/$maker" "$account" quiet default add=first find)
+              row "$maker makes" "$made"
+              row "$changer finds with data" "$("$WORK/$changer" "$account" quiet default find)"
+              row "$changer finds without data, then modifies" "$("$WORK/$changer" "$account" quiet default peek modify=second)"
+              for reader in certificate-1 certificate-2 adhoc-1 adhoc-2; do
+                row "then $reader reads" "$("$WORK/$reader" "$account" quiet default find)"
+              done
+              if [ "$place" = library ]; then
+                echo "-- access lists of $account"
+                security dump-keychain -a "$KEYCHAIN_PATH" 2>&1 \
+                  | awk -v name="\"$account\"" '/^keychain:/ { on = 0 } /"acct"/ { on = index($0, name) } on' \
+                  | grep -E '"acct"|authorizations|description|requirement'
+              fi
+            done
+          done
+
+          section "7. Locked, and with questions allowed (10 s limit)"
+          use library
+          relock() { security lock-keychain "$KEYCHAIN_PATH"; }
+          reopen() { security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"; }
+          for steps in "quiet default status" "quiet default handle" "quiet default settings" "quiet default find" \
+            "quiet default peek" "quiet default add=second" "quiet default unlock" "asking default status" \
+            "asking default handle" "asking default settings" "asking default unlock"; do
+            fresh
+            relock
+            read -ra words <<< "$steps"
+            output=$("$one" "$account" "${words[@]}")
+            reopen
+            row "locked: $steps" "$output **then, unlocked:** $("$one" "$account" quiet default find)"
+          done
+          for pair in "no-permission permission" "no-files files" "away back"; do
+            read -r begin end <<< "$pair"
+            for call in status unlock add=second; do
+              try "$begin: $call, questions allowed" "$one" asking default "$begin" "$call" "$end"
+            done
+          done
+          # The login keychain cannot be unlocked again here, so this is the last case.
+          use login
+          fresh
+          row "locked by the program" "$("$one" "$account" quiet default lock status handle find peek add=second unlock)"
+          row "still locked, questions allowed" "$("$one" "$account" asking default status handle)"
+          row "still locked, questions allowed" "$("$one" "$account" asking default unlock)"
+
           security default-keychain -d user -s "$login"
-          { echo "## $(sw_vers -productVersion) ($(sw_vers -buildVersion)), ${{ matrix.os }}"; echo; cat "$results"; } \
+          { echo "## $(sw_vers -productVersion) ($(sw_vers -buildVersion)), ${{ matrix.os }}"; cat "$results"; } \
             | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "END OF RESULTS"
           exit 0
 
-      - name: Show what the security service wrote
+      - name: Show what the system wrote
         if: always()
         run: |
-          sudo log show --last 10m --info --debug --style compact \
-            --predicate 'process == "securityd"' > "$WORK/securityd.log" 2>&1 || true
-          wc -l < "$WORK/securityd.log"
-          echo "-- partition"
-          grep -i -E 'partition|old db version|keychain with version' "$WORK/securityd.log" \
-            | cut -c1-420 | awk 'NR <= 500' || true
-          echo "-- old-style keychains"
-          sudo log show --last 10m --info --debug --style compact \
-            --predicate 'eventMessage CONTAINS "old-style keychain" OR eventMessage CONTAINS "keychain with version"' \
-            | awk 'NR <= 40' || true
+          sudo log show --last 14m --info --debug --style compact \
+            --predicate 'subsystem == "com.apple.securityd" AND (category == "atomicfile" OR category == "integrity")' \
+            > "$WORK/system.log" 2>&1 || true
+          wc -l < "$WORK/system.log"
+          echo "-- files that did not open"
+          grep -E 'atomicfile\] open .*: [A-Z]' "$WORK/system.log" | sed -E 's/^.*(atomicfile\])/\1/' \
+            | sort | uniq -c | sort -rn | awk 'NR <= 40' || true
+          echo "-- integrity"
+          grep -E 'duplicate|invalid|INVALID|mismatch: client|asking user|copying old ACL|caught' "$WORK/system.log" \
+            | sed -E 's/^.*(integrity\])/\1/' | cut -c1-200 | sort | uniq -c | sort -rn | awk 'NR <= 60' || true

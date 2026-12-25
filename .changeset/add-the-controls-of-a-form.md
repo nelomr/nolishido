@@ -12,7 +12,7 @@ and an `aside` slot. `AppNotice` has a slot `text` and `TextInput` a slot `error
 parts of its own, such as a name in another language. `AppButton`, `TextInput` and `ScreenHeader` expose
 `focus()`.
 
-Three things change for an app of today.
+Four things change for an app of today.
 
 **The styles are in the cascade layer `nolishido`, so a rule of an app in no layer wins over the parts.** A
 class of yours now restyles a part whatever its specificity. A wide rule, such as a reset, now wins too.
@@ -54,6 +54,37 @@ After, give the `dl` a width of its own:
 ```css
 .details {
   display: inline-block;
+  width: 100%;
+}
+```
+
+**An `AppButton` is as wide as its label.** It no longer fills a grid cell or a flex column by itself.
+
+Before, the button was as wide as the column:
+
+```vue
+<div class="actions">
+  <AppButton label="Renew" />
+</div>
+```
+
+```css
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+```
+
+After, give the button a class and that width:
+
+```vue
+<div class="actions">
+  <AppButton label="Renew" class="wide-button" />
+</div>
+```
+
+```css
+.wide-button {
   width: 100%;
 }
 ```

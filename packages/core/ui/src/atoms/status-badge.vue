@@ -22,6 +22,7 @@ defineProps<{
   .status-badge {
     display: inline-flex;
     align-items: center;
+    width: fit-content;
     max-width: 100%;
     min-height: var(--space-5);
     padding: 0 var(--space-2);

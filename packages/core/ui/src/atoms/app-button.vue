@@ -61,6 +61,7 @@ defineExpose({
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    width: fit-content;
     max-width: 100%;
     min-width: var(--target-min);
     min-height: var(--control-height);

@@ -1,5 +1,166 @@
 # Changelog
 
+## 0.6.0 (2026-12-25)
+
+### Breaking Changes
+
+- a rule of an app in no layer wins over the parts.
+A FieldRow takes its width from its place and stacks under 28rem.
+The attributes of ScreenHeader go to its root.
+- an AppButton no longer fills a grid cell or a flex column by
+itself. Give it a class with a width of 100% to have that back.
+
+#### Add the controls of a form
+
+`@nolishido/ui` has `TextArea`, `SelectField`, `RadioList`, `FieldGrid`, `AppNotice` and `StatusBadge`, with
+the types `SelectOption`, `RadioOption`, `RadioGroup` and `NoticeTone`, and the icon `check`. `TextInput`
+also takes `labelLang`, `labelledBy`, `unit`, `hintLang`, `hintLead` and `hintAfter`, and its `label` is
+optional. `FieldRow` has `labelLang` and a slot for the value, and its `value` is optional. `ScreenHeader`
+has `note` and an `aside` slot. `AppNotice` has a slot `text` and `TextInput` a slot `error`, to draw that
+sentence with parts of its own, such as a name in another language. `FieldGrid` lays fields side by side,
+with their boxes in line also under names of different lengths. `AppButton`, `TextInput` and `ScreenHeader`
+expose `focus()`, and `TextInput` and `TextArea` expose `select()`.
+
+Four things change for an app of today.
+
+**The styles are in the cascade layer `nolishido`, so a rule of an app in no layer wins over the parts.** A
+class of yours now restyles a part whatever its specificity. A wide rule, such as a reset, now wins too.
+
+Before, the margin and the look of the parts won over this:
+
+```css
+* {
+  margin: 0;
+}
+```
+
+After, put it in a layer that is named before `nolishido`, in a stylesheet that is imported before anything
+from `@nolishido/ui`:
+
+```css
+@layer reset, nolishido, app;
+
+@layer reset {
+  * {
+    margin: 0;
+  }
+}
+```
+
+**A `FieldRow` takes its width from its place, and stacks under 28rem.** It no longer gives its width to a
+`dl` that is sized by its content, and in a narrow row the value goes under the label.
+
+Before, the `dl` was as wide as its rows:
+
+```css
+.details {
+  display: inline-block;
+}
+```
+
+After, give the `dl` a width of its own:
+
+```css
+.details {
+  display: inline-block;
+  width: 100%;
+}
+```
+
+**An `AppButton` is as wide as its label.** It no longer fills a grid cell or a flex column by itself.
+
+Before, the button was as wide as the column:
+
+```vue
+<div class="actions">
+  <AppButton label="Renew" />
+</div>
+```
+
+```css
+.actions {
+  display: flex;
+  flex-direction: column;
+}
+```
+
+After, give the button a class and that width:
+
+```vue
+<div class="actions">
+  <AppButton label="Renew" class="wide-button" />
+</div>
+```
+
+```css
+.wide-button {
+  width: 100%;
+}
+```
+
+**An attribute given to `ScreenHeader` goes to its root, not to the `h1`.** This includes `class`, `id` and
+`aria-*`.
+
+Before, the `h1` had the class and the `id`:
+
+```vue
+<ScreenHeader title="Loans" class="page-title" id="loans-title" />
+```
+
+After, the element around the `h1` has them. To style the title, select the `h1` inside, in a style that is
+not scoped:
+
+```css
+.page-title h1 {
+  font-family: var(--font-mono);
+}
+```
+
+To move the focus to the title, call `focus()` of the component. An `id` that named a region by the title
+now names it by the note and the `aside` too: give the region its name with `aria-label`.
+
+### Features
+
+- export a signing key when it is asked for
+- add the controls of a form, the notice and the cascade layers
+- get nolishido-x402 ready for crates.io
+- let an app mark a name inside a notice or an error
+- make a button, a badge and a notice as wide as what they say
+- add a grid that lines up fields, and select() on the text fields
+
+#### Export a signing key from the vault
+
+`nolishido-vault` can give the secret of a signing key that it keeps, so that its owner has a copy outside the computer.
+Whoever has it signs as the owner, for ever.
+
+- `Vault::export_signing_key` gives the 32 bytes of the private key of RFC 8032, after the checks that `sign` makes.
+- They come in a `SigningKeySeed`, which is wiped when it is dropped, and whose debug text is `[REDACTED]`.
+- No function brings a key in.
+
+#### Publish nolishido-x402
+
+It is on crates.io for the first time. `nolishido-x402` reads what a server asks with status 402 and what it says of a
+settlement, by x402 version 2, and writes the message of a payment that somebody else signed. It moves no money and signs
+nothing.
+
+### Fixes
+
+- read the numbers of a response the same in every build
+- keep the sign of a long error beside its first line
+- leave the focus where the app took it when a notice changes region
+
+#### Read the numbers of a response the same in every build
+
+This is about `nolishido-pack` in an app where some crate turns on the feature `arbitrary_precision` of `serde_json`,
+which Cargo then turns on for all of them. In any other app nothing changes.
+
+There, a number that is not an integer of 64 bits, such as `0.5`, is now read as in any other build. Before:
+
+- `render_answer` and `readable_response` read it as an object, not as a number.
+- It counted as two values, so a response or a manifest with many decimals could be refused for its size.
+- A number too large for a double, such as `1e400`, was not refused in a response, nor in a section of the manifest
+  whose content is not checked yet, such as `theme`.
+
 ## 0.5.1 (2026-12-25)
 
 ### Features

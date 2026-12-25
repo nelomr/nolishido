@@ -1,8 +1,22 @@
 # nolishido-x402
 
-A Rust library that reads what a 402 asks and what a settlement says, by x402 version 2, and writes the message of a
-payment that somebody else signed. Nothing here pays: it does no I/O, holds no key, chooses no way to pay and signs
-nothing. Nothing uses it and it is not published.
+[![crates.io](https://img.shields.io/crates/v/nolishido-x402?style=flat-square)](https://crates.io/crates/nolishido-x402)
+[![docs.rs](https://img.shields.io/docsrs/nolishido-x402?style=flat-square)](https://docs.rs/nolishido-x402)
+[![Licence](https://img.shields.io/crates/l/nolishido-x402?style=flat-square)](https://github.com/nelomr/nolishido/blob/main/LICENSE)
+[![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
+
+A Rust library that reads what a 402 asks and what a settlement says, by
+[x402 version 2](https://github.com/x402-foundation/x402/blob/main/specs/x402-specification-v2.md), and writes the message
+of a payment that somebody else signed. Nothing here pays: it does no I/O, holds no key, chooses no way to pay and signs
+nothing. It reads and writes no other version of the protocol, and only the messages that HTTP headers carry.
+
+## Install
+
+```sh
+cargo add nolishido-x402
+```
+
+The example below also uses [`base64`](https://crates.io/crates/base64) 0.23.
 
 ## What it does
 
@@ -12,6 +26,9 @@ nothing. Nothing uses it and it is not published.
   extensions with the characters received, and the signed payload that you give.
 - `parse_settlement_response` reads the value of a `payment-response` header: success, transaction, network and the code
   of the reason.
+
+The full reference is on [docs.rs](https://docs.rs/nolishido-x402). To send a request and take these headers from its
+reply, use an HTTP client of your own, or [`nolishido-https-client`](https://crates.io/crates/nolishido-https-client).
 
 ## Use
 
@@ -79,6 +96,34 @@ read can still be too long to be paid.
 - The seconds of a way to pay go from 1 to 4,294,967,295.
 - A way to pay that misses a member or breaks a rule is left out. A challenge or a settlement that breaks one is refused. A
   reason that is no code is read as none.
+
+## Stability
+
+Versions are 0.x: the public API may break in a minor release. See the
+[semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md) and the
+[changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
+
+## Security notes
+
+- The server writes every value of a challenge, and this crate checks only its form. Before anything is signed, compare
+  the address with the one that you asked for, and decide on the network, the asset, the amount and the receiver.
+- `extra` can hold any character, so it is not for a person.
+- The signed payload is only checked to be one plain JSON object: nothing here looks at its signature, or at whether it
+  pays what the entry asks.
+- No error holds anything of what was received or given. The `Debug` text of a challenge, a way to pay, a payment or a
+  settlement holds no address, receiver, `extra`, payload or transaction. That of a way to pay says its scheme, network and
+  amount.
+- The text of a payment stays in memory, which is not wiped.
+- This crate has had no independent security audit.
+- How this crate is checked is in
+  [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).
+- To report a vulnerability, follow
+  [SECURITY.md](https://github.com/nelomr/nolishido/blob/main/SECURITY.md).
+
+## Contributing
+
+Pull requests are not accepted; see
+[CONTRIBUTING.md](https://github.com/nelomr/nolishido/blob/main/CONTRIBUTING.md).
 
 ## Licence
 

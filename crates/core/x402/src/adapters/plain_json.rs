@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! One JSON object in which no object, at any depth, repeats a name.
+//! One JSON object in which no object, at any depth, repeats a name, and no number is out of range.
 //!
 //! `serde_json` keeps the last value of a repeated name, and another reader may keep the first: one would sign what
 //! the other did not show. So the whole text is read once before any member is taken from it.
@@ -15,6 +15,9 @@ use serde::{Deserialize, Deserializer};
 
 use crate::domain::X402Error;
 
+#[cfg(test)]
+mod tests;
+
 /// The text of `bytes`, once it is proved to have nothing that [`X402Error::NotPlainJson`] names.
 pub(super) fn plain_object(bytes: &[u8]) -> Result<&str, X402Error> {
     let text = str::from_utf8(bytes).map_err(|_| X402Error::NotPlainJson)?;
@@ -22,7 +25,33 @@ pub(super) fn plain_object(bytes: &[u8]) -> Result<&str, X402Error> {
     json.deserialize_map(PlainValueVisitor)
         .and_then(|PlainValue| json.end())
         .map_err(|_| X402Error::NotPlainJson)?;
-    Ok(text)
+    if numbers_are_in_range(text) {
+        Ok(text)
+    } else {
+        Err(X402Error::NotPlainJson)
+    }
+}
+
+/// Whether each number of `text`, which is one JSON value, fits in an `f64`. What is inside a string is no number.
+///
+/// It is ours because `serde_json` stops refusing such a number when any crate of the build turns on its feature
+/// `arbitrary_precision`.
+fn numbers_are_in_range(text: &str) -> bool {
+    let mut is_in_string = false;
+    let mut is_escaped = false;
+    // Every character is a cut but those of a number outside a string. What is left between two cuts is a number,
+    // or nothing, or the `e` of `true` and `false`, which do not parse.
+    let mut pieces = text.split(|character| {
+        if is_escaped {
+            is_escaped = false;
+        } else if character == '\\' {
+            is_escaped = true;
+        } else if character == '"' {
+            is_in_string = !is_in_string;
+        }
+        is_in_string || !matches!(character, '0'..='9' | '+' | '-' | '.' | 'e' | 'E')
+    });
+    !pieces.any(|piece| piece.parse().is_ok_and(f64::is_infinite))
 }
 
 /// A JSON value that was read whole and not kept.

@@ -94,6 +94,7 @@ mod loaded_pack_is_the_one_recorded;
 mod media_types_of_assets;
 mod names_and_legal_texts;
 mod names_unique_in_the_manifest;
+mod numbers_of_a_section_with_no_schema;
 mod one_api_host;
 mod other_root;
 mod pack_keeps_its_publisher;

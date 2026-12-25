@@ -23,6 +23,8 @@ CI runs them:
 
 - `cargo nextest run --locked --workspace`
 - `cargo nextest run --locked -p nolishido-trust --features third-party-roots`, and the same for `nolishido-pack`
+- `cargo nextest run --locked -p nolishido-pack -p nolishido-x402 --features serde_json/arbitrary_precision,serde_json/raw_value`
+  (any crate of an app can turn on these features of `serde_json`, and what we read must stay the same)
 - `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust`, `nolishido-engine`,
   `nolishido-https-client`, `nolishido-plan-executor`, `nolishido-vault`, `nolishido-store` and `nolishido-x402`)
 - `pnpm exec vp test`

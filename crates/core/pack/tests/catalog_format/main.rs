@@ -49,6 +49,7 @@ mod names_from_a_table;
 mod names_resolve;
 mod names_that_the_order_takes;
 mod number_text;
+mod numbers_are_the_same_in_every_build;
 mod pieces_of_a_line;
 mod placeholders_match_their_values;
 mod readable_response_text;

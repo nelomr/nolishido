@@ -4,13 +4,13 @@
 
 //! The JSON of a response, mapped to the domain and rendered as an answer.
 
+use std::collections::BTreeMap;
 use std::fmt;
 
-use serde::de::value::MapAccessDeserializer;
 use serde::de::{Error, MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 
-use super::unique_name_map::UniqueNameMap;
+use super::number_object::{NextName, number_of};
 use super::value_count::holds_more_values;
 use crate::domain::{
     Answer, AnswerRequest, Catalog, MOST_VALUES, PreviewError, ResponseNumber, ResponseValue,
@@ -110,8 +110,16 @@ impl<'de> Visitor<'de> for ResponseValueVisitor {
         Ok(ResponseValue::List(items))
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, object: A) -> Result<ResponseValue, A::Error> {
-        UniqueNameMap::deserialize(MapAccessDeserializer::new(object))
-            .map(|members| ResponseValue::Object(members.into_map()))
+    fn visit_map<A: MapAccess<'de>>(self, mut object: A) -> Result<ResponseValue, A::Error> {
+        let mut members = BTreeMap::new();
+        while let Some(name) = object.next_key()? {
+            let NextName::Member(name) = name else {
+                return number_of(object, self);
+            };
+            if members.insert(name, object.next_value()?).is_some() {
+                return Err(A::Error::custom("a name is repeated in a JSON object"));
+            }
+        }
+        Ok(ResponseValue::Object(members))
     }
 }

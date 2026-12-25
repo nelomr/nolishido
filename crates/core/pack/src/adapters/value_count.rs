@@ -9,6 +9,8 @@ use std::fmt;
 use serde::Deserializer;
 use serde::de::{DeserializeSeed, Error, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
+use super::number_object::{NextName, number_of};
+
 /// Whether `text` holds more than `most` JSON values: the whole one and every object, list, text, number,
 /// boolean and `null` inside it, at any depth. Names are not counted; the values of a repeated name are,
 /// each time. The reading stops at the first value over `most`.
@@ -176,9 +178,15 @@ impl<'de> Visitor<'de> for &mut ValueCounter {
         if let Some(members) = self.members.take() {
             return self.count_members(&members, object);
         }
+        let mut name = object.next_key::<NextName<IgnoredAny>>();
+        if let Ok(Some(NextName::OfNumber)) = name {
+            return number_of(object, self);
+        }
+        // The object counts before a fault in its first name.
         self.count_one()?;
-        while object.next_key::<IgnoredAny>()?.is_some() {
+        while name?.is_some() {
             object.next_value_seed(&mut *self)?;
+            name = object.next_key();
         }
         Ok(())
     }

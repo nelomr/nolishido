@@ -46,7 +46,7 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
   unexpected error of a window to the log, with no field for its message.
 - **Content security policy.** The Nolishido Core app ships a strict CSP: no remote scripts, local
   resources only.
-- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files.
+- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping the current file and the last 5.
 
 ## Contents
 
@@ -83,13 +83,10 @@ flowchart LR
 Add the crate and `tauri` to your app, declare the commands you use (`app_info`, `report_ui_error`) in
 `build.rs`, grant each to the windows that call it, and pass your Tauri context and tray icons to `run_with`:
 
-```toml
-[dependencies]
-nolishido-shell = "0.5"
-tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
-
-[build-dependencies]
-tauri-build = "2.8"
+```sh
+cargo add nolishido-shell
+cargo add tauri@2 --features tray-icon,image-png
+cargo add tauri-build@2 --build
 ```
 
 `report_ui_error` needs 0.5 or later. With 0.4, leave it out of `build.rs` and of the capability.

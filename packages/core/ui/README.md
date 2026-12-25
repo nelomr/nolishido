@@ -113,6 +113,11 @@ announced without moving the focus. The field takes the direction of what is typ
 
 Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: `focus()`.
 
+The optional slot `error` takes the place of the words of `error`, inside the same element, for a sentence
+with parts of its own, such as a name in another language. The string has to carry the same words, since it
+is what decides that something is said: with no `error`, the slot is not drawn and the field is not marked.
+The package puts no `bdi` around the slot, so isolate each name of data in it.
+
 A field needs `label` or `labelledBy`: with neither it has no name. `labelledBy` wins, and then no label is
 drawn. A press on the element it points at does not take the focus to the field, as a press on a label does.
 
@@ -310,6 +315,18 @@ in them is announced.
 ```vue
 <AppNotice tone="warning" title="Due tomorrow" text="Return or renew the book." />
 ```
+
+The optional slot `text` takes the place of the words of `text`, inside the same element. An app uses it to
+mark a name in another language with its `lang` and its direction; the package puts no `bdi` around the slot.
+
+```vue
+<AppNotice tone="warning" text="The branch “Bibliothèque” is closed today.">
+  <template #text>The branch “<bdi lang="fr">Bibliothèque</bdi>” is closed today.</template>
+</AppNotice>
+```
+
+The string has to carry the same words, since it is what decides that something is said: with no `text`, the
+slot is not drawn and opens no notice.
 
 With no title and no text nothing is shown. Keep the component there and give it the text later, so that a
 screen reader announces it. `focus()` does nothing without a text; after giving one, wait for `nextTick`.

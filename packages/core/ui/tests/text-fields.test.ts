@@ -9,6 +9,7 @@ import { FieldRow, TextArea, TextInput } from "../src/index.ts";
 import {
   descriptionOf,
   elementsByTag,
+  elementsIn,
   type MarkupElement,
   markedTexts,
   readMarkup,
@@ -30,6 +31,25 @@ const fieldsIn = (root: MarkupElement) =>
 const fieldsOf = async (props: Record<string, unknown>) =>
   fieldsIn(readMarkup(await rendered(TextInput, { modelValue: "", label: "Name", ...props })));
 
+const NAMED_ERROR = "The shelf “Bibliothèque” is full.";
+
+/** The same sentence as an app draws it, with the name alone marked with its language. */
+const withItsName = () => ["The shelf “", h("bdi", { lang: "fr" }, "Bibliothèque"), "” is full."];
+
+/** What a field whose app draws the sentence of its error itself gives, and what it announces. */
+const fieldWithSentence = async (props: Record<string, unknown>) => {
+  const field = () =>
+    h(TextInput, { modelValue: "", label: "Shelf", ...props }, { error: withItsName });
+  const root = readMarkup(await rendered({ render: field }));
+  return {
+    fields: fieldsIn(root),
+    announced: elementsIn(root)
+      .filter(({ attributes }) => attributes.get("aria-live") === "polite")
+      .map(textOf),
+    marked: markedTexts(root),
+  };
+};
+
 test("Label and hint", async () => {
   const fields = await fieldsOf({ hint: HINT });
 
@@ -46,6 +66,26 @@ test("Error", async () => {
       error: description.includes(ERROR),
     })),
   ).toEqual([{ invalid: true, hint: true, error: true }]);
+});
+
+test("Name in another language inside an error", async () => {
+  const field = await fieldWithSentence({ error: NAMED_ERROR });
+
+  expect(field).toEqual({
+    fields: [{ name: "Shelf", description: NAMED_ERROR, invalid: true }],
+    announced: [NAMED_ERROR],
+    marked: [{ lang: "fr", text: "Bibliothèque" }],
+  });
+});
+
+test("Sentence of the app for an error that is not there", async () => {
+  const field = await fieldWithSentence({});
+
+  expect(field).toEqual({
+    fields: [{ name: "Shelf", description: "", invalid: false }],
+    announced: [""],
+    marked: [],
+  });
 });
 
 test("Two fields on one screen", async () => {

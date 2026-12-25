@@ -13,6 +13,7 @@ const SAMPLES: ReadonlyMap<string, string> = new Map([
   ["error", "Write at least one letter"],
   ["value", "Old town"],
   ["title", "Loans"],
+  ["name", "Bibliothèque"],
   ["note", "Open until eight"],
   ["control", "Renew all"],
   ["text", "The catalogue has not answered yet."],

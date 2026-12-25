@@ -17,6 +17,10 @@ const props = defineProps<{
   /** What happened, or what to do. With no title and no text, nothing is shown. */
   text?: string | undefined;
 }>();
+defineSlots<{
+  /** What goes in the place of the words of `text`, such as with a name marked; drawn only with `text`. */
+  text?: () => unknown;
+}>();
 
 const root = useTemplateRef<HTMLElement>("root");
 const boxNow = (): HTMLElement | null =>
@@ -59,7 +63,9 @@ watch(place, () => {
         </svg>
         <div class="app-notice__words">
           <p v-if="title" :id="titleId" class="app-notice__title"><bdi>{{ title }}</bdi></p>
-          <p v-if="text" :id="textId" class="app-notice__text"><bdi>{{ text }}</bdi></p>
+          <p v-if="text" :id="textId" class="app-notice__text">
+            <slot name="text"><bdi>{{ text }}</bdi></slot>
+          </p>
         </div>
       </div>
     </div>

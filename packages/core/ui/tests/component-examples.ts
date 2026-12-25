@@ -4,7 +4,7 @@
 
 // Every component of the package, in each of its states: what is drawn, with the texts it is given. A state
 // asks for each one by the name of its place.
-import { type Component, type FunctionalComponent, h, type VNode } from "vue";
+import { type Component, type FunctionalComponent, h, type VNodeChild } from "vue";
 
 import { ICON_SHAPES, type IconName } from "../src/atoms/icon-shapes.ts";
 import AppSidebar from "../src/frame/app-sidebar.vue";
@@ -34,7 +34,7 @@ export type Text = (place: string) => string;
 export interface Drawing {
   readonly component: Component;
   readonly props: Record<string, unknown>;
-  readonly slots?: Readonly<Record<string, () => VNode>>;
+  readonly slots?: Readonly<Record<string, () => VNodeChild>>;
 }
 
 export interface ComponentState {
@@ -110,6 +110,23 @@ const longTextArea: ComponentState = state("with a long text", TextArea, (text) 
   return { modelValue: given === "longText" ? LONG_TEXT : given, label: text("label") };
 });
 
+/** What an app puts in the place of a text to mark a name of data in it: the name alone is given. */
+const sentenceWithName = (name: string) => (): VNodeChild => [
+  "The shelf “",
+  h("bdi", { lang: "fr" }, name),
+  "” is full.",
+];
+
+const errorWithName: ComponentState = {
+  name: "with a name inside its error",
+  drawing: (text) => {
+    const [modelValue, label] = [text("modelValue"), text("label")];
+    const props = { modelValue, label, error: "A shelf is full." };
+    const slots = { error: sentenceWithName(text("name")) };
+    return { component: TextInput, props, slots };
+  },
+};
+
 /** The states that only a field of one line has. */
 const LINE_FIELD_STATES: readonly ComponentState[] = [
   field(TextInput, "with a unit", ["modelValue", "unit", "hint", "error"]),
@@ -120,6 +137,7 @@ const LINE_FIELD_STATES: readonly ComponentState[] = [
     modelValue: text("modelValue"),
     labelledBy: "name-of-the-field",
   })),
+  errorWithName,
 ];
 
 const row = (name: string, machine: boolean): ComponentState =>
@@ -196,6 +214,15 @@ const appNotice = (
     tone,
     ...Object.fromEntries(places.map((place) => [place, text(place)])),
   }));
+
+const noticeWithName: ComponentState = {
+  name: "with a name inside its text",
+  drawing: (text) => {
+    const props = { tone: "warning", title: text("title"), text: "A shelf is full." };
+    const slots = { text: sentenceWithName(text("name")) };
+    return { component: AppNotice, props, slots };
+  },
+};
 
 const radioList = (name: string, chosen: string): ComponentState =>
   state(name, RadioList, (text) => ({
@@ -350,6 +377,7 @@ export const EXAMPLES: readonly ComponentExample[] = [
       appNotice("neutral", "neutral", ["title", "text"]),
       appNotice("to be watched", "warning", ["title"]),
       appNotice("of something wrong", "error", ["text"]),
+      noticeWithName,
     ],
   },
   {

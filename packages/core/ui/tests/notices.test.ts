@@ -3,12 +3,14 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "vite-plus/test";
+import { h } from "vue";
 
 import { AppNotice } from "../src/index.ts";
 import {
   descriptionOf,
   drawnTexts,
   elementsByRole,
+  markedTexts,
   nameOfGroup,
   readMarkup,
   rendered,
@@ -17,6 +19,19 @@ import {
 
 const noticeOf = async (props: Record<string, unknown>) =>
   readMarkup(await rendered(AppNotice, props));
+
+const NAMED = "The branch “Bibliothèque” is closed today.";
+
+/** The same sentence as an app draws it, with the name alone marked with its language. */
+const withItsName = () => [
+  "The branch “",
+  h("bdi", { lang: "fr" }, "Bibliothèque"),
+  "” is closed today.",
+];
+
+/** A notice of an app that draws the sentence of its text itself. */
+const noticeOfSentence = async (props: Record<string, unknown>) =>
+  readMarkup(await rendered({ render: () => h(AppNotice, props, { text: withItsName }) }));
 
 test("Notice that comes later", async () => {
   const text = "The catalogue could not be read.";
@@ -60,5 +75,55 @@ test("Notice of what is awaited", async () => {
     alert: [""],
     watched: { status: [[title, text]], alert: [""] },
     boxes: [{ name: title, description: text }],
+  });
+});
+
+test("Name in another language inside the text of a notice", async () => {
+  const alone = await noticeOfSentence({ tone: "error", text: NAMED });
+  const titled = await noticeOfSentence({ tone: "neutral", title: "Loans", text: NAMED });
+
+  const boxesIn = (notice: typeof alone) =>
+    elementsByRole(notice, "group").map((box) => ({
+      name: nameOfGroup(notice, box),
+      description: descriptionOf(notice, box),
+    }));
+
+  expect({
+    alone: {
+      announced: textsOfRole(alone, "alert"),
+      boxes: boxesIn(alone),
+      marked: markedTexts(alone),
+    },
+    titled: { boxes: boxesIn(titled), marked: markedTexts(titled) },
+  }).toEqual({
+    alone: {
+      announced: [NAMED],
+      boxes: [{ name: NAMED, description: "" }],
+      marked: [{ lang: "fr", text: "Bibliothèque" }],
+    },
+    titled: {
+      boxes: [{ name: "Loans", description: NAMED }],
+      marked: [{ lang: "fr", text: "Bibliothèque" }],
+    },
+  });
+});
+
+test("Sentence of the app for a text that is not there", async () => {
+  const silent = await noticeOfSentence({ tone: "neutral" });
+  const titled = await noticeOfSentence({ tone: "neutral", title: "Loans" });
+
+  expect({
+    silent: {
+      alert: textsOfRole(silent, "alert"),
+      status: textsOfRole(silent, "status"),
+      boxes: elementsByRole(silent, "group").length,
+    },
+    titled: {
+      status: textsOfRole(titled, "status"),
+      descriptions: elementsByRole(titled, "group").map((box) => descriptionOf(titled, box)),
+    },
+  }).toEqual({
+    silent: { alert: [""], status: [""], boxes: 0 },
+    titled: { status: ["Loans"], descriptions: [""] },
   });
 });

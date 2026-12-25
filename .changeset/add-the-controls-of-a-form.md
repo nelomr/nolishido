@@ -8,7 +8,9 @@ default: major
 `SelectOption`, `RadioOption`, `RadioGroup` and `NoticeTone`, and the icon `check`. `TextInput` also takes
 `labelLang`, `labelledBy`, `unit`, `hintLang`, `hintLead` and `hintAfter`, and its `label` is optional.
 `FieldRow` has `labelLang` and a slot for the value, and its `value` is optional. `ScreenHeader` has `note`
-and an `aside` slot. `AppButton`, `TextInput` and `ScreenHeader` expose `focus()`.
+and an `aside` slot. `AppNotice` has a slot `text` and `TextInput` a slot `error`, to draw that sentence with
+parts of its own, such as a name in another language. `AppButton`, `TextInput` and `ScreenHeader` expose
+`focus()`.
 
 Three things change for an app of today.
 

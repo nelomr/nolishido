@@ -7,7 +7,7 @@ import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
-import { AppNotice, FieldRow, TextInput } from "../src/index.ts";
+import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
 import { appStyleFirst, every, inPage, linesOf, one, usePage } from "./in-page.ts";
 
 usePage();
@@ -79,4 +79,55 @@ test("Long notice", async () => {
     inANarrowPlace: await widthIn("300px"),
     withAClassOfTheApp: await widthIn("1000px", "wide-notice"),
   }).toEqual({ inAWidePlace: 640, inANarrowPlace: 300, withAClassOfTheApp: 800 });
+});
+
+test("Title in the same place, whatever is beside it", async () => {
+  await page.viewport(800, 600);
+  const beside = [
+    { props: {} },
+    { props: { note: "Nothing sent yet" } },
+    { props: {}, aside: () => h(AppButton, { label: "Edit the details of this record" }) },
+  ];
+  /** Where the text of each title and the line under it are, from the top of their header. */
+  const placesIn = async (width: string) => {
+    const host = await inPage(
+      () =>
+        beside.map(({ props, aside }) =>
+          h(ScreenHeader, { title: "Details", ...props }, aside ? { aside } : {}),
+        ),
+      { width },
+    );
+    const headers = every(".screen-header", host).map((header) => {
+      const words = document.createRange();
+      words.selectNodeContents(one("h1", HTMLElement, header));
+      const { top, bottom } = header.getBoundingClientRect();
+      // The line is the last thing of the header, so it moves with its end.
+      return { text: words.getBoundingClientRect().top - top, line: bottom - top };
+    });
+    const title = every("h1", host)[2]?.getBoundingClientRect();
+    const control = one("button", HTMLElement, host).getBoundingClientRect();
+    return {
+      controlUnderTheTitle: control.top >= (title?.bottom ?? Number.NaN),
+      texts: new Set(headers.map(({ text }) => text)).size,
+      lines: headers.map(({ line }) => line),
+      text: headers[0]?.text,
+    };
+  };
+
+  const wide = await placesIn("700px");
+  const narrow = await placesIn("260px");
+
+  expect({
+    wide: {
+      controlUnderTheTitle: wide.controlUnderTheTitle,
+      texts: wide.texts,
+      lines: new Set(wide.lines).size,
+    },
+    narrow: { controlUnderTheTitle: narrow.controlUnderTheTitle, texts: narrow.texts },
+    sameTextAtBothWidths: narrow.text === wide.text,
+  }).toEqual({
+    wide: { controlUnderTheTitle: false, texts: 1, lines: 1 },
+    narrow: { controlUnderTheTitle: true, texts: 1 },
+    sameTextAtBothWidths: true,
+  });
 });

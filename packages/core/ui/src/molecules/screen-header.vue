@@ -29,7 +29,7 @@ const noteId = `${useId()}-note`;
 
 <template>
   <div class="screen-header">
-    <div class="screen-header__row" :class="{ 'screen-header__row--beside': note || $slots.aside }">
+    <div class="screen-header__row">
       <h1
         ref="heading"
         class="screen-header__title"
@@ -61,16 +61,13 @@ const noteId = `${useId()}-note`;
     gap: var(--space-2) var(--space-5);
   }
 
-  /* So that the line stays in its place between a view with a control and one with a note. */
-  .screen-header__row--beside {
-    min-height: var(--control-height);
-  }
-
   .screen-header__title {
     min-width: 0;
     font-size: var(--text-xl);
     /* A whole number of pixels, so that the line under the title stays sharp. */
     line-height: 1.75rem;
+    /* Its first line takes the height of a control, so it stays in its place whatever goes beside it. */
+    padding-block: calc((var(--control-height) - 1.75rem) / 2);
   }
 
   /* It takes the focus from the app, and it is not a control. */

@@ -7,14 +7,20 @@ holds until the ports settle; 1.0.0 is the maintainer's decision.
 
 ## Dependents
 
-Use caret ranges on the minor: `nolishido-shell = "0.5"`, `"@nolishido/ui": "^0.4.0"`.
+Use caret ranges on the minor: `nolishido-shell = "0.6"`, `"@nolishido/ui": "^0.6.0"`.
 
 ## `@nolishido/ui`
 
 Breaking: removing or renaming an export, a prop, an event, a slot or a token; a new required prop or a new
-required text; another default; a token with another meaning; a newer oldest version of Vue or macOS. Not
-breaking: a new component, optional prop, slot or token; the value of a token; the markup and the class names,
-which are not public.
+required text; another default; a token with another meaning; a newer oldest version of Vue or macOS; another
+cascade layer or containment of a part; another element that takes the attributes of a part. Not breaking: a
+new component, optional prop, slot or token; the value of a token; the markup and the class names, which are
+not public.
+
+The name of the cascade layer, `nolishido`, is public. The layers inside it are not.
+
+A part, prop or token that is to go is marked `@deprecated`, with what to use in its place, for at least one
+`y` before it goes. The changelog says before and after for each break.
 
 ## API evolution
 

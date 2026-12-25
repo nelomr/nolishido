@@ -15,8 +15,8 @@ const onEach = (colour: string, grounds: readonly string[]): ColourPair[] =>
 test("Text pairs of the work area", () => {
   const pairs = [
     ...onEach("ink", ["surface", "ground", "shell", "accent-tint"]),
-    ...onEach("ink-2", ["surface", "ground"]),
-    ...onEach("ink-3", ["surface", "ground", "shell"]),
+    ...onEach("ink-2", ["surface", "ground", "accent-tint"]),
+    ...onEach("ink-3", ["surface", "ground", "shell", "accent-tint"]),
     ...onEach("accent", ["surface", "ground", "shell", "accent-tint"]),
     ...onEach("accent-strong", ["surface", "accent-tint"]),
     ...onEach("on-accent", ["accent", "accent-strong"]),
@@ -41,6 +41,7 @@ test("Text pairs of the verdicts", () => {
       onEach(verdict, ["surface", `${verdict}-tint`]),
     ),
     ...onEach("out-of-range", ["ground"]),
+    ...onEach("ink", ["watch-tint", "out-of-range-tint"]),
   ];
 
   expect(pairsBelow(TEXT, pairs)).toEqual([]);

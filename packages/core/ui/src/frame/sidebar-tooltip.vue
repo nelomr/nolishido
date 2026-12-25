@@ -23,38 +23,42 @@ useTooltipTop(useTemplateRef<HTMLElement>("box"), () => props.top);
 </template>
 
 <style scoped>
-/* The box starts where the controls end and is as high as one, so that the pointer can cross to
-   the label without leaving it. */
-.sidebar-tooltip {
-  --tooltip-top: 0px;
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-  position: absolute;
-  top: var(--tooltip-top);
-  left: calc(100% - var(--space-4) + var(--border-hair));
-  display: flex;
-  align-items: center;
-  min-height: var(--sidebar-item-height);
-  padding-left: calc(var(--space-4) + var(--space-0-5));
-  transform: translateY(-50%);
-}
+@layer nolishido.components {
+  /* The box starts where the controls end and is as high as one, so that the pointer can cross to
+     the label without leaving it. */
+  .sidebar-tooltip {
+    --tooltip-top: 0px;
 
-.sidebar-tooltip--button {
-  min-height: var(--control-height);
-}
+    position: absolute;
+    top: var(--tooltip-top);
+    left: calc(100% - var(--space-4) + var(--border-hair));
+    display: flex;
+    align-items: center;
+    min-height: var(--sidebar-item-height);
+    padding-left: calc(var(--space-4) + var(--space-0-5));
+    transform: translateY(-50%);
+  }
 
-/* A short name is one line. A long one takes more, and stays inside the window. */
-.sidebar-tooltip__label {
-  flex: none;
-  width: max-content;
-  max-width: calc(100vw - var(--sidebar-width) - var(--space-6));
-  overflow-wrap: anywhere;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-hair) solid transparent;
-  border-radius: var(--radius-control);
-  background: var(--color-ink);
-  color: var(--color-surface);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-medium);
-  box-shadow: var(--elevation-2);
+  .sidebar-tooltip--button {
+    min-height: var(--control-height);
+  }
+
+  /* A short name is one line. A long one takes more, and stays inside the window. */
+  .sidebar-tooltip__label {
+    flex: none;
+    width: max-content;
+    max-width: calc(100vw - var(--sidebar-width) - var(--space-6));
+    overflow-wrap: anywhere;
+    padding: var(--space-1) var(--space-2);
+    border: var(--border-hair) solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--color-ink);
+    color: var(--color-surface);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-medium);
+    box-shadow: var(--elevation-2);
+  }
 }
 </style>

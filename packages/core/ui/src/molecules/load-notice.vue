@@ -12,12 +12,19 @@ import type { LoadTexts } from "./load-state.ts";
 import { LOADING_TEXT_DELAY_MS, useLongRunning } from "./long-running.ts";
 
 const props = defineProps<{
+  /** True while the data is asked for. */
   loading: boolean;
+  /** True when it could not be got; a button to try again is shown. */
   failed: boolean;
+  /** What is said when it failed. */
   message: string;
+  /** The texts that every notice of a load shares. */
   texts: LoadTexts;
 }>();
-defineEmits<{ retry: [] }>();
+defineEmits<{
+  /** Told when the button to try again is pressed. */
+  retry: [];
+}>();
 
 const slow = useLongRunning(
   toRef(() => props.loading),

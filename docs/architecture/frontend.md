@@ -21,8 +21,9 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
 
 - **Container / presentational**: the components of `@nolishido/ui` and of a feature receive typed props and
   emit events; they never call a port, read stores or hold business rules. Containers connect data to them.
-- **Atomic design** in `@nolishido/ui`: atoms (button, icon, text input) → molecules (field row, screen
-  header), and the frame of a window with its sidebar.
+- **Atomic design** in `@nolishido/ui`: atoms (button, icon, text input, text area, status badge) →
+  molecules (field row, screen header, select, radio list, notice, load notice), and the frame of a window
+  with its sidebar.
 - **State**: Pinia for UI and session state; Pinia Colada for async data from a port.
 - `<script setup lang="ts">`, typed props and emits, no Options API, no `any`.
 - A component holds no literal copy: it takes its texts as props. A feature declares the type of its texts,
@@ -56,8 +57,12 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   ([`tokens.css`](../../packages/core/ui/src/styles/tokens.css), the normative values); the components are
   built on them.
 - `@nolishido/ui` holds the tokens, the base styles, two fonts served from its own files, the atoms and
-  molecules of a first screen and the window frame with its sidebar. Its
+  molecules of screens and forms, and the window frame with its sidebar. Its
   [README](../../packages/core/ui/README.md) describes each one.
+- **Cascade layers**: `nolishido.tokens`, `nolishido.base` and `nolishido.components`, from the weakest to
+  the strongest. `tokens.css`, `base.css` and each `<style scoped>` begin with that order, so it does not
+  depend on which is loaded first, and hold all their rules in their layer. A rule of an app in no layer wins
+  over them.
 - No inline styles: the content policy of the apps refuses the `style` attribute. A value computed at run
   time is set as a custom property from a script.
 - Originality is required: no generic AI-looking or template look. Contrast meets WCAG 2.2 AA.
@@ -68,6 +73,16 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   only its own parts.
 - Sizes, colours and times come from tokens; a measure that only one component uses is a custom property at
   its root.
+
+## The page of every part and the tests in a browser
+
+- `pnpm --filter @nolishido/ui dev` serves every part in every state
+  ([`dev/`](../../packages/core/ui/dev)). The states are those of
+  [`tests/component-examples.ts`](../../packages/core/ui/tests/component-examples.ts), so a new one is on the
+  page too. The states of the frame take the whole window, at `#AppFrame`. The page is not in the npm package.
+- The tests that need a page, with its cascade, layout and focus, are `tests/*.browser.ts`. `vp test` does
+  not take them. Run them by hand, in `packages/core/ui`:
+  `pnpm exec vp test run --config vite.browser.config.ts`.
 
 ## Logic in `.ts`
 

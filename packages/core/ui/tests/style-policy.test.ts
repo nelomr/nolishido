@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "vite-plus/test";
 import { parse } from "vue/compiler-sfc";
 
-import { EVERY_STATE } from "./component-examples.ts";
+import { EVERY_STATE } from "./drawn-examples.ts";
 import { elementsIn, readMarkup } from "./rendered-markup.ts";
 
 const SOURCES = fileURLToPath(new URL("../src/", import.meta.url));

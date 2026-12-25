@@ -4,12 +4,25 @@
 
 /** What a screen knows of its data. The names are those of Pinia Colada, so its state is given as it is. */
 export type LoadState<Value> =
-  | { readonly status: "pending" }
-  | { readonly status: "error" }
-  | { readonly status: "success"; readonly data: Value };
+  | {
+      /** The data is not there yet. */
+      readonly status: "pending";
+    }
+  | {
+      /** The data could not be got. */
+      readonly status: "error";
+    }
+  | {
+      /** The data is there. */
+      readonly status: "success";
+      /** What was got. */
+      readonly data: Value;
+    };
 
 /** The texts that every notice of a load shares. */
 export interface LoadTexts {
+  /** What is said while a load runs for long. */
   readonly loading: string;
+  /** The name of the button that tries again. */
   readonly retry: string;
 }

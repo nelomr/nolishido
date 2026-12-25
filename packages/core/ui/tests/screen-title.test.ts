@@ -3,14 +3,20 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import { expect, test } from "vite-plus/test";
+import { h } from "vue";
 
-import { ScreenHeader } from "../src/index.ts";
+import { AppButton, ScreenHeader } from "../src/index.ts";
 import {
+  descriptionOf,
+  elementsByTag,
   elementsIn,
   exposedTextOf,
+  isHidden,
   type MarkupElement,
+  nameOfButton,
   readMarkup,
   rendered,
+  textOf,
 } from "./rendered-markup.ts";
 
 const isFirstLevelHeading = ({ tag, attributes }: MarkupElement): boolean =>
@@ -22,4 +28,58 @@ test("Title of a screen", async () => {
   const headings = elementsIn(root).filter(isFirstLevelHeading);
 
   expect(headings.map(exposedTextOf)).toEqual(["About"]);
+});
+
+/** Where an element is with respect to the heading of the screen. */
+const placeOf = (root: MarkupElement, element: MarkupElement) => {
+  const all = elementsIn(root);
+  const [heading] = all.filter(isFirstLevelHeading);
+  const inside = heading !== undefined && elementsIn(heading).includes(element);
+  return {
+    insideTheHeading: inside,
+    afterTheHeading:
+      heading !== undefined && !inside && all.indexOf(element) > all.indexOf(heading),
+  };
+};
+
+test("Control beside the title", async () => {
+  const slots = { aside: () => h(AppButton, { label: "Edit" }) };
+  const header = { render: () => h(ScreenHeader, { title: "Details" }, slots) };
+
+  const root = readMarkup(await rendered(header));
+
+  expect({
+    headings: elementsIn(root).filter(isFirstLevelHeading).map(exposedTextOf),
+    controls: elementsByTag(root, "button").map((button) => ({
+      name: nameOfButton(root, button),
+      ...placeOf(root, button),
+    })),
+  }).toEqual({
+    headings: ["Details"],
+    controls: [{ name: "Edit", insideTheHeading: false, afterTheHeading: true }],
+  });
+});
+
+test("Note beside the title", async () => {
+  const note = "Nothing sent yet";
+
+  const root = readMarkup(await rendered(ScreenHeader, { title: "Details", note }));
+  const shown = elementsIn(root).filter(
+    (element) => textOf(element) === note && !isHidden(element),
+  );
+
+  expect({
+    headings: elementsIn(root)
+      .filter(isFirstLevelHeading)
+      .map((heading) => ({
+        name: exposedTextOf(heading),
+        description: descriptionOf(root, heading),
+      })),
+    shown: shown.length > 0,
+    beside: shown.map((element) => placeOf(root, element).afterTheHeading),
+  }).toEqual({
+    headings: [{ name: "Details", description: note }],
+    shown: true,
+    beside: shown.map(() => true),
+  });
 });

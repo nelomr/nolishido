@@ -40,21 +40,25 @@ useFocusHandover(useTemplateRef<HTMLElement>("notice"));
 </template>
 
 <style scoped>
-.load-notice {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: start;
-  gap: var(--space-2);
-  padding-block: var(--space-2);
-  overflow-wrap: anywhere;
-}
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-/* One line high at least, so that the button does not move while a text of one line changes. */
-.load-notice__says {
-  min-block-size: calc(1em * var(--leading-ui));
-}
+@layer nolishido.components {
+  .load-notice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: var(--space-2);
+    padding-block: var(--space-2);
+    overflow-wrap: anywhere;
+  }
 
-.load-notice__text {
-  margin: 0;
+  /* One line high at least, so that the button does not move while a text of one line changes. */
+  .load-notice__says {
+    min-block-size: calc(1em * var(--leading-ui));
+  }
+
+  .load-notice__text {
+    margin: 0;
+  }
 }
 </style>

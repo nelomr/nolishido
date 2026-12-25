@@ -66,7 +66,11 @@ const adopt = (parent: MarkupElement, nodes: readonly Parsed[]): void => {
 };
 
 export const readMarkup = (html: string): MarkupElement => {
-  const { descriptor, errors } = parse(`<template>${html}</template>`);
+  // Without the comments that Vue writes around a fragment: next to one, the parser drops a space
+  // that a page shows.
+  const { descriptor, errors } = parse(`<template>${html}</template>`, {
+    templateParseOptions: { comments: false },
+  });
   if (errors.length > 0) {
     throw new Error(`Markup that cannot be read: ${html}: ${errors.join("; ")}`);
   }
@@ -114,8 +118,19 @@ export const textsOfRole = (root: MarkupElement, role: string): string[] =>
 export const exposedTextOf = (element: MarkupElement): string =>
   collapsed(rawText(element, (child) => child.attributes.get("aria-hidden") === "true"));
 
+/** The elements with a role that is written on them. */
+export const elementsByRole = (element: MarkupElement, role: string): MarkupElement[] =>
+  elementsIn(element).filter(({ attributes }) => attributes.get("role") === role);
+
+/** Each text that is marked with a language, as the element that carries the mark holds it. */
+export const markedTexts = (root: MarkupElement): { lang: string; text: string }[] =>
+  elementsIn(root).flatMap((element) => {
+    const lang = element.attributes.get("lang");
+    return lang === undefined ? [] : [{ lang, text: textOf(element) }];
+  });
+
 /** The elements that a list of ids points to; an id used twice points to its first element. */
-const referenced = (root: MarkupElement, ids: string | undefined): MarkupElement[] => {
+export const referenced = (root: MarkupElement, ids: string | undefined): MarkupElement[] => {
   const all = elementsIn(root);
   return (ids ?? "")
     .split(/\s+/)
@@ -153,6 +168,23 @@ export const nameOfButton = (root: MarkupElement, button: MarkupElement): string
 
 export const descriptionOf = (root: MarkupElement, element: MarkupElement): string =>
   referencedText(root, element.attributes.get("aria-describedby"));
+
+const isGroup = ({ tag, attributes }: MarkupElement): boolean =>
+  tag === "fieldset" || ["group", "radiogroup"].includes(attributes.get("role") ?? "");
+
+/** The groups inside an element that are in no other group inside it. */
+export const groupsIn = (element: MarkupElement): MarkupElement[] =>
+  childElements(element).flatMap((child) => (isGroup(child) ? [child] : groupsIn(child)));
+
+/** The name of a group: from the elements that it names, or else from its legend. */
+export const nameOfGroup = (root: MarkupElement, group: MarkupElement): string => {
+  const labelledBy = group.attributes.get("aria-labelledby");
+  if (labelledBy !== undefined) {
+    return referencedText(root, labelledBy);
+  }
+  const legends = childElements(group).filter(({ tag }) => tag === "legend");
+  return collapsed(legends.map(exposedTextOf).join(" "));
+};
 
 /** `bdi`, or `dir="auto"`: the two ways of markup to isolate a text and take its own direction. */
 const isolates = ({ tag, attributes }: MarkupElement): boolean =>

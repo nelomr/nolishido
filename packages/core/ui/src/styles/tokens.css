@@ -2,128 +2,136 @@
    This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
    If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-/* The visual values of Nolishido, for a light theme only. Every colour, size and duration that the
-   package draws comes from here, so a value set again on the root changes everything that shows it. */
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-:root {
-  /* colour */
-  /* Sidebar: its ground, the hovered item, its text and the text of the current item. */
-  --color-sidebar: #33474a;
-  --color-sidebar-hover: #28393c;
-  --color-sidebar-ink: #ffffff;
-  --color-sidebar-active-ink: #33474a;
-  /* For lines on the sidebar only, such as between the groups when it is collapsed: it does not
-     reach 3:1 on white. */
-  --color-sidebar-tick: #f6b756;
-  /* Grounds: the window, the reading surface and the second layer, such as table heads. */
-  --color-ground: #f5f7f7;
-  --color-surface: #ffffff;
-  --color-shell: #e5ebeb;
-  /* Text: readings, body and headings; secondary text; labels and units. */
-  --color-ink: #0e1d26;
-  --color-ink-2: #3a4d59;
-  --color-ink-3: #526571;
-  /* Lines: decorative separators, and the edge of a control, which has to be seen. */
-  --color-rule: #c2d6df;
-  --color-rule-strong: #7b8f9b;
-  /* Primary action, focus and links; its hover; the ground of a selection; text on the accent. */
-  --color-accent: #1b6362;
-  --color-accent-strong: #124849;
-  --color-accent-tint: #deeeec;
-  --color-on-accent: #ffffff;
-  /* Verdicts. For each: text and outline, lamp fill, badge ground and scale band. */
-  --color-in-range: #0b7a45;
-  --color-in-range-lamp: #22b26a;
-  --color-in-range-tint: #dbf5e6;
-  --color-in-range-band: #8fdcb2;
-  --color-watch: #8a5800;
-  --color-watch-lamp: #f5ae0a;
-  --color-watch-tint: #fff1c9;
-  --color-watch-band: #ffd166;
-  --color-out-of-range: #c0262f;
-  --color-out-of-range-lamp: #f0484e;
-  --color-out-of-range-tint: #ffe3e1;
-  --color-out-of-range-band: #ff9b94;
+@layer nolishido.tokens {
+  /* The visual values of Nolishido, for a light theme only. Every colour, size and duration that the
+     package draws comes from here, so a value set again on the root changes everything that shows it. */
 
-  /* type: the two families, the size scale, line heights and weights. Mono is for machine strings. */
-  --font-sans:
-    "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
-    sans-serif;
-  --font-mono:
-    "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
-    monospace;
-  --text-2xs: 0.75rem;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.1875rem;
-  --text-xl: 1.4375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: 2.125rem;
-  --leading-tight: 1.2;
-  --leading-ui: 1.4;
-  --leading-prose: 1.55;
-  --weight-regular: 400;
-  --weight-medium: 500;
-  --weight-strong: 650;
-
-  /* spacing: the steps between and inside elements */
-  --space-0-5: 2px;
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 24px;
-  --space-6: 32px;
-  --space-7: 48px;
-  --space-8: 64px;
-
-  /* radius: none, controls and panels */
-  --radius-none: 0;
-  --radius-control: 4px;
-  --radius-panel: 6px;
-
-  /* controls and icons: line width, smallest target, control height and icon sizes */
-  --border-hair: 1px;
-  --target-min: 24px;
-  --control-height: 32px;
-  --icon-16: 16px;
-  --icon-20: 20px;
-  --icon-24: 24px;
-
-  /* elevation: flat, raised and floating */
-  --elevation-0: none;
-  --elevation-1: 0 1px 2px rgb(14 29 38 / 0.08), 0 2px 8px rgb(14 29 38 / 0.06);
-  --elevation-2: 0 2px 4px rgb(14 29 38 / 0.08), 0 12px 28px rgb(14 29 38 / 0.12);
-
-  /* motion: how long a press, a change of state and a settling into place take, and their curves */
-  --duration-press: 80ms;
-  --duration-state: 160ms;
-  --duration-settle: 420ms;
-  --ease-state: cubic-bezier(0.2, 0, 0, 1);
-  --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
-
-  /* sidebar: widths open and collapsed */
-  --sidebar-width: 232px;
-  --sidebar-width-collapsed: 64px;
-
-  /* screen title: the part that is drawn of the line under it */
-  --screen-rule-clip: inset(50% 0 0);
-
-  /* focus ring: its width and its distance from what it surrounds */
-  --focus-ring-width: 2px;
-  --focus-ring-offset: 2px;
-
-  /* sidebar items and the layer that keeps the sidebar, with its tooltip, above the content */
-  --sidebar-item-height: 36px;
-  --layer-sidebar: 1;
-}
-
-/* With reduced motion every change of state happens at once. */
-@media (prefers-reduced-motion: reduce) {
   :root {
-    --duration-press: 0ms;
-    --duration-state: 0ms;
-    --duration-settle: 0ms;
+    /* colour */
+    /* Sidebar: its ground, the hovered item, its text and the text of the current item. */
+    --color-sidebar: #33474a;
+    --color-sidebar-hover: #28393c;
+    --color-sidebar-ink: #ffffff;
+    --color-sidebar-active-ink: #33474a;
+    /* For lines on the sidebar only, such as between the groups when it is collapsed: it does not
+       reach 3:1 on white. */
+    --color-sidebar-tick: #f6b756;
+    /* Grounds: the window, the reading surface and the second layer, such as table heads. */
+    --color-ground: #f5f7f7;
+    --color-surface: #ffffff;
+    --color-shell: #e5ebeb;
+    /* Text: readings, body and headings; secondary text; labels and units. */
+    --color-ink: #0e1d26;
+    --color-ink-2: #3a4d59;
+    --color-ink-3: #526571;
+    /* Lines: decorative separators, and the edge of a control, which has to be seen. */
+    --color-rule: #c2d6df;
+    --color-rule-strong: #7b8f9b;
+    /* Primary action, focus and links; its hover; the ground of a selection; text on the accent. */
+    --color-accent: #1b6362;
+    --color-accent-strong: #124849;
+    --color-accent-tint: #deeeec;
+    --color-on-accent: #ffffff;
+    /* Verdicts. For each: text and outline, lamp fill, badge ground and scale band. */
+    --color-in-range: #0b7a45;
+    --color-in-range-lamp: #22b26a;
+    --color-in-range-tint: #dbf5e6;
+    --color-in-range-band: #8fdcb2;
+    --color-watch: #8a5800;
+    --color-watch-lamp: #f5ae0a;
+    --color-watch-tint: #fff1c9;
+    --color-watch-band: #ffd166;
+    --color-out-of-range: #c0262f;
+    --color-out-of-range-lamp: #f0484e;
+    --color-out-of-range-tint: #ffe3e1;
+    --color-out-of-range-band: #ff9b94;
+
+    /* type: the two families, the size scale, line heights and weights. Mono is for machine strings. */
+    --font-sans:
+      "Atkinson Hyperlegible Next", system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans",
+      sans-serif;
+    --font-mono:
+      "Atkinson Hyperlegible Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono",
+      monospace;
+    --text-2xs: 0.75rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.1875rem;
+    --text-xl: 1.4375rem;
+    --text-2xl: 1.75rem;
+    --text-3xl: 2.125rem;
+    --leading-tight: 1.2;
+    --leading-ui: 1.4;
+    --leading-prose: 1.55;
+    --weight-regular: 400;
+    --weight-medium: 500;
+    --weight-strong: 650;
+
+    /* spacing: the steps between and inside elements */
+    --space-0-5: 2px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+
+    /* radius: none, controls and panels */
+    --radius-none: 0;
+    --radius-control: 4px;
+    --radius-panel: 6px;
+
+    /* controls and icons: line width, smallest target, control height and icon sizes */
+    --border-hair: 1px;
+    --target-min: 24px;
+    --control-height: 32px;
+    --icon-16: 16px;
+    --icon-20: 20px;
+    --icon-24: 24px;
+
+    /* elevation: flat, raised and floating */
+    --elevation-0: none;
+    --elevation-1: 0 1px 2px rgb(14 29 38 / 0.08), 0 2px 8px rgb(14 29 38 / 0.06);
+    --elevation-2: 0 2px 4px rgb(14 29 38 / 0.08), 0 12px 28px rgb(14 29 38 / 0.12);
+
+    /* motion: how long a press, a change of state and a settling into place take, and their curves */
+    --duration-press: 80ms;
+    --duration-state: 160ms;
+    --duration-settle: 420ms;
+    --ease-state: cubic-bezier(0.2, 0, 0, 1);
+    --ease-settle: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* sidebar: widths open and collapsed */
+    --sidebar-width: 232px;
+    --sidebar-width-collapsed: 64px;
+
+    /* screen title: the part that is drawn of the line under it */
+    --screen-rule-clip: inset(50% 0 0);
+
+    /* focus ring: its width and its distance from what it surrounds */
+    --focus-ring-width: 2px;
+    --focus-ring-offset: 2px;
+
+    /* sidebar items and the layer that keeps the sidebar, with its tooltip, above the content */
+    --sidebar-item-height: 36px;
+    --layer-sidebar: 1;
+
+    /* an open list: the layer that keeps it above what follows it, and its most height */
+    --layer-list: 2;
+    --list-height: 22rem;
+  }
+
+  /* With reduced motion every change of state happens at once. */
+  @media (prefers-reduced-motion: reduce) {
+    :root {
+      --duration-press: 0ms;
+      --duration-state: 0ms;
+      --duration-settle: 0ms;
+    }
   }
 }

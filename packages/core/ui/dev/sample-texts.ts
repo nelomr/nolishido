@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+/** The words of a library, by the name of the place that a state takes a text for. */
+const SAMPLES: ReadonlyMap<string, string> = new Map([
+  ["label", "Title"],
+  ["modelValue", "Around the World in Eighty Days"],
+  ["hint", "As it is written on the cover"],
+  ["hintLead", "For example:"],
+  ["hintAfter", "It can be left empty."],
+  ["unit", "pages"],
+  ["error", "Write at least one letter"],
+  ["value", "Old town"],
+  ["title", "Loans"],
+  ["note", "Open until eight"],
+  ["control", "Renew all"],
+  ["text", "The catalogue has not answered yet."],
+  ["legend", "Where to collect it"],
+  ["group", "Branches"],
+  ["first", "Old town"],
+  ["second", "By post"],
+  ["badge", "open now"],
+  ["noteLead", "For example:"],
+  ["chosen", "Reading room"],
+  ["other", "Map room"],
+  ["reason", "Ask at the desk"],
+  ["message", "The loans could not be read."],
+  ["loading", "Reading the loans"],
+  ["retry", "Try again"],
+  ["brandName", "Town Library"],
+  ["item", "Loans"],
+  ["navigation", "Sections"],
+  ["toggleSidebar", "Toggle sidebar"],
+  ["skipToContent", "Skip to content"],
+  ["nameOfTheField", "Shelf mark"],
+  [
+    "longText",
+    [
+      "The library opens at nine and closes at eight.",
+      "A loan lasts three weeks.",
+      "It can be renewed twice, at the desk or from home.",
+      "A book that another reader waits for is not renewed.",
+      "Atlases and maps are read in the map room.",
+      "Newspapers of the last month are on the racks.",
+      "Older ones are asked for at the desk.",
+      "The reading room is on the first floor.",
+      "Bags are left in the lockers by the door.",
+      "A card is needed to take books home.",
+      "It is free for anyone who lives in the town.",
+      "Returns are taken at any branch, also when the book was taken at another one, and at night in the box beside the door.",
+    ].join("\n"),
+  ],
+]);
+
+/** Where the same place asks for other words: by part, or by one of its states. */
+const OF_A_PART: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
+  ["AppButton", new Map([["label", "Renew"]])],
+  ["AppFrame, its tooltip", new Map([["label", "Loans"]])],
+  ["AppNotice", new Map([["title", "Still looking"]])],
+  ["FieldRow", new Map([["label", "Branch"]])],
+  ["RadioList", new Map([["noteLead", "Today:"]])],
+  ["SelectField", new Map([["label", "Room"]])],
+  ["StatusBadge", new Map([["label", "on loan"]])],
+  [
+    "TextInput, with a unit",
+    new Map([
+      ["label", "Length"],
+      ["modelValue", "320"],
+    ]),
+  ],
+]);
+
+/** The words of one state, by the name of their place; a place with no sample shows its name. */
+export const samplesOf =
+  (part: string, state: string): ((place: string) => string) =>
+  (place) =>
+    OF_A_PART.get(`${part}, ${state}`)?.get(place) ??
+    OF_A_PART.get(part)?.get(place) ??
+    SAMPLES.get(place) ??
+    place;

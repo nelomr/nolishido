@@ -4,7 +4,7 @@
 
 import { expect, test } from "vite-plus/test";
 
-import { EVERY_STATE, placesOf } from "./component-examples.ts";
+import { EVERY_STATE, placesOf } from "./drawn-examples.ts";
 import { drawnTexts, elementsByTag, readMarkup } from "./rendered-markup.ts";
 
 const MARKUP = "<img src=x onerror=alert(1)>";

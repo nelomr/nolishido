@@ -12,7 +12,7 @@ use zeroize::Zeroizing;
 
 use crate::adapters::aws_lc_ed25519::Ed25519Key;
 use crate::adapters::measured_document::measured_document;
-use crate::domain::{SecretDocument, SigningKeyName, VaultError};
+use crate::domain::{SecretDocument, SigningKeyName, SigningKeySeed, VaultError};
 
 /// The version of the item document.
 const ITEM_VERSION: u8 = 1;
@@ -35,7 +35,7 @@ struct ItemDocument<'a> {
     public_key: &'a str,
 }
 
-/// The signing key `name` held by `document`, its seed decoded straight into a zeroized buffer.
+/// The signing key `name` held by `document`.
 ///
 /// # Errors
 ///
@@ -47,6 +47,38 @@ pub(crate) fn read_signing_key_item(
     document: &SecretDocument,
     name: &SigningKeyName,
 ) -> Result<Ed25519Key, VaultError> {
+    let mut seed = Zeroizing::new([0_u8; 32]);
+    let public_key = fill_seed(document, name, &mut seed)?;
+    Ed25519Key::new(&seed, public_key)
+}
+
+/// The seed of the signing key `name` held by `document`, once it made the key that signs.
+///
+/// # Errors
+///
+/// Those of [`read_signing_key_item`], for the same documents.
+pub(crate) fn read_signing_key_seed(
+    document: &SecretDocument,
+    name: &SigningKeyName,
+) -> Result<SigningKeySeed, VaultError> {
+    let mut seed = Box::new(Zeroizing::new([0_u8; 32]));
+    let public_key = fill_seed(document, name, &mut seed)?;
+    Ed25519Key::new(&seed, public_key)?;
+    Ok(SigningKeySeed::new(seed))
+}
+
+/// Fills `seed` with the seed that `document` holds for `name`, with no other copy of it, and gives
+/// the public key that it holds. Whether they match is left to [`Ed25519Key::new`].
+///
+/// # Errors
+///
+/// [`VaultError::CorruptKeychainItem`] when `document` is not a valid item of `name`, for any reason
+/// but a public key that is not that of the seed.
+fn fill_seed(
+    document: &SecretDocument,
+    name: &SigningKeyName,
+    seed: &mut [u8; 32],
+) -> Result<[u8; 32], VaultError> {
     // Serde also reads a struct from a list of its values.
     if !document.bytes().starts_with(b"{") {
         return Err(VaultError::CorruptKeychainItem);
@@ -56,11 +88,10 @@ pub(crate) fn read_signing_key_item(
     if (item.v, item.algorithm, item.name) != (ITEM_VERSION, ALGORITHM, name.as_str()) {
         return Err(VaultError::CorruptKeychainItem);
     }
-    let mut seed = Zeroizing::new([0_u8; 32]);
-    decode(item.seed, &mut seed)?;
+    decode(item.seed, seed)?;
     let mut public_key = [0_u8; 32];
     decode(item.public_key, &mut public_key)?;
-    Ed25519Key::new(&seed, public_key)
+    Ok(public_key)
 }
 
 /// The item document of the signing key `name`, every copy of the seed text in a zeroized buffer.

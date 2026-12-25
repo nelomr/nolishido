@@ -6,9 +6,9 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
 
 A Rust library that keeps random master keys in the keychain of the operating system, and gives the keys of encrypted
-files, which it derives from them. It also keeps signing keys, and gives only their public keys and signatures.
-[`nolishido-store`](https://crates.io/crates/nolishido-store) opens encrypted SQLite files with it. It builds for native
-targets only.
+files, which it derives from them. It also keeps signing keys, and gives their public keys and signatures, and the
+secret of one only when it is exported. [`nolishido-store`](https://crates.io/crates/nolishido-store) opens encrypted
+SQLite files with it. It builds for native targets only.
 
 ## Install
 
@@ -28,7 +28,8 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-vault).
   id of the file. File keys are never stored.
 - **Cipher format.** The item also keeps, for each file, the version of the format that it is encrypted with.
 - **Signing keys.** `Vault` makes an Ed25519 key with the name that the caller gives, keeps it in a keychain item of its
-  own, gives its public key and signs with it. No function gives the secret, and none brings one in.
+  own, gives its public key and signs with it. It gives the secret only with `export_signing_key`, and no function
+  brings one in.
 - **Ports.** `KeychainStore` is the keychain, and a caller may implement it. Write its `add` too
   when the storage can add without replacing: the one that comes with it looks first and then writes. `KeyProvider` is what the store asks for, and
   only `Vault` implements it.
@@ -68,6 +69,25 @@ Do as here only when a lost key can be replaced with no harm. Else note the publ
 it. When the vault says that there is none, or gives another, ask again before you say that the key is lost: one answer
 of "there is none" is not proof.
 
+## Export a signing key
+
+```rust
+use nolishido_vault::{SigningKeyName, SigningKeySeed, Vault, VaultError};
+
+fn exported(vault: &Vault) -> Result<SigningKeySeed, VaultError> {
+    let name = SigningKeyName::new("release-notes".to_owned())?;
+    vault.export_signing_key(&name)
+}
+```
+
+`expose_bytes` gives the 32 bytes of the private key of RFC 8032. Whoever has them signs as you, for ever, and there is
+no way to call them back. Let only a person ask for them. Make the public key from them again and compare it with the
+one that you noted before anybody relies on the copy. Never give them to a page or a log.
+
+To move a `SigningKeySeed` copies no secret, and it is wiped when it is dropped. The library does not wipe the copies
+that you make of the bytes, what is left in the registers of the processor, nor what the system writes to disk from
+memory.
+
 ## The feature `os-keychain`
 
 It adds `OsKeychain`, on macOS (the login keychain) and on Windows (the Credential Manager). docs.rs builds the
@@ -93,9 +113,9 @@ each system.
 - **A lost master key is not replaced while files exist.** The answer is `VaultError::MissingMasterKey`. The caller says
   whether files exist, with `FilesExist`: `No` when there are some and the master key is missing makes a new key, and
   they never open again. `nolishido-store` looks at the folder and says it.
-- **A lost signing key is lost**, with all that only its signature opens. There is no backup, no export and no way to
-  recover it. Do not count on the copies of the system: iCloud does not take the login keychain of macOS, and a copy of
-  its file
+- **A lost signing key is lost**, with all that only its signature opens. An export made before is the only backup, and
+  no function brings a key in again. Do not count on the copies of the system: iCloud does not take the login keychain of
+  macOS, and a copy of its file
   [may not open on another Mac](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
 - **After an error of `make_signing_key`, ask for the public key before trying again.** The key may be there.
   `VaultError::SigningKeyExists` means that there is a signing key with this name, and that this call gave none.
@@ -120,6 +140,9 @@ and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
   gives a master key, but a `KeychainStore` sees it, since it is in the document that it reads and writes. It sees the
   secret of the signing keys too.
 - `sign` signs any bytes. Whoever holds the `Vault` decides which, so never let a page or a file choose them.
+- `export_signing_key` gives the secret to whoever holds the `Vault`. Give the other parts of a program the port
+  `KeyProvider`, which can neither sign nor export. The value is wiped when it is dropped; the copies that you make of it
+  are yours to wipe.
 - No error, `Debug` or `Display` of this crate holds a key, and it writes none to the log. On Windows, at
   `debug`, `keyring-core` logs the bundle id and the name of the item, not its secret.
 - Not protected: a program that runs as the same user and that the system lets read the keychain, or that can read the

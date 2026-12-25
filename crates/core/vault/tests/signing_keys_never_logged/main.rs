@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Vault requirement "A signing key never leaves the vault", through the public functions of `Vault`
-//! with the in-memory keychain and the items of the tests of the signing keys. Covered: scenario "Log
-//! at its most detailed level". A program of its own, since a process has one logger.
+//! Vault requirement "A signing key leaves the vault only by its export", through the public functions
+//! of `Vault` with the in-memory keychain and the items of the tests of the signing keys. Covered:
+//! scenario "Log at its most detailed level". A program of its own, since a process has one logger.
 
 mod capturing_logger;
 #[path = "../signing_keys/corrupt_items.rs"]

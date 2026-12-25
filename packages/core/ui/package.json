@@ -16,6 +16,7 @@
     "directory": "packages/core/ui"
   },
   "files": [
+    "dist",
     "src",
     "fonts",
     "THIRD-PARTY-NOTICES.md"
@@ -27,16 +28,28 @@
     "./package.json": "./package.json"
   },
   "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./src/index.ts"
+      },
+      "./styles.css": "./src/styles/styles.css",
+      "./package.json": "./package.json"
+    },
     "access": "public"
   },
   "scripts": {
+    "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && vue-tsc -p tsconfig.declarations.json",
     "dev": "vp dev dev",
+    "prepack": "pnpm run build",
     "test": "vp test"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
+    "typescript": "catalog:",
     "vite-plus": "catalog:",
-    "vue": "catalog:"
+    "vue": "catalog:",
+    "vue-tsc": "catalog:"
   },
   "peerDependencies": {
     "vue": "^3.5.0"

@@ -21,13 +21,16 @@ pnpm add @nolishido/ui
 
 ## What an app needs
 
-The package ships its sources, not a build, and is ESM only. An app needs:
+The package ships its sources, not a build, and is ESM only. It also ships type declarations made from them,
+so an editor and `vue-tsc` know the props, events, slots and exposed methods of each component, with what
+each prop is for. An app needs:
 
 - Vite with `@vitejs/plugin-vue`.
 - Vue 3.5 or later (`vue` is a peer dependency). The tests run with 3.5.48.
-- The usual `*.vue` module declaration and, for its type check, `allowImportingTsExtensions`.
 
-That declaration types every component the same, so an app gets no types for the props of a component.
+For its type check, `moduleResolution` has to be `bundler`: with `nodenext` the declarations do not resolve.
+A prop that a component does not have is an error only with `strictTemplates` in `vueCompilerOptions`;
+without it Vue takes it as an attribute.
 
 ## Components
 

@@ -16,9 +16,11 @@ catalog:
   "@vitejs/plugin-vue": ^6.1.2
   eslint-plugin-security: ^4.2.1
   pinia: ^4.1.1
+  typescript: 6.0.3
   vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
   vite-plus: 1.11.1
   vue: ^3.5.48
+  vue-tsc: 3.3.14
 overrides:
   vite@*: "catalog:"
   # Dev-only advisory fixes for transitive dependencies whose parent still pins a vulnerable range.

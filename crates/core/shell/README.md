@@ -21,7 +21,8 @@ context, its tray icons and its own plugins and state.
   `app_info`, which returns `version`, `identifier` and `productName`, and `report_ui_error`.
 - **Errors of a window.** `report_ui_error` writes an error that the page did not handle to the log, with its
   kind, its source and its place, and no field for its message.
-- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping 5 files. It has no filter by target.
+- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping the current file and the last 5. It
+  has no filter by target.
 - **Extension hook.** `run_with_extension` registers the app's Tauri plugins and managed state, and
   refuses a name or type that is already taken.
 
@@ -34,13 +35,10 @@ context, its tray icons and its own plugins and state.
 
 ## Install
 
-```toml
-[dependencies]
-nolishido-shell = "0.5"
-tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
-
-[build-dependencies]
-tauri-build = "2.8"
+```sh
+cargo add nolishido-shell
+cargo add tauri@2 --features tray-icon,image-png
+cargo add tauri-build@2 --build
 ```
 
 `report_ui_error` needs 0.5 or later. With 0.4, leave it out of `build.rs` and of the capability.
@@ -175,7 +173,7 @@ The shell fixes:
 
 - the window label `main`;
 - the window state file `main-window-state.json` in the app config directory;
-- the log file name `nolishido`, rotated at 5 MiB with 5 files kept, at Debug level in debug builds and
+- the log file name `nolishido`, rotated at 5 MiB with the last 5 files kept, at Debug level in debug builds and
   Info in release builds;
 - the commands `app_info` and `report_ui_error`.
 

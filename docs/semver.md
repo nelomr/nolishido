@@ -7,7 +7,8 @@ holds until the ports settle; 1.0.0 is the maintainer's decision.
 
 ## Dependents
 
-Use caret ranges on the minor: `nolishido-shell = "0.6"`, `"@nolishido/ui": "^0.6.0"`.
+Use caret ranges on the minor. `cargo add nolishido-shell` and `pnpm add @nolishido/ui` write one for the
+latest version.
 
 ## `@nolishido/ui`
 

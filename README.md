@@ -61,6 +61,7 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 | `nolishido-plan-executor` | Rust crate  | Sends the request of a plan to the host of its pack, and ends its run.                           |
 | `nolishido-vault`         | Rust crate  | Master keys and signing keys in the OS keychain, and the key of each file.                       |
 | `nolishido-store`         | Rust crate  | One encrypted SQLite file per module, with its migrations runner.                                |
+| `nolishido-x402`          | Rust crate  | Reads what a 402 asks and a settlement says, by x402 version 2, and writes the message to pay.   |
 | Nolishido Core app        | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                  |
 | `@nolishido/ui`           | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar.   |
 | `@nolishido/pack-sdk`     | npm package | Pack contract: schema, signed-pack validator and signature policy.                               |

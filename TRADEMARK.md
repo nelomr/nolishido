@@ -2,7 +2,7 @@
 
 The [MPL-2.0](LICENSE) grants no trademark rights (MPL 2.0, section 2.3).
 
-"Nolishido" is an unregistered mark of its owner. The name and its logos are not licensed (see
+The name "Nolishido" and its logos identify the product of their owner. They are not licensed (see
 [NOTICE](NOTICE)).
 
 ## Allowed

@@ -58,6 +58,18 @@ const sourceFiles = (): string[] =>
     .map((path) => path.replaceAll("\\", "/"))
     .filter((path) => !TEST_SOURCE.test(path));
 
+/** The declaration that the build writes for each script and component. */
+const declarationFiles = (): string[] =>
+  sourceFiles()
+    .filter((path) => !path.endsWith(".css"))
+    .map((path) => path.replace(/^src\//, "dist/").replace(/(?:\.ts|(\.vue))$/, "$1.d.ts"));
+
+/**
+ * Packing builds the declarations first. It is done once, outside the tests, so that the time limit of
+ * a test is not spent on that build.
+ */
+const PACKED = packedFiles();
+
 /** A font and its licence are told by their kind and folder, not by their name. */
 const kindOf = (path: string): string => {
   if (FONT_FILE.test(path)) {
@@ -67,11 +79,12 @@ const kindOf = (path: string): string => {
 };
 
 test("Files that npm receives", () => {
-  const received = packedFiles().map(kindOf);
+  const received = PACKED.map(kindOf);
 
   expect(received.toSorted()).toEqual(
     [
       ...sourceFiles(),
+      ...declarationFiles(),
       ...RECORDED_FONTS.map(() => "a font"),
       ...RECORDED_FONTS.map(() => "a font licence"),
       NOTICES,
@@ -83,8 +96,7 @@ test("Files that npm receives", () => {
 });
 
 test("Each third-party work has its notice", () => {
-  const packed = packedFiles();
-  const notices = packed.includes(NOTICES) ? readFileSync(join(PACKAGE, NOTICES), "utf8") : "";
+  const notices = PACKED.includes(NOTICES) ? readFileSync(join(PACKAGE, NOTICES), "utf8") : "";
   // Line breaks and quote marks of Markdown do not change what a licence says.
   const text = notices.replaceAll(/^[ \t]*>[ \t]?/gm, "").replaceAll(/\s+/g, " ");
 
@@ -103,9 +115,9 @@ test("Each third-party work has its notice", () => {
   );
 
   // The unchanged licence file of each font holds its OFL text and its copyright line.
-  const fontLicences = packed
-    .filter((path) => FONT_LICENCE.test(path))
-    .map((path) => fileSha256(join(PACKAGE, path)));
+  const fontLicences = PACKED.filter((path) => FONT_LICENCE.test(path)).map((path) =>
+    fileSha256(join(PACKAGE, path)),
+  );
 
   expect({ missing: missing.map(String), fontLicences: fontLicences.toSorted() }).toEqual({
     missing: [],

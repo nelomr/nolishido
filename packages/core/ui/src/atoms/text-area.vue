@@ -37,6 +37,11 @@ const field = useTemplateRef<HTMLTextAreaElement>("field");
 defineExpose({
   /** Gives the focus to the field. */
   focus: (): void => field.value?.focus(),
+  /** Gives the focus to the field and selects its text. */
+  select: (): void => {
+    field.value?.focus();
+    field.value?.select();
+  },
 });
 
 const id = useId();
@@ -49,31 +54,34 @@ const errorId = `${id}-error`;
     <label class="text-area__label" :for="id"
       ><bdi :lang="labelLang || undefined">{{ label }}</bdi></label
     >
-    <textarea
-      v-bind="$attrs"
-      :id="id"
-      ref="field"
-      class="text-area__field"
-      rows="1"
-      dir="auto"
-      :value="modelValue"
-      :disabled="disabled"
-      :aria-invalid="error ? 'true' : undefined"
-      :aria-describedby="describedBy([hint ? hintId : undefined, error ? errorId : undefined])"
-      @input="$emit('update:modelValue', typedText($event))"
-    />
-    <span v-if="hint" :id="hintId" class="text-area__hint">
-      <template v-if="hintLead"><bdi>{{ hintLead }}</bdi>{{ " " }}</template>
-      <bdi :lang="hintLang || undefined">{{ hint }}</bdi>
-    </span>
-    <!-- Always there, so that a screen reader announces an error that arrives later. -->
-    <div class="text-area__live" aria-live="polite">
-      <span v-if="error" :id="errorId" class="text-area__error">
-        <svg class="text-area__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-          <path d="M6 0.6 11.4 6 6 11.4 0.6 6Z" />
-        </svg>
-        <bdi>{{ error }}</bdi>
+    <!-- One element under the name, so that a grid of fields can line up names and boxes. -->
+    <div class="text-area__body">
+      <textarea
+        v-bind="$attrs"
+        :id="id"
+        ref="field"
+        class="text-area__field"
+        rows="1"
+        dir="auto"
+        :value="modelValue"
+        :disabled="disabled"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="describedBy([hint ? hintId : undefined, error ? errorId : undefined])"
+        @input="$emit('update:modelValue', typedText($event))"
+      />
+      <span v-if="hint" :id="hintId" class="text-area__hint">
+        <template v-if="hintLead"><bdi>{{ hintLead }}</bdi>{{ " " }}</template>
+        <bdi :lang="hintLang || undefined">{{ hint }}</bdi>
       </span>
+      <!-- Always there, so that a screen reader announces an error that arrives later. -->
+      <div class="text-area__live" aria-live="polite">
+        <span v-if="error" :id="errorId" class="text-area__error">
+          <svg class="text-area__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M6 0.6 11.4 6 6 11.4 0.6 6Z" />
+          </svg>
+          <bdi>{{ error }}</bdi>
+        </span>
+      </div>
     </div>
   </div>
 </template>
@@ -82,7 +90,8 @@ const errorId = `${id}-error`;
 @layer nolishido.tokens, nolishido.base, nolishido.components;
 
 @layer nolishido.components {
-  .text-area {
+  .text-area,
+  .text-area__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);

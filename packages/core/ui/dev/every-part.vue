@@ -167,6 +167,11 @@ onMounted(async () => {
   grid-template-columns: minmax(0, 40rem);
 }
 
+/* A grid of fields is given the whole line to show its columns. */
+.every-part__states--FieldGrid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .every-part--narrow .every-part__states {
   grid-template-columns: minmax(0, 320px);
 }

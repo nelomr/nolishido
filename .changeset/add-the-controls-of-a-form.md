@@ -4,13 +4,14 @@ default: major
 
 # Add the controls of a form
 
-`@nolishido/ui` has `TextArea`, `SelectField`, `RadioList`, `AppNotice` and `StatusBadge`, with the types
-`SelectOption`, `RadioOption`, `RadioGroup` and `NoticeTone`, and the icon `check`. `TextInput` also takes
-`labelLang`, `labelledBy`, `unit`, `hintLang`, `hintLead` and `hintAfter`, and its `label` is optional.
-`FieldRow` has `labelLang` and a slot for the value, and its `value` is optional. `ScreenHeader` has `note`
-and an `aside` slot. `AppNotice` has a slot `text` and `TextInput` a slot `error`, to draw that sentence with
-parts of its own, such as a name in another language. `AppButton`, `TextInput` and `ScreenHeader` expose
-`focus()`.
+`@nolishido/ui` has `TextArea`, `SelectField`, `RadioList`, `FieldGrid`, `AppNotice` and `StatusBadge`, with
+the types `SelectOption`, `RadioOption`, `RadioGroup` and `NoticeTone`, and the icon `check`. `TextInput`
+also takes `labelLang`, `labelledBy`, `unit`, `hintLang`, `hintLead` and `hintAfter`, and its `label` is
+optional. `FieldRow` has `labelLang` and a slot for the value, and its `value` is optional. `ScreenHeader`
+has `note` and an `aside` slot. `AppNotice` has a slot `text` and `TextInput` a slot `error`, to draw that
+sentence with parts of its own, such as a name in another language. `FieldGrid` lays fields side by side,
+with their boxes in line also under names of different lengths. `AppButton`, `TextInput` and `ScreenHeader`
+expose `focus()`, and `TextInput` and `TextArea` expose `select()`.
 
 Four things change for an app of today.
 

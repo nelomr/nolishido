@@ -195,7 +195,6 @@ const errorId = `${id}-error`;
   .text-input__error {
     display: flex;
     gap: var(--space-1);
-    align-items: center;
     color: var(--color-out-of-range);
     font-size: var(--text-xs);
   }
@@ -205,10 +204,12 @@ const errorId = `${id}-error`;
     min-width: 0;
   }
 
+  /* In the middle of the first line. */
   .text-input__glyph {
     flex: none;
     width: var(--space-3);
     height: var(--space-3);
+    margin-block-start: calc((1lh - var(--space-3)) / 2);
     fill: var(--color-out-of-range-lamp);
     stroke: var(--color-out-of-range);
     stroke-width: 1.2;

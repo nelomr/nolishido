@@ -12,15 +12,23 @@ import { useSidebarCollapse, windowWidthQuery } from "./sidebar-collapse.ts";
 import type { FrameTexts, SidebarGroup } from "./sidebar-groups.ts";
 
 defineProps<{
+  /** The name of the app, atop the sidebar. */
   brandName: string;
+  /** The groups of the sidebar and their items, in order. */
   groups: readonly SidebarGroup[];
+  /** The id of the item of the screen that is shown. */
   current: string;
+  /** The names for assistive technology and for the button of the sidebar. */
   texts: FrameTexts;
 }>();
 defineSlots<{
+  /** The content of the screen, in the `main` of the page. */
   default(): unknown;
+  /** The mark of the app, drawn at 24 px; hidden from assistive technology. */
   "brand-mark"?(): unknown;
+  /** A drawing of the app along the right side of the sidebar; decoration only. */
   "sidebar-edge"?(): unknown;
+  /** A drawing of the app from the current item to the border of the sidebar; decoration only. */
   "current-mark"?(): unknown;
 }>();
 
@@ -53,56 +61,60 @@ const { narrow, collapsed, toggle } = useSidebarCollapse(windowWidthQuery());
 </template>
 
 <style scoped>
-.app-frame {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  min-height: 100vh;
-}
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-/* Above the layer of the sidebar, which comes later in the page and would cover it. */
-.app-frame__skip {
-  position: fixed;
-  top: var(--space-2);
-  left: var(--space-2);
-  z-index: calc(var(--layer-sidebar) + 1);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+@layer nolishido.components {
+  .app-frame {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    min-height: 100vh;
+  }
 
-.app-frame__skip:focus {
-  width: auto;
-  height: auto;
-  clip-path: none;
-  padding: var(--space-2) var(--space-3);
-  border: var(--border-hair) solid transparent;
-  border-radius: var(--radius-control);
-  background: var(--color-sidebar-hover);
-  color: var(--color-sidebar-ink);
-  font-weight: var(--weight-strong);
-  outline: var(--focus-ring-width) solid var(--color-sidebar-ink);
-  outline-offset: calc(var(--focus-ring-width) * -1);
-}
+  /* Above the layer of the sidebar, which comes later in the page and would cover it. */
+  .app-frame__skip {
+    position: fixed;
+    top: var(--space-2);
+    left: var(--space-2);
+    z-index: calc(var(--layer-sidebar) + 1);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-/* One inline padding for the title of a screen and its content. */
-.app-frame__main {
-  --main-pad: var(--space-5);
+  .app-frame__skip:focus {
+    width: auto;
+    height: auto;
+    clip-path: none;
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-hair) solid transparent;
+    border-radius: var(--radius-control);
+    background: var(--color-sidebar-hover);
+    color: var(--color-sidebar-ink);
+    font-weight: var(--weight-strong);
+    outline: var(--focus-ring-width) solid var(--color-sidebar-ink);
+    outline-offset: calc(var(--focus-ring-width) * -1);
+  }
 
-  min-width: 0;
-  padding: var(--space-4) var(--main-pad) var(--main-pad);
-  background: var(--color-surface);
-}
-
-/* It takes the focus from the skip link, and it is not a control. */
-.app-frame__main:focus-visible {
-  outline: none;
-}
-
-@media (max-width: 700px) {
+  /* One inline padding for the title of a screen and its content. */
   .app-frame__main {
-    --main-pad: var(--space-4);
+    --main-pad: var(--space-5);
+
+    min-width: 0;
+    padding: var(--space-4) var(--main-pad) var(--main-pad);
+    background: var(--color-surface);
+  }
+
+  /* It takes the focus from the skip link, and it is not a control. */
+  .app-frame__main:focus-visible {
+    outline: none;
+  }
+
+  @media (max-width: 700px) {
+    .app-frame__main {
+      --main-pad: var(--space-4);
+    }
   }
 }
 </style>

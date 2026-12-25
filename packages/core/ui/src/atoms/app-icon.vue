@@ -7,7 +7,15 @@
 <script setup lang="ts">
 import { ICON_SHAPES, type IconName } from "./icon-shapes.ts";
 
-withDefaults(defineProps<{ name: IconName; size?: 16 | 20 | 24 }>(), { size: 20 });
+withDefaults(
+  defineProps<{
+    /** Which icon is drawn. */
+    name: IconName;
+    /** Its side in px; the line that is drawn looks as thick in all three. */
+    size?: 16 | 20 | 24 | undefined;
+  }>(),
+  { size: 20 },
+);
 </script>
 
 <template>
@@ -34,30 +42,34 @@ withDefaults(defineProps<{ name: IconName; size?: 16 | 20 | 24 }>(), { size: 20 
 </template>
 
 <style scoped>
-/* The stroke is wider on a smaller icon, so that the line that is drawn stays about 1.5 px. */
-.app-icon {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-.app-icon--16 {
-  width: var(--icon-16);
-  height: var(--icon-16);
-  stroke-width: 2.25;
-}
+@layer nolishido.components {
+  /* The stroke is wider on a smaller icon, so that the line that is drawn stays about 1.5 px. */
+  .app-icon {
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
 
-.app-icon--20 {
-  width: var(--icon-20);
-  height: var(--icon-20);
-  stroke-width: 1.8;
-}
+  .app-icon--16 {
+    width: var(--icon-16);
+    height: var(--icon-16);
+    stroke-width: 2.25;
+  }
 
-.app-icon--24 {
-  width: var(--icon-24);
-  height: var(--icon-24);
-  stroke-width: 1.5;
+  .app-icon--20 {
+    width: var(--icon-20);
+    height: var(--icon-20);
+    stroke-width: 1.8;
+  }
+
+  .app-icon--24 {
+    width: var(--icon-24);
+    height: var(--icon-24);
+    stroke-width: 1.5;
+  }
 }
 </style>

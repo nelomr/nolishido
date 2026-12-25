@@ -37,6 +37,23 @@ test("Fixed colour in a component is refused", () => {
   expect(outsideTheTokens(writtenColours)).toEqual([]);
 });
 
+test("Grey of the system only in forced colours", () => {
+  const outside: StyleDeclaration = {
+    file: "molecules/shelf.vue",
+    selector: ".shelf--off",
+    conditions: [],
+    layer: "nolishido.components",
+    property: "color",
+    value: "GrayText",
+  };
+  const forced = { ...outside, conditions: ["@media (forced-colors: active)"] };
+
+  expect({ outside: writtenColours(outside), forced: writtenColours(forced) }).toEqual({
+    outside: ["GrayText"],
+    forced: [],
+  });
+});
+
 test("Fixed duration in a component is refused", () => {
   expect(outsideTheTokens(writtenTimes)).toEqual([]);
 });

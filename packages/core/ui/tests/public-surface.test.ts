@@ -11,9 +11,14 @@ test("What the package exports", () => {
     "AppButton",
     "AppFrame",
     "AppIcon",
+    "AppNotice",
     "FieldRow",
     "LoadNotice",
+    "RadioList",
     "ScreenHeader",
+    "SelectField",
+    "StatusBadge",
+    "TextArea",
     "TextInput",
   ]);
 });

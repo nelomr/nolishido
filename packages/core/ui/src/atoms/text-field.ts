@@ -8,6 +8,15 @@ export const describedBy = (ids: readonly (string | undefined)[]): string | unde
   return present.length === 0 ? undefined : present.join(" ");
 };
 
-/** What is in the `input` that sent the event; any other element gives an empty text. */
+/** What is in the `input` or `textarea` that sent the event; any other element gives an empty text. */
 export const typedText = (event: Event): string =>
-  event.target instanceof HTMLInputElement ? event.target.value : "";
+  event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement
+    ? event.target.value
+    : "";
+
+/** The attributes of a field, with the element on the screen that names it, when there is one. */
+export const namedBy = (
+  attributes: Readonly<Record<string, unknown>>,
+  labelledBy: string | undefined,
+): Readonly<Record<string, unknown>> =>
+  (labelledBy ?? "") === "" ? attributes : { ...attributes, "aria-labelledby": labelledBy };

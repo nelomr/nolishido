@@ -10,8 +10,8 @@ The presentational side of Nolishido apps: the visual values every screen is dra
 components built on them. The package holds the design tokens, the base styles, the two fonts the tokens
 name, a first set of components and the frame of a window with its sidebar.
 
-Versions are 0.x: the public API may break in a minor release. The stylesheet and the components come with
-the first release after 0.4.0.
+Versions are 0.x: the public API may break in a minor release. The controls of a form, `AppNotice`,
+`StatusBadge` and the cascade layers come with 0.6.0.
 
 ## Install
 
@@ -53,6 +53,18 @@ const name = ref("");
 Every text comes from the app: the components have no wording of their own. A text is shown literally,
 markup included, and in its own direction, so a text written from right to left does not move what is
 around it. Components carry their own styles; the [stylesheet](#stylesheet) gives them the tokens they use.
+An optional prop can be given `undefined`, and an empty string counts as not given. A `lang` prop, such as
+`labelLang`, is for a text of data in another language than the page.
+
+### Focus
+
+`AppButton`, `TextInput`, `TextArea`, `AppNotice` and `ScreenHeader` expose `focus()`. The package exports
+no type for it, so write the one you need:
+
+```ts
+const field = useTemplateRef<{ focus(): void }>("field");
+field.value?.focus();
+```
 
 ### `AppIcon`
 
@@ -63,7 +75,7 @@ One icon, hidden from assistive technology: say what it means in a text or in th
 | `name` | `IconName`       | required |
 | `size` | `16 \| 20 \| 24` | `20`     |
 
-`IconName` is `"info"`, `"chevron-down"`, `"panel-left-close"` or `"panel-left-open"`.
+`IconName` is `"check"`, `"info"`, `"chevron-down"`, `"panel-left-close"` or `"panel-left-open"`.
 
 ### `AppButton`
 
@@ -78,44 +90,290 @@ A native button, named by its label.
 | `disabled` | `boolean`              | `false`       |
 
 `ButtonVariant` is `"primary"`, `"secondary"` or `"quiet"`. Event: `click`, with the `MouseEvent`.
+Exposed: `focus()`. A long label breaks into more lines.
 
 ### `TextInput`
 
-A field with a visible label. The hint and the error describe it, and an error that arrives later is
+A field of one line. The unit, the hint and the error describe it, and an error that arrives later is
 announced without moving the focus. The field takes the direction of what is typed.
 
-| Prop         | Type      | Default  |
-| ------------ | --------- | -------- |
-| `modelValue` | `string`  | required |
-| `label`      | `string`  | required |
-| `hint`       | `string`  | none     |
-| `error`      | `string`  | none     |
-| `disabled`   | `boolean` | `false`  |
+| Prop         | Type      | Default  | Holds                                                     |
+| ------------ | --------- | -------- | --------------------------------------------------------- |
+| `modelValue` | `string`  | required | The text in the field                                     |
+| `label`      | `string`  | none     | The name of the field, seen over it                       |
+| `labelLang`  | `string`  | none     | The language of the label                                 |
+| `labelledBy` | `string`  | none     | The `id` of an element on the screen that names the field |
+| `unit`       | `string`  | none     | What the value is counted in, seen after the field        |
+| `hint`       | `string`  | none     | What to write, or an example, under the field             |
+| `hintLang`   | `string`  | none     | The language of the hint                                  |
+| `hintLead`   | `string`  | none     | Words of the app before the hint; not drawn alone         |
+| `hintAfter`  | `string`  | none     | Words of the app after the hint; drawn also with no hint  |
+| `error`      | `string`  | none     | What is wrong with the value                              |
+| `disabled`   | `boolean` | `false`  | True while it cannot be written in                        |
 
-Event: `update:modelValue`, with the new `string`, so `v-model` works. Other attributes, such as
-`placeholder` or `name`, go to the `input`. The field sets `id`, `dir`, `aria-invalid` and
-`aria-describedby` itself: an app does not pass them.
+Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: `focus()`.
+
+A field needs `label` or `labelledBy`: with neither it has no name. `labelledBy` wins, and then no label is
+drawn. A press on the element it points at does not take the focus to the field, as a press on a label does.
+
+Other attributes, such as `placeholder`, `name` or `class`, go to the `input`. The field sets `id`, `dir`,
+`aria-invalid` and `aria-describedby` itself, and `aria-labelledby` with `labelledBy`: an app does not pass
+them.
+
+```vue
+<script setup lang="ts">
+import { FieldRow, TextInput } from "@nolishido/ui";
+import { ref } from "vue";
+
+const days = ref("14");
+</script>
+
+<template>
+  <dl>
+    <FieldRow v-slot="{ labelId }" label="Loan">
+      <TextInput v-model="days" :labelled-by="labelId" unit="days" hint="21" hint-lead="Example:" />
+    </FieldRow>
+  </dl>
+</template>
+```
+
+### `TextArea`
+
+A field of several lines. It is as high as a button with one line, and grows with its text up to eight
+lines. Where the system has no CSS `field-sizing`, it does not grow by itself, and a person can make it
+taller.
+
+| Prop         | Type      | Default  | Holds                                             |
+| ------------ | --------- | -------- | ------------------------------------------------- |
+| `modelValue` | `string`  | required | The text in the field                             |
+| `label`      | `string`  | required | The name of the field, seen over it               |
+| `labelLang`  | `string`  | none     | The language of the label                         |
+| `hint`       | `string`  | none     | What to write, or an example, under the field     |
+| `hintLang`   | `string`  | none     | The language of the hint                          |
+| `hintLead`   | `string`  | none     | Words of the app before the hint; not drawn alone |
+| `error`      | `string`  | none     | What is wrong with the text                       |
+| `disabled`   | `boolean` | `false`  | True while it cannot be written in                |
+
+Event: `update:modelValue`, with the new `string`. Exposed: `focus()`. Other attributes, `class` included,
+go to the `textarea`. The field sets `id`, `rows`, `dir`, `aria-invalid` and `aria-describedby` itself.
+
+It handles no key. An app that sends with Enter looks first at whether a text is being composed:
+
+```vue
+<script setup lang="ts">
+import { TextArea } from "@nolishido/ui";
+import { ref } from "vue";
+
+const question = ref("");
+
+const send = (event: KeyboardEvent): void => {
+  // Some WebKit versions send the Enter that accepts a composed word after the composition ends, with
+  // `isComposing` false and `keyCode` 229: https://bugs.webkit.org/show_bug.cgi?id=165004
+  if (event.isComposing || event.keyCode === 229) {
+    return;
+  }
+  event.preventDefault();
+  // Send `question.value`.
+};
+</script>
+
+<template>
+  <TextArea v-model="question" label="Question" @keydown.enter.exact="send" />
+</template>
+```
+
+### `SelectField`
+
+A select with a list of its own, in which each option can have a line that says more about it.
+
+| Prop          | Type                      | Default  | Holds                                                |
+| ------------- | ------------------------- | -------- | ---------------------------------------------------- |
+| `modelValue`  | `string`                  | required | The `id` of the chosen option                        |
+| `label`       | `string`                  | required | The name of the select                               |
+| `options`     | `readonly SelectOption[]` | required | What can be chosen, in the order it is listed        |
+| `labelBeside` | `boolean`                 | `false`  | The name before the control, or over it with no room |
+
+Event: `update:modelValue`, with the `id`, only when another option that can be chosen is picked. No
+method is exposed. It has no `disabled`, `hint` or `error`.
+
+```ts
+interface SelectOption {
+  readonly id: string;
+  readonly label: string;
+  readonly lang?: string | undefined;
+  readonly note?: string | undefined;
+  readonly noteLang?: string | undefined;
+  readonly noteLead?: string | undefined;
+  readonly disabled?: boolean | undefined;
+}
+```
+
+```vue
+<script setup lang="ts">
+import { SelectField, type SelectOption } from "@nolishido/ui";
+import { ref } from "vue";
+
+const branch = ref("central");
+const branches: readonly SelectOption[] = [
+  { id: "central", label: "Central library" },
+  { id: "harbour", label: "Harbour branch", note: "Closed for works", disabled: true },
+];
+</script>
+
+<template>
+  <SelectField v-model="branch" label="Pick up at" :options="branches" label-beside />
+</template>
+```
+
+- An `id` is used once in the list. `noteLead` is words of the app before a note, and is not drawn alone.
+- An option with `disabled` is listed and cannot be chosen; say why in its `note`.
+- With a `modelValue` that no option has, the control is empty. With no options it keeps the focus and does
+  not open.
+- Attributes, `class` included, go to the control, not to the element around the name and the control. The
+  component sets its role, `tabindex` and the ARIA attributes of a combobox itself. It is as wide as its
+  place.
+- It is not a native control: a form gets nothing from it. Read the value from `modelValue`.
+
+With the keyboard, Down, Up, Enter, Space, F4, Home, End or a typed character open the list. In it, the
+arrows, Home, End, Page Up and Page Down move; typing finds an option by how it begins; Enter, Space,
+Alt and Up, or Tab choose; Escape closes with no change. Leaving the control closes the list and chooses
+nothing.
+
+### `RadioList`
+
+One choice among options that are all in sight, as native radios in a `fieldset`, alone or in groups.
+
+| Prop         | Type                    | Default  | Holds                           |
+| ------------ | ----------------------- | -------- | ------------------------------- |
+| `modelValue` | `string`                | required | The `id` of the chosen option   |
+| `legend`     | `string`                | required | What is being chosen            |
+| `groups`     | `readonly RadioGroup[]` | required | The options, under their groups |
+
+Event: `update:modelValue`, with the `id`. No method is exposed.
+
+```ts
+interface RadioGroup {
+  readonly label?: string | undefined;
+  readonly lang?: string | undefined;
+  readonly options: readonly RadioOption[];
+}
+interface RadioOption {
+  readonly id: string;
+  readonly label: string;
+  readonly lang?: string | undefined;
+  readonly note?: string | undefined;
+  readonly noteLang?: string | undefined;
+  readonly noteLead?: string | undefined;
+  readonly badge?: string | undefined;
+}
+```
+
+```vue
+<script setup lang="ts">
+import { RadioList, type RadioGroup } from "@nolishido/ui";
+import { ref } from "vue";
+
+const copy = ref("first");
+const copies: readonly RadioGroup[] = [
+  {
+    label: "On the shelf",
+    options: [
+      { id: "first", label: "First copy", note: "Second floor", badge: "Free" },
+      { id: "second", label: "Second copy" },
+    ],
+  },
+];
+</script>
+
+<template>
+  <RadioList v-model="copy" legend="Copy" :groups="copies" />
+</template>
+```
+
+An `id` is used once in the whole list. A group with no `label` is not set apart for a screen reader. The
+marked radio follows `modelValue`: an app that keeps its value refuses the choice. A form gets no useful
+name from the radios: read the value from `modelValue`.
+
+### `AppNotice`
+
+A message about what happened. An `error` notice is an alert, and the others are a status, so what arrives
+in them is announced.
+
+| Prop    | Type         | Default  | Holds                        |
+| ------- | ------------ | -------- | ---------------------------- |
+| `tone`  | `NoticeTone` | required | How much it asks of a person |
+| `title` | `string`     | none     | What happened, in one line   |
+| `text`  | `string`     | none     | What happened, or what to do |
+
+`NoticeTone` is `"neutral"`, `"warning"` or `"error"`. Exposed: `focus()`.
+
+```vue
+<AppNotice tone="warning" title="Due tomorrow" text="Return or renew the book." />
+```
+
+With no title and no text nothing is shown. Keep the component there and give it the text later, so that a
+screen reader announces it. `focus()` does nothing without a text; after giving one, wait for `nextTick`.
+An `error` notice is announced by itself, so an app does not also take the focus to it.
+
+### `StatusBadge`
+
+A state in a few words, to show beside what has it. It is plain text, with no role and no focus.
+
+| Prop    | Type     | Default  |
+| ------- | -------- | -------- |
+| `label` | `string` | required |
+
+```vue
+<StatusBadge label="On loan" />
+```
 
 ### `FieldRow`
 
 A label and its value, as a `dt` and a `dd`. Write the `dl` around the rows yourself. A long value breaks
 into more lines.
 
-| Prop      | Type      | Default  |
-| --------- | --------- | -------- |
-| `label`   | `string`  | required |
-| `value`   | `string`  | required |
-| `machine` | `boolean` | `false`  |
+| Prop        | Type      | Default  | Holds                              |
+| ----------- | --------- | -------- | ---------------------------------- |
+| `label`     | `string`  | required | The term of the row                |
+| `labelLang` | `string`  | none     | The language of the label          |
+| `value`     | `string`  | none     | The value as text                  |
+| `machine`   | `boolean` | `false`  | The value is in the monospace font |
 
-With `machine`, the value is in a `code` and the monospaced font: for addresses, ids and paths.
+With `machine`, the value is in a `code`: for addresses, ids and paths.
+
+The default slot takes the place of the value, and then `value` and `machine` are not used. It gets
+`{ labelId: string }`, the `id` of the `dt`: give it to `labelledBy` of a `TextInput`, or to
+`aria-describedby` of a button, to say which row it is.
+
+```vue
+<FieldRow v-slot="{ labelId }" label="Card">
+  <AppButton label="Copy" :aria-describedby="labelId" />
+</FieldRow>
+```
+
+Under 28rem of its own width, the value goes under the label. A row takes its width from its place, so the
+`dl` needs one: in a place that is as wide as its content, the row has no width.
 
 ### `ScreenHeader`
 
 The first-level heading of a screen. Use one on each screen.
 
-| Prop    | Type     | Default  |
-| ------- | -------- | -------- |
-| `title` | `string` | required |
+| Prop    | Type     | Default  | Holds                                       |
+| ------- | -------- | -------- | ------------------------------------------- |
+| `title` | `string` | required | The title, an `h1`                          |
+| `note`  | `string` | none     | A short line beside the title; describes it |
+
+The `aside` slot holds a control that goes with the whole screen, at the end of the line of the title.
+Exposed: `focus()`, which goes to the title, such as when the screen changes. Other attributes go to the
+element around the title, the note and the `aside`, not to the `h1`.
+
+```vue
+<ScreenHeader title="Loans" note="Updated every hour">
+  <template #aside>
+    <AppButton label="Renew all" />
+  </template>
+</ScreenHeader>
+```
 
 A line 1 px high closes the title, across the content. It is decoration, and forced colours leave it out.
 It is the lower half of a box 2 px high: an app can give it another shape by setting `--screen-rule-clip`,
@@ -283,6 +541,43 @@ It sets the tokens on the root of the page and adds a small base: box sizing, te
 the focus ring, selection and the margin of `dl`. The theme is light only, also on a system set to dark.
 With reduced motion, the durations are zero.
 
+## Restyle a part
+
+The tokens, the base styles and the styles of every part are in the cascade layer `nolishido`. A rule of an
+app that is in no layer wins over them, whatever its specificity and its order, so a plain class is enough:
+
+```vue
+<TextInput v-model="card" label="Card number" class="card-field" />
+```
+
+```css
+.card-field {
+  font-family: var(--font-mono);
+}
+```
+
+On `TextInput`, `TextArea` and `SelectField` the attributes, `class` included, go to the control. On the
+other parts they go to the root. In a `<style scoped>` of Vue, a rule for one of those three controls needs
+`:deep(.card-field)`, since the scope of the app does not reach the control.
+
+For the same reason a wide rule in no layer, such as a reset (`* { margin: 0 }` or `button { … }`), also
+wins over the parts. Put it in a layer that is named before `nolishido`. This is the first line for an app:
+
+```css
+@layer reset, nolishido, app;
+
+@layer reset {
+  * {
+    margin: 0;
+  }
+}
+```
+
+Put it in a stylesheet that the entry imports first, before anything from `@nolishido/ui`: the order of
+the layers is the order in which their names are first seen. The rules of the app then go in `app` or in no
+layer. The name `nolishido` is public; the layers inside it are not. The class names of the parts are not
+public either.
+
 ## Fonts
 
 The stylesheet loads Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono from files of the package,
@@ -303,6 +598,7 @@ with what each is for, is in
 | Spacing and radius | `--space-4`, `--radius-control`                            |
 | Controls and icons | `--control-height`, `--target-min`, `--icon-20`            |
 | Elevation          | `--elevation-1`, `--elevation-2`                           |
+| Lists              | `--layer-list`, `--list-height`                            |
 | Motion             | `--duration-state`, `--ease-state`                         |
 | Sidebar and focus  | `--sidebar-width`, `--focus-ring-width`, `--layer-sidebar` |
 | Screen title       | `--screen-rule-clip`                                       |
@@ -317,6 +613,28 @@ The theme of a pack (a signed add-on for one field of work) may change these ten
 - `--radius-control`
 
 All other tokens stay as they are. This is the rule for themes; the package does not enforce it.
+
+## What was tried, and the limits
+
+The parts aim at WCAG 2.2 AA. They use native elements, but for the select, which follows the
+[select-only combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/) of
+the ARIA Authoring Practices, except that leaving it chooses nothing.
+
+- Chrome 159 and Safari 26.5.2: the behaviour that needs a page is tested automatically in both.
+- Chrome 159: keys and clicks were walked through, also from 320 to 1440 px wide, with zoom and text at
+  200 %, with reduced motion and under a strict content security policy.
+- High contrast: only in the emulation of forced colours of Chrome.
+- Not tried yet: VoiceOver, real keys in Safari, Windows and typing with an input method. Nor were Firefox
+  and macOS 13.3.
+
+Known limits:
+
+- The focus stays on the select while its list is open, and the option pointed at is told by
+  `aria-activedescendant`. VoiceOver on macOS 13 and 14 may not say that option
+  ([WebKit bug 231724](https://bugs.webkit.org/show_bug.cgi?id=231724)).
+- The list of a select is measured against the window. Inside something that scrolls or hides what goes out
+  of it, the list can be cut. What covers the top of the window, such as a fixed bar, is not counted.
+- Right-to-left layouts are not covered.
 
 ## Stability
 

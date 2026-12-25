@@ -2,7 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-export type IconName = "info" | "chevron-down" | "panel-left-close" | "panel-left-open";
+/** The icons that the package draws, by the names of Lucide. */
+export type IconName = "check" | "info" | "chevron-down" | "panel-left-close" | "panel-left-open";
 
 export type IconShape =
   | { readonly element: "path"; readonly d: string }
@@ -18,6 +19,7 @@ export type IconShape =
 
 /** The shapes of each icon on a grid of 24 by 24, with the numbers of Lucide. */
 export const ICON_SHAPES: Readonly<Record<IconName, readonly IconShape[]>> = {
+  check: [{ element: "path", d: "M20 6 9 17l-5-5" }],
   info: [
     { element: "circle", cx: 12, cy: 12, r: 10 },
     { element: "path", d: "M12 16v-4" },

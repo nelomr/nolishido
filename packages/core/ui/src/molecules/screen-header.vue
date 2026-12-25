@@ -5,37 +5,105 @@
 -->
 
 <script setup lang="ts">
-defineProps<{ title: string }>();
+import { useId, useTemplateRef } from "vue";
+
+defineProps<{
+  /** The title of the screen: its first heading. */
+  title: string;
+  /** A short line of the app about the screen, beside the title; it describes it. */
+  note?: string | undefined;
+}>();
+defineSlots<{
+  /** A control that goes with the whole screen, at the end of the line of the title. */
+  aside?: () => unknown;
+}>();
+
+const heading = useTemplateRef<HTMLHeadingElement>("heading");
+defineExpose({
+  /** Gives the focus to the title, such as when the screen changes. */
+  focus: (): void => heading.value?.focus(),
+});
+
+const noteId = `${useId()}-note`;
 </script>
 
 <template>
-  <h1 class="screen-header"><bdi>{{ title }}</bdi></h1>
+  <div class="screen-header">
+    <div class="screen-header__row" :class="{ 'screen-header__row--beside': note || $slots.aside }">
+      <h1
+        ref="heading"
+        class="screen-header__title"
+        tabindex="-1"
+        :aria-describedby="note ? noteId : undefined"
+      >
+        <bdi>{{ title }}</bdi>
+      </h1>
+      <p v-if="note" :id="noteId" class="screen-header__note"><bdi>{{ note }}</bdi></p>
+      <div v-if="$slots.aside" class="screen-header__aside"><slot name="aside" /></div>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.screen-header {
-  font-size: var(--text-xl);
-  /* A whole number of pixels, so that the line under the title stays sharp. */
-  line-height: 1.75rem;
-  margin-block-end: var(--space-5);
-  overflow-wrap: anywhere;
-}
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-/* The line under the title, `--space-4` under its text. The clip leaves one hairline of a box of two,
-   so that another shape has room above it and moves nothing. */
-.screen-header::after {
-  content: "";
-  display: block;
-  height: calc(var(--border-hair) * 2);
-  margin-block-start: calc(var(--space-4) - var(--border-hair));
-  background: var(--color-ink-3);
-  clip-path: var(--screen-rule-clip);
-}
+@layer nolishido.components {
+  .screen-header {
+    margin-block-end: var(--space-5);
+    overflow-wrap: anywhere;
+  }
 
-/* The line is decoration. */
-@media (forced-colors: active) {
+  .screen-header__row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-2) var(--space-5);
+  }
+
+  /* So that the line stays in its place between a view with a control and one with a note. */
+  .screen-header__row--beside {
+    min-height: var(--control-height);
+  }
+
+  .screen-header__title {
+    min-width: 0;
+    font-size: var(--text-xl);
+    /* A whole number of pixels, so that the line under the title stays sharp. */
+    line-height: 1.75rem;
+  }
+
+  /* It takes the focus from the app, and it is not a control. */
+  .screen-header__title:focus-visible {
+    outline: none;
+  }
+
+  .screen-header__note {
+    margin: 0;
+    color: var(--color-ink-3);
+    font-size: var(--text-xs);
+  }
+
+  .screen-header__aside {
+    min-width: 0;
+  }
+
+  /* The line under the title, `--space-4` under its text. The clip leaves one hairline of a box of two,
+     so that another shape has room above it and moves nothing. */
   .screen-header::after {
-    display: none;
+    content: "";
+    display: block;
+    height: calc(var(--border-hair) * 2);
+    margin-block-start: calc(var(--space-4) - var(--border-hair));
+    background: var(--color-ink-3);
+    clip-path: var(--screen-rule-clip);
+  }
+
+  /* The line is decoration. */
+  @media (forced-colors: active) {
+    .screen-header::after {
+      display: none;
+    }
   }
 }
 </style>

@@ -4,7 +4,8 @@
 
 // Colours and times written as values in one CSS declaration, rather than read from a custom property.
 // Allowed as colours: `CanvasText`, `Highlight`, `HighlightText`, `transparent`, `currentColor`, and
-// `black` in a mask, where it means opaque.
+// `black` in a mask, where it means opaque, and `GrayText` inside forced colours, where it is the
+// colour of the system for what is off.
 import type { StyleDeclaration } from "./package-styles.ts";
 
 const NAMED_COLOURS = `aliceblue antiquewhite aqua aquamarine azure beige bisque black blanchedalmond
@@ -35,6 +36,8 @@ const COLOUR_FUNCTIONS = new Set(
 
 const MASKS = new Set(["mask-image", "-webkit-mask-image"]);
 
+const FORCED_COLOURS = "@media (forced-colors: active)";
+
 const HEX_COLOUR = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 
 /** The value without what is text or an address, where a `#` or a colour name is neither. */
@@ -46,11 +49,16 @@ const words = (value: string): string[] =>
     .split(/[\s(),/*!]+/)
     .filter((word) => word !== "");
 
-export const writtenColours = ({ property, value }: StyleDeclaration): string[] => {
+/** Whether a colour word is one that may be written where this declaration is. */
+const allowedHere = (name: string, { property, conditions }: StyleDeclaration): boolean =>
+  (name === "black" && MASKS.has(property)) ||
+  (name === "graytext" && conditions.includes(FORCED_COLOURS));
+
+export const writtenColours = (declaration: StyleDeclaration): string[] => {
+  const { value } = declaration;
   const inWords = words(value).filter((word) => {
     const name = word.toLowerCase();
-    const opaqueMask = name === "black" && MASKS.has(property);
-    return HEX_COLOUR.test(word) || (COLOUR_WORDS.has(name) && !opaqueMask);
+    return HEX_COLOUR.test(word) || (COLOUR_WORDS.has(name) && !allowedHere(name, declaration));
   });
   const inFunctions = [...bare(value).matchAll(/([a-z-]+)\(/gi)]
     .map((match) => match[1] ?? "")

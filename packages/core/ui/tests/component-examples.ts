@@ -2,9 +2,9 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Every component of the package, in each of its states, for the rules that all of them keep. A state is
-// drawn with the texts it is given: it asks for each one by the name of its place.
-import { type Component, h } from "vue";
+// Every component of the package, in each of its states: what is drawn, with the texts it is given. A state
+// asks for each one by the name of its place.
+import { type Component, type FunctionalComponent, h, type VNode } from "vue";
 
 import { ICON_SHAPES, type IconName } from "../src/atoms/icon-shapes.ts";
 import AppSidebar from "../src/frame/app-sidebar.vue";
@@ -13,23 +13,38 @@ import {
   AppButton,
   AppFrame,
   AppIcon,
+  AppNotice,
   FieldRow,
   type FrameTexts,
+  type NoticeTone,
+  RadioList,
   ScreenHeader,
+  SelectField,
+  type SelectOption,
+  StatusBadge,
+  TextArea,
   TextInput,
 } from "../src/index.ts";
 import LoadNoticeView from "../src/molecules/load-notice-view.vue";
-import { rendered } from "./rendered-markup.ts";
-import { openWindow } from "./window-width.ts";
+import SelectFieldView from "../src/molecules/select-field-view.vue";
 
 export type Text = (place: string) => string;
 
-export interface ComponentState {
-  readonly name: string;
-  readonly draw: (text: Text) => Promise<string>;
+/** A component, with what a state gives it. */
+export interface Drawing {
+  readonly component: Component;
+  readonly props: Record<string, unknown>;
+  readonly slots?: Readonly<Record<string, () => VNode>>;
 }
 
-interface ComponentExample {
+export interface ComponentState {
+  readonly name: string;
+  readonly drawing: (text: Text) => Drawing;
+  /** The width of the window that it is drawn for, in px, when it depends on it. */
+  readonly windowWidth?: number;
+}
+
+export interface ComponentExample {
   readonly component: string;
   readonly states: readonly ComponentState[];
   /** The places of the texts that only name something, and so are not expected on the screen. */
@@ -40,7 +55,7 @@ const state = (
   name: string,
   component: Component,
   props: (text: Text) => Record<string, unknown>,
-): ComponentState => ({ name, draw: (text) => rendered(component, props(text)) });
+): ComponentState => ({ name, drawing: (text) => ({ component, props: props(text) }) });
 
 const isIconName = (name: string): name is IconName => Object.hasOwn(ICON_SHAPES, name);
 
@@ -50,19 +65,200 @@ const button = (name: string, rest: Record<string, unknown>): ComponentState =>
   state(name, AppButton, (text) => ({ label: text("label"), ...rest }));
 
 const field = (
+  component: Component,
   name: string,
-  places: readonly ("modelValue" | "hint" | "error")[],
+  places: readonly ("modelValue" | "unit" | "hint" | "hintLead" | "hintAfter" | "error")[],
   rest: Record<string, unknown> = {},
 ): ComponentState =>
-  state(name, TextInput, (text) => ({
+  state(name, component, (text) => ({
     modelValue: "",
     label: text("label"),
     ...Object.fromEntries(places.map((place) => [place, text(place)])),
     ...rest,
   }));
 
+/** The states that a field of one line and one of many lines have alike. */
+const fieldStates = (component: Component): ComponentState[] => [
+  field(component, "empty", []),
+  field(component, "filled", ["modelValue"]),
+  field(component, "with a hint", ["modelValue", "hint"]),
+  field(component, "with words before its hint", ["modelValue", "hint", "hintLead"]),
+  field(component, "with an error", ["modelValue", "error"]),
+  field(component, "with a hint and an error", ["modelValue", "hint", "error"]),
+  field(component, "disabled", ["modelValue", "hint"], { disabled: true }),
+];
+
+/** More lines than a text area shows at once. */
+const LONG_TEXT = [
+  "The library opens at nine and closes at eight.",
+  "A loan lasts three weeks.",
+  "It can be renewed twice, at the desk or from home.",
+  "A book that another reader waits for is not renewed.",
+  "Atlases and maps are read in the map room.",
+  "Newspapers of the last month are on the racks.",
+  "Older ones are asked for at the desk.",
+  "The reading room is on the first floor.",
+  "Bags are left in the lockers by the door.",
+  "A card is needed to take books home.",
+  "It is free for anyone who lives in the town.",
+  "Returns are taken at any branch.",
+].join("\n");
+
+/** The page has no words for this place, and shows its own long text; a rule gives the one it wants. */
+const longTextArea: ComponentState = state("with a long text", TextArea, (text) => {
+  const given = text("longText");
+  return { modelValue: given === "longText" ? LONG_TEXT : given, label: text("label") };
+});
+
+/** The states that only a field of one line has. */
+const LINE_FIELD_STATES: readonly ComponentState[] = [
+  field(TextInput, "with a unit", ["modelValue", "unit", "hint", "error"]),
+  field(TextInput, "with words after its hint", ["modelValue", "hint", "hintAfter"]),
+  field(TextInput, "with words after and no hint", ["modelValue", "hintAfter"]),
+  // Another element names it, so it draws no label of its own.
+  state("named by an element on the screen", TextInput, (text) => ({
+    modelValue: text("modelValue"),
+    labelledBy: "name-of-the-field",
+  })),
+];
+
 const row = (name: string, machine: boolean): ComponentState =>
   state(name, FieldRow, (text) => ({ label: text("label"), value: text("value"), machine }));
+
+const rowWithSlot: ComponentState = {
+  name: "with what the app puts in the place of its value",
+  drawing: (text) => {
+    const [label, value] = [text("label"), text("value")];
+    const slots = { default: () => h("bdi", value) };
+    return { component: FieldRow, props: { label }, slots };
+  },
+};
+
+interface SelectInRowProps {
+  readonly modelValue: string;
+  readonly label: string;
+  readonly selectLabel: string;
+  readonly options: readonly SelectOption[];
+  readonly nextLabel: string;
+  readonly nextValue: string;
+}
+
+/** A row with a select, and the row that its list opens over. */
+const SelectInRow: FunctionalComponent<
+  SelectInRowProps,
+  { "update:modelValue": (id: string) => void }
+> = ({ modelValue, label, selectLabel, options, nextLabel, nextValue }, { emit }) => {
+  const select = () =>
+    h(SelectField, {
+      modelValue,
+      label: selectLabel,
+      options,
+      "onUpdate:modelValue": (id: string) => emit("update:modelValue", id),
+    });
+  return h("dl", [
+    h(FieldRow, { label }, { default: select }),
+    h(FieldRow, { label: nextLabel, value: nextValue }),
+  ]);
+};
+
+const rowOverRow: ComponentState = state(
+  "with a select, over the next row",
+  SelectInRow,
+  (text) => ({
+    modelValue: "one",
+    label: text("label"),
+    selectLabel: text("legend"),
+    options: [
+      { id: "one", label: text("chosen") },
+      { id: "two", label: "Map room" },
+      { id: "three", label: "Newspaper room" },
+    ],
+    nextLabel: text("group"),
+    nextValue: text("value"),
+  }),
+);
+
+const headerWithControl: ComponentState = {
+  name: "with a note and a control beside its title",
+  drawing: (text) => {
+    const [title, note, control] = [text("title"), text("note"), text("control")];
+    const slots = { aside: () => h(AppButton, { label: control }) };
+    return { component: ScreenHeader, props: { title, note }, slots };
+  },
+};
+
+const appNotice = (
+  name: string,
+  tone: NoticeTone,
+  places: readonly ("title" | "text")[],
+): ComponentState =>
+  state(name, AppNotice, (text) => ({
+    tone,
+    ...Object.fromEntries(places.map((place) => [place, text(place)])),
+  }));
+
+const radioList = (name: string, chosen: string): ComponentState =>
+  state(name, RadioList, (text) => ({
+    modelValue: chosen,
+    legend: text("legend"),
+    groups: [
+      {
+        label: text("group"),
+        options: [
+          {
+            id: "one",
+            label: text("first"),
+            note: text("note"),
+            noteLead: text("noteLead"),
+            badge: text("badge"),
+          },
+        ],
+      },
+      { options: [{ id: "two", label: text("second") }] },
+    ],
+  }));
+
+/** A closed select draws its label and the name of the chosen option. */
+const closedSelect = (name: string, rest: Record<string, unknown>): ComponentState =>
+  state(name, SelectField, (text) => ({
+    modelValue: "one",
+    label: text("label"),
+    options: [
+      { id: "one", label: text("chosen") },
+      { id: "two", label: "Another" },
+    ],
+    ...rest,
+  }));
+
+/** Sixty to choose from: the chosen one, and shelves. */
+const manyOptions = (chosen: string): SelectOption[] => [
+  { id: "one", label: chosen },
+  ...Array.from({ length: 59 }, (_option, index) => ({
+    id: `shelf-${index + 2}`,
+    label: `Shelf ${index + 2}`,
+  })),
+];
+
+/** A select that is open is drawn with its view, which takes what is open and what is pointed at. */
+const openSelect = (name: string, rest: Record<string, unknown>): ComponentState =>
+  state(name, SelectFieldView, (text) => ({
+    modelValue: "one",
+    label: text("label"),
+    options: [
+      { id: "one", label: text("chosen"), note: text("note") },
+      {
+        id: "two",
+        label: text("other"),
+        note: text("reason"),
+        noteLead: text("noteLead"),
+        disabled: true,
+      },
+    ],
+    open: true,
+    active: 1,
+    byKeys: false,
+    ...rest,
+  }));
 
 /** The view of the notice of a load: a text that the state does not draw is given as it is. */
 const notice = (
@@ -102,17 +298,17 @@ const sidebarProps = (text: Text, texts: Partial<FrameTexts>) => ({
 /** The whole frame is drawn in one window only, the default one: the states are drawn all at once. */
 const expandedFrame: ComponentState = {
   name: "expanded, with a mark",
-  draw: (text) => {
-    openWindow(800);
+  windowWidth: 800,
+  drawing: (text) => {
     const props = sidebarProps(text, {
       toggleSidebar: text("toggleSidebar"),
       skipToContent: text("skipToContent"),
     });
-    return rendered({ render: () => h(AppFrame, props, { "brand-mark": () => h("svg") }) });
+    return { component: AppFrame, props, slots: { "brand-mark": () => h("svg") } };
   },
 };
 
-const EXAMPLES: readonly ComponentExample[] = [
+export const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "AppIcon",
     states: ICON_NAMES.flatMap((icon) =>
@@ -134,20 +330,64 @@ const EXAMPLES: readonly ComponentExample[] = [
       button("disabled with an icon", { disabled: true, icon: "info" }),
     ],
   },
+  { component: "TextInput", states: [...fieldStates(TextInput), ...LINE_FIELD_STATES] },
   {
-    component: "TextInput",
-    states: [
-      field("empty", []),
-      field("filled", ["modelValue"]),
-      field("with a hint", ["modelValue", "hint"]),
-      field("with an error", ["modelValue", "error"]),
-      field("with a hint and an error", ["modelValue", "hint", "error"]),
-      field("disabled", ["modelValue", "hint"], { disabled: true }),
-    ],
+    component: "TextArea",
+    states: [...fieldStates(TextArea), longTextArea],
   },
   {
     component: "FieldRow",
-    states: [row("of words", false), row("of a machine value", true)],
+    states: [row("of words", false), row("of a machine value", true), rowWithSlot, rowOverRow],
+  },
+  {
+    component: "StatusBadge",
+    states: [state("with its label", StatusBadge, (text) => ({ label: text("label") }))],
+  },
+  {
+    component: "AppNotice",
+    states: [
+      appNotice("with nothing to say", "neutral", []),
+      appNotice("neutral", "neutral", ["title", "text"]),
+      appNotice("to be watched", "warning", ["title"]),
+      appNotice("of something wrong", "error", ["text"]),
+    ],
+  },
+  {
+    component: "RadioList",
+    states: [radioList("with one chosen", "one"), radioList("with none chosen", "")],
+  },
+  {
+    component: "SelectField",
+    states: [
+      closedSelect("closed", {}),
+      closedSelect("closed, with its label beside", { labelBeside: true }),
+      state("closed, with nothing chosen", SelectField, (text) => ({
+        modelValue: "",
+        label: text("label"),
+        options: [{ id: "one", label: "Another" }],
+      })),
+      state("with no options", SelectField, (text) => ({
+        modelValue: "",
+        label: text("label"),
+        options: [],
+      })),
+      state("with an option that cannot be chosen", SelectField, (text) => ({
+        modelValue: "one",
+        label: text("label"),
+        options: [
+          { id: "one", label: text("chosen") },
+          { id: "two", label: "Map room", note: "Ask at the desk", disabled: true },
+          { id: "three", label: "Newspaper room" },
+        ],
+      })),
+      state("with 60 options", SelectField, (text) => ({
+        modelValue: "one",
+        label: text("label"),
+        options: manyOptions(text("chosen")),
+      })),
+      openSelect("open", {}),
+      openSelect("open, pointed at by the keys", { byKeys: true }),
+    ],
   },
   {
     component: "LoadNotice",
@@ -159,7 +399,14 @@ const EXAMPLES: readonly ComponentExample[] = [
   },
   {
     component: "ScreenHeader",
-    states: [state("with its title", ScreenHeader, (text) => ({ title: text("title") }))],
+    states: [
+      state("with its title", ScreenHeader, (text) => ({ title: text("title") })),
+      state("with a note", ScreenHeader, (text) => ({
+        title: text("title"),
+        note: text("note"),
+      })),
+      headerWithControl,
+    ],
   },
   {
     component: "AppFrame",
@@ -180,17 +427,3 @@ const EXAMPLES: readonly ComponentExample[] = [
     ],
   },
 ];
-
-export const EVERY_STATE = EXAMPLES.flatMap(({ component, states, namesOnly = [] }) =>
-  states.map(({ name, draw }) => ({ id: `${component}, ${name}`, draw, namesOnly })),
-);
-
-/** The places a state takes a text for, found by drawing it once. */
-export const placesOf = async ({ draw }: Pick<ComponentState, "draw">): Promise<string[]> => {
-  const places = new Set<string>();
-  await draw((place) => {
-    places.add(place);
-    return place;
-  });
-  return [...places];
-};

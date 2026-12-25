@@ -2,64 +2,68 @@
    This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
    If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 
-/* The foundation that every screen shares: box model, text, links, headings and the focus ring. */
+@layer nolishido.tokens, nolishido.base, nolishido.components;
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer nolishido.base {
+  /* The foundation that every screen shares: box model, text, links, headings and the focus ring. */
 
-html {
-  /* The theme is light only: form controls and scrollbars stay light on a dark system. */
-  color-scheme: light;
-  background: var(--color-ground);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  line-height: var(--leading-ui);
-  /* Figures of one width line up in columns and do not move when they change. */
-  font-variant-numeric: tabular-nums;
-  /* The fonts have no italic, and a slanted imitation is harder to read. */
-  font-synthesis-style: none;
-  caret-color: var(--color-accent);
-}
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-body {
-  margin: 0;
-  font-size: var(--text-sm);
-}
+  html {
+    /* The theme is light only: form controls and scrollbars stay light on a dark system. */
+    color-scheme: light;
+    background: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    line-height: var(--leading-ui);
+    /* Figures of one width line up in columns and do not move when they change. */
+    font-variant-numeric: tabular-nums;
+    /* The fonts have no italic, and a slanted imitation is harder to read. */
+    font-synthesis-style: none;
+    caret-color: var(--color-accent);
+  }
 
-::selection {
-  background: var(--color-accent-tint);
-  color: var(--color-ink);
-}
+  body {
+    margin: 0;
+    font-size: var(--text-sm);
+  }
 
-:focus-visible {
-  outline: var(--focus-ring-width) solid var(--color-accent);
-  outline-offset: var(--focus-ring-offset);
-}
+  ::selection {
+    background: var(--color-accent-tint);
+    color: var(--color-ink);
+  }
 
-a {
-  color: var(--color-accent);
-  text-underline-offset: 3px;
-  text-decoration-thickness: 1px;
-}
+  :focus-visible {
+    outline: var(--focus-ring-width) solid var(--color-accent);
+    outline-offset: var(--focus-ring-offset);
+  }
 
-a:hover {
-  color: var(--color-accent-strong);
-}
+  a {
+    color: var(--color-accent);
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
 
-h1,
-h2,
-h3,
-h4 {
-  margin: 0;
-  line-height: var(--leading-tight);
-  text-wrap: balance;
-  font-weight: var(--weight-strong);
-}
+  a:hover {
+    color: var(--color-accent-strong);
+  }
 
-/* Lists of labelled values are spaced by their rows. */
-dl {
-  margin: 0;
+  h1,
+  h2,
+  h3,
+  h4 {
+    margin: 0;
+    line-height: var(--leading-tight);
+    text-wrap: balance;
+    font-weight: var(--weight-strong);
+  }
+
+  /* Lists of labelled values are spaced by their rows. */
+  dl {
+    margin: 0;
+  }
 }

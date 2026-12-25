@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+import { expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { h, nextTick, shallowRef } from "vue";
+
+import { AppButton, AppNotice, type NoticeTone, TextArea, TextInput } from "../src/index.ts";
+import { inPage, one, usePage } from "./in-page.ts";
+
+usePage();
+
+interface Focusable {
+  focus(): void;
+}
+
+test("Focus to a field and back", async () => {
+  const button = shallowRef<Focusable>();
+  const field = shallowRef<Focusable>();
+  const area = shallowRef<Focusable>();
+  const typed = { field: "", area: "" };
+  let presses = 0;
+  await inPage(() => [
+    h(AppButton, { ref: button, label: "Borrow", onClick: () => (presses += 1) }),
+    h(TextInput, {
+      ref: field,
+      modelValue: typed.field,
+      label: "Title",
+      "onUpdate:modelValue": (value: string) => (typed.field = value),
+    }),
+    h(TextArea, {
+      ref: area,
+      modelValue: typed.area,
+      label: "Summary",
+      "onUpdate:modelValue": (value: string) => (typed.area = value),
+    }),
+  ]);
+  const focused: boolean[] = [];
+  const takeTo = (part: Focusable | undefined, element: Element): void => {
+    part?.focus();
+    focused.push(document.activeElement === element);
+  };
+
+  takeTo(field.value, one("input", HTMLInputElement));
+  await userEvent.keyboard("Atlas");
+  takeTo(area.value, one("textarea", HTMLTextAreaElement));
+  await userEvent.keyboard("Maps");
+  takeTo(button.value, one("button", HTMLButtonElement));
+  await userEvent.keyboard(" ");
+
+  expect({ focused, typed, presses }).toEqual({
+    focused: [true, true, true],
+    typed: { field: "Atlas", area: "Maps" },
+    presses: 1,
+  });
+});
+
+test("An app can take the focus to it", async () => {
+  const notice = shallowRef<Focusable>();
+  const tone = shallowRef<NoticeTone>("neutral");
+  const text = "The catalogue has not answered yet.";
+  await inPage(() => h(AppNotice, { ref: notice, tone: tone.value, text }));
+  /** The live region that holds the focus, and whether what has it says the text. */
+  const focused = () => {
+    const held = document.activeElement;
+    return {
+      region: held?.closest('[role="alert"], [role="status"]')?.getAttribute("role") ?? "none",
+      saysIt: held !== document.body && held?.textContent.includes(text) === true,
+    };
+  };
+
+  notice.value?.focus();
+  const taken = focused();
+  tone.value = "error";
+  await nextTick();
+
+  await expect
+    .poll(() => ({ taken, moved: focused() }))
+    .toEqual({
+      taken: { region: "status", saysIt: true },
+      moved: { region: "alert", saysIt: true },
+    });
+});

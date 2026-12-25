@@ -68,7 +68,16 @@ const button = (name: string, rest: Record<string, unknown>): ComponentState =>
 const field = (
   component: Component,
   name: string,
-  places: readonly ("modelValue" | "unit" | "hint" | "hintLead" | "hintAfter" | "error")[],
+  places: readonly (
+    | "modelValue"
+    | "labelAfter"
+    | "unit"
+    | "hint"
+    | "hintLead"
+    | "hintAfter"
+    | "hintLabel"
+    | "error"
+  )[],
   rest: Record<string, unknown> = {},
 ): ComponentState =>
   state(name, component, (text) => ({
@@ -128,6 +137,16 @@ const errorWithName: ComponentState = {
   },
 };
 
+const hintWithName: ComponentState = {
+  name: "with a name inside its hint, one press away",
+  drawing: (text) => {
+    const [modelValue, label] = [text("modelValue"), text("label")];
+    const props = { modelValue, label, hint: "A shelf is full.", hintLabel: text("hintLabel") };
+    const slots = { hint: sentenceWithName(text("name")) };
+    return { component: TextInput, props, slots };
+  },
+};
+
 /** The states that only a field of one line has. */
 const LINE_FIELD_STATES: readonly ComponentState[] = [
   field(TextInput, "with a unit", ["modelValue", "unit", "hint", "error"]),
@@ -139,6 +158,16 @@ const LINE_FIELD_STATES: readonly ComponentState[] = [
     labelledBy: "name-of-the-field",
   })),
   errorWithName,
+  field(TextInput, "with words after its label", ["modelValue", "labelAfter"]),
+  field(TextInput, "with a hint one press away", ["modelValue", "hint", "hintLabel"]),
+  field(TextInput, "with words around a hint one press away", [
+    "modelValue",
+    "hint",
+    "hintLead",
+    "hintAfter",
+    "hintLabel",
+  ]),
+  hintWithName,
 ];
 
 /** One field of each kind in a grid, under names of different lengths. */
@@ -382,7 +411,11 @@ export const EXAMPLES: readonly ComponentExample[] = [
       button("disabled with an icon", { disabled: true, icon: "info" }),
     ],
   },
-  { component: "TextInput", states: [...fieldStates(TextInput), ...LINE_FIELD_STATES] },
+  {
+    component: "TextInput",
+    namesOnly: ["hintLabel"],
+    states: [...fieldStates(TextInput), ...LINE_FIELD_STATES],
+  },
   {
     component: "TextArea",
     states: [...fieldStates(TextArea), longTextArea],

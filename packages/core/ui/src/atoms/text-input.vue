@@ -5,18 +5,22 @@
 -->
 
 <script setup lang="ts">
-import { useId, useTemplateRef } from "vue";
+import { computed, useId, useTemplateRef } from "vue";
 
+import HintPopover from "./hint-popover.vue";
+import HintWords from "./hint-words.vue";
 import { describedBy, namedBy, typedText } from "./text-field.ts";
 
 defineOptions({ inheritAttrs: false });
-defineProps<{
+const props = defineProps<{
   /** The text in the field; use it with `v-model`. */
   modelValue: string;
   /** The name of the field, seen over it. A field needs this or `labelledBy`. */
   label?: string | undefined;
   /** The language of the label, when it is data in another one. */
   labelLang?: string | undefined;
+  /** Words of the app after the label, such as that the field can be left empty; part of its name. */
+  labelAfter?: string | undefined;
   /** The id of an element on the screen that names the field, and wins over `label`. A field needs one. */
   labelledBy?: string | undefined;
   /** What the value is counted in, seen after the field. */
@@ -29,12 +33,16 @@ defineProps<{
   hintLead?: string | undefined;
   /** Words of the app after the hint, on a line of their own; drawn also with no hint. */
   hintAfter?: string | undefined;
+  /** The name of the button that shows the hint, in place of the hint under the field. */
+  hintLabel?: string | undefined;
   /** What is wrong with the value; it marks the field and is announced. */
   error?: string | undefined;
   /** True while the field cannot be written in. */
   disabled?: boolean | undefined;
 }>();
 defineSlots<{
+  /** What goes in the place of the words of `hint`, such as with a name marked; drawn only with `hint`. */
+  hint?: () => unknown;
   /** What goes in the place of the words of `error`, such as with a name marked; drawn only with `error`. */
   error?: () => unknown;
 }>();
@@ -58,16 +66,34 @@ const id = useId();
 const unitId = `${id}-unit`;
 const hintId = `${id}-hint`;
 const errorId = `${id}-error`;
+const labelId = `${id}-label`;
+const hasHint = computed(() => Boolean(props.hint || props.hintAfter));
+const helpLabel = computed(() => (hasHint.value ? props.hintLabel || undefined : undefined));
+const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
 </script>
 
 <template>
   <div class="text-input">
-    <label v-if="label && !labelledBy" class="text-input__label" :for="id">
-      <bdi :lang="labelLang || undefined">{{ label }}</bdi>
-    </label>
+    <!-- With a help, the name and its button are one element, so that a grid lines it up with others. -->
+    <component :is="helpLabel ? 'div' : 'template'" v-if="namedAbove" class="text-input__name">
+      <label :id="labelId" class="text-input__label" :for="id">
+        <bdi :lang="labelLang || undefined">{{ label }}</bdi>
+        <template v-if="labelAfter">
+          {{ " " }}<bdi class="text-input__label-after">{{ labelAfter }}</bdi>
+        </template>
+      </label>
+      <HintPopover v-if="helpLabel" :box-id="hintId" :label="helpLabel" :described-by="labelId">
+        <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
+          <template v-if="$slots.hint" #default><slot name="hint" /></template>
+        </HintWords>
+      </HintPopover>
+    </component>
     <!-- One element under the name, so that a grid of fields can line up names and boxes. -->
     <div class="text-input__body">
-      <div class="text-input__line">
+      <div
+        class="text-input__line"
+        :class="{ 'text-input__line--helped': helpLabel && !namedAbove }"
+      >
         <input
           v-bind="namedBy($attrs, labelledBy)"
           :id="id"
@@ -80,21 +106,28 @@ const errorId = `${id}-error`;
           :aria-describedby="
             describedBy([
               unit ? unitId : undefined,
-              hint || hintAfter ? hintId : undefined,
+              hasHint ? hintId : undefined,
               error ? errorId : undefined,
             ])
           "
           @input="$emit('update:modelValue', typedText($event))"
         />
         <span v-if="unit" :id="unitId" class="text-input__unit"><bdi>{{ unit }}</bdi></span>
+        <HintPopover
+          v-if="helpLabel && !namedAbove"
+          :box-id="hintId"
+          :label="helpLabel"
+          :described-by="labelledBy"
+        >
+          <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
+            <template v-if="$slots.hint" #default><slot name="hint" /></template>
+          </HintWords>
+        </HintPopover>
       </div>
-      <span v-if="hint || hintAfter" :id="hintId" class="text-input__hint">
-        <template v-if="hint">
-          <template v-if="hintLead"><bdi>{{ hintLead }}</bdi>{{ " " }}</template>
-          <bdi :lang="hintLang || undefined">{{ hint }}</bdi>
-        </template>
-        <template v-if="hint && hintAfter">{{ " " }}</template>
-        <bdi v-if="hintAfter" class="text-input__hint-after">{{ hintAfter }}</bdi>
+      <span v-if="hasHint && !helpLabel" :id="hintId" class="text-input__hint">
+        <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
+          <template v-if="$slots.hint" #default><slot name="hint" /></template>
+        </HintWords>
       </span>
       <!-- Always there, so that a screen reader announces an error that arrives later. -->
       <div class="text-input__live" aria-live="polite">
@@ -131,10 +164,27 @@ const errorId = `${id}-error`;
     font-weight: var(--weight-medium);
   }
 
+  /* It holds the place of the help that opens from it. */
+  .text-input__name {
+    display: flex;
+    position: relative;
+    gap: var(--space-1);
+    align-items: center;
+  }
+
+  .text-input__label-after {
+    color: var(--color-ink-3);
+    font-weight: var(--weight-regular);
+  }
+
   .text-input__line {
     display: flex;
     gap: var(--space-2);
     align-items: center;
+  }
+
+  .text-input__line--helped {
+    position: relative;
   }
 
   .text-input__field {
@@ -190,10 +240,6 @@ const errorId = `${id}-error`;
   .text-input__hint {
     color: var(--color-ink-3);
     font-size: var(--text-xs);
-  }
-
-  .text-input__hint-after {
-    display: block;
   }
 
   /* With nothing to say, the region takes no gap either. */

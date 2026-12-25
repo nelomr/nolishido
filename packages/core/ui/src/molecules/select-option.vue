@@ -72,7 +72,6 @@ defineEmits<{ pick: []; point: [] }>();
   /* After the active one, so that the chosen one keeps its ground while it is pointed at. */
   .select-option--chosen {
     background: var(--color-accent-tint);
-    font-weight: var(--weight-strong);
   }
 
   /* A ground alone does not show where the keys are. */
@@ -105,7 +104,6 @@ defineEmits<{ pick: []; point: [] }>();
     display: block;
     color: var(--option-note-ink);
     font-size: var(--text-xs);
-    font-weight: var(--weight-regular);
   }
 
   @media (forced-colors: active) {

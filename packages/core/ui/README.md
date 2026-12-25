@@ -104,23 +104,48 @@ label breaks into more lines. To make it fill its place, give it a class with `w
 ### `TextInput`
 
 A field of one line. The unit, the hint and the error describe it, and an error that arrives later is
-announced without moving the focus. The field takes the direction of what is typed.
+announced without moving the focus. The hint is under the field, or one press away. The field takes the direction of what is typed.
 
 | Prop         | Type      | Default  | Holds                                                     |
 | ------------ | --------- | -------- | --------------------------------------------------------- |
 | `modelValue` | `string`  | required | The text in the field                                     |
 | `label`      | `string`  | none     | The name of the field, seen over it                       |
 | `labelLang`  | `string`  | none     | The language of the label                                 |
+| `labelAfter` | `string`  | none     | Words of the app after the label, part of the name        |
 | `labelledBy` | `string`  | none     | The `id` of an element on the screen that names the field |
 | `unit`       | `string`  | none     | What the value is counted in, seen after the field        |
 | `hint`       | `string`  | none     | What to write, or an example, under the field             |
 | `hintLang`   | `string`  | none     | The language of the hint                                  |
 | `hintLead`   | `string`  | none     | Words of the app before the hint; not drawn alone         |
 | `hintAfter`  | `string`  | none     | Words of the app after the hint; drawn also with no hint  |
+| `hintLabel`  | `string`  | none     | The name of the button that shows the hint                |
 | `error`      | `string`  | none     | What is wrong with the value                              |
 | `disabled`   | `boolean` | `false`  | True while it cannot be written in                        |
 
 Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: `focus()` and `select()`.
+
+With `hintLabel` the hint is not under the field. A button of that name, after the label, shows it, and
+`hintLead` and `hintAfter` go with it; with neither `hint` nor `hintAfter` there is no button. The hint
+describes the field also while it is closed. A press, Enter or Space opens and closes it; Escape, which
+then goes no further, and a focus that leaves close it. It opens over the name of the field, or under it
+when there is no room over, as wide as its words, 20rem and the width of the field at most, and scrolls
+inside itself when the window is short. With `labelledBy` the button is after the field.
+
+```vue
+<TextInput
+  v-model="shelfMark"
+  label="Shelf mark"
+  label-after="(optional)"
+  hint="Three letters and four figures, such as ABC 1234"
+  hint-label="What to write"
+/>
+```
+
+`labelAfter` is drawn inside the label, lighter than it, and has no `lang` of the label. It is not drawn
+with `labelledBy`.
+
+The optional slot `hint` takes the place of the words of `hint`, under the field or in the help, for a
+sentence with parts of its own, as `error` does; with no `hint` it is not drawn.
 
 The optional slot `error` takes the place of the words of `error`, inside the same element, for a sentence
 with parts of its own, such as a name in another language. The string has to carry the same words, since it
@@ -244,6 +269,7 @@ const branches: readonly SelectOption[] = [
 - An option with `disabled` is listed and cannot be chosen; say why in its `note`.
 - With a `modelValue` that no option has, the control is empty. With no options it keeps the focus and does
   not open.
+- Its list is as wide as its longest option, up to the room that the window has beside the control.
 - Attributes, `class` included, go to the control, not to the element around the name and the control. The
   component sets its role, `tabindex` and the ARIA attributes of a combobox itself. It is as wide as its
   place.
@@ -291,7 +317,10 @@ With no room for two, there is one column. A class sets both widths:
 
 ### `RadioList`
 
-One choice among options that are all in sight, as native radios in a `fieldset`, alone or in groups.
+One choice among options that are all in sight, as native radios in a `fieldset`, alone or in groups. An
+option has no box: the chosen one is on a tinted ground, and the radio is in line with the text around the
+list, so the rows reach a little out at each side. The second line is beside the title, which then takes
+18rem, and under it when it has less than 14rem there.
 
 | Prop         | Type                    | Default  | Holds                           |
 | ------------ | ----------------------- | -------- | ------------------------------- |
@@ -357,8 +386,8 @@ in them is announced.
 
 `NoticeTone` is `"neutral"`, `"warning"` or `"error"`. Exposed: `focus()`.
 
-The box is as wide as what it says, at most 40rem and never wider than its place; a longer text goes on in
-more lines. A class of the app with a `max-width` changes the most.
+The box is as wide as what it says and never wider than its place; a longer text goes on in more lines. A
+class of the app with a `max-width` sets a most.
 
 ```vue
 <AppNotice tone="warning" title="Due tomorrow" text="Return or renew the book." />
@@ -423,10 +452,11 @@ Under 28rem of its own width, the value goes under the label. A row takes its wi
 
 The first-level heading of a screen. Use one on each screen.
 
-| Prop    | Type     | Default  | Holds                                       |
-| ------- | -------- | -------- | ------------------------------------------- |
-| `title` | `string` | required | The title, an `h1`                          |
-| `note`  | `string` | none     | A short line beside the title; describes it |
+| Prop          | Type     | Default  | Holds                                                                 |
+| ------------- | -------- | -------- | --------------------------------------------------------------------- |
+| `title`       | `string` | required | The title, an `h1`                                                    |
+| `note`        | `string` | none     | A short line beside the title; describes it                           |
+| `describedBy` | `string` | none     | The `id`s of texts on the screen that describe it too, after the note |
 
 The `aside` slot holds a control that goes with the whole screen, at the end of the line of the title.
 Exposed: `focus()`, which goes to the title, such as when the screen changes. Other attributes go to the

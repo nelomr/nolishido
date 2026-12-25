@@ -307,3 +307,25 @@ test("Select opened by a script", async () => {
     afterPressOutside: "false",
   });
 });
+
+test("Options of a long text in a wide window", async () => {
+  await page.viewport(1440, 900);
+  const options = ["north", "south", "east"].map((side) => ({
+    id: side,
+    label:
+      `Atlases and maps of the ${side} wing, read at the long tables and never lent to readers of the town`.slice(
+        0,
+        90,
+      ),
+  }));
+  const { control } = await selectIn(options, { width: "200px" });
+
+  control.focus();
+  await userEvent.keyboard("{Enter}");
+  const list = await settledList();
+
+  expect({
+    lines: every('[role="option"] bdi').map(linesOf),
+    inWindow: isInside(list.getBoundingClientRect(), windowBox()),
+  }).toEqual({ lines: [1, 1, 1], inWindow: true });
+});

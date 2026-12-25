@@ -15,7 +15,7 @@ Breaking: removing or renaming an export, a prop, an event, a slot or a token; a
 required text; another default; a token with another meaning; a newer oldest version of Vue or macOS; another
 cascade layer or containment of a part; another element that takes the attributes of a part. Not breaking: a
 new component, optional prop, slot or token; the value of a token; the markup and the class names, which are
-not public.
+not public; how a part looks, such as its lines, weights and widths, which the changelog tells.
 
 The name of the cascade layer, `nolishido`, is public. The layers inside it are not.
 

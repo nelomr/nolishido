@@ -18,7 +18,6 @@ use base64::engine::general_purpose::STANDARD;
 use nolishido_trust::{JsonObject, MalformedReason};
 use serde::Deserialize;
 use serde::de::IgnoredAny;
-use serde_json::{Map, Value};
 
 use super::catalog_json::parse_catalog_member;
 use super::present_member::present;
@@ -36,7 +35,7 @@ struct FormatVersionProbe {
 }
 
 /// A schemaless section: any JSON object, its contents unchecked until its schema exists.
-type SchemalessSection = Map<String, Value>;
+type SchemalessSection = JsonObject<IgnoredAny>;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]

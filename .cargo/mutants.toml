@@ -68,6 +68,7 @@ examine_globs = [
   "crates/core/pack/src/adapters/catalog_json.rs",
   "crates/core/pack/src/adapters/catalog_members.rs",
   "crates/core/pack/src/adapters/value_count.rs",
+  "crates/core/pack/src/adapters/number_object.rs", # add `--features serde_json/arbitrary_precision`
   "crates/core/pack/src/adapters/response_json.rs",
   "crates/core/pack/src/domain/catalog/catalog_error.rs",
   "crates/core/pack/src/domain/catalog/checked_catalog.rs",

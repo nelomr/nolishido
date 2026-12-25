@@ -208,6 +208,8 @@ jobs:
       - run: cargo test --locked --doc -p nolishido-trust --features third-party-roots
       - run: cargo clippy --locked -p nolishido-pack --all-targets --features third-party-roots -- -D warnings
       - run: cargo nextest run --locked -p nolishido-pack --features third-party-roots
+      # Any crate of an app can turn on these features of serde_json: what we read must stay the same.
+      - run: cargo nextest run --locked -p nolishido-pack -p nolishido-x402 --features serde_json/arbitrary_precision,serde_json/raw_value
       - run: cargo test --locked --doc -p nolishido-pack
       - run: cargo test --locked --doc -p nolishido-pack --features third-party-roots
       - run: cargo test --locked --doc -p nolishido-engine

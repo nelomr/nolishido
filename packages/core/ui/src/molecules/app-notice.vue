@@ -86,6 +86,7 @@ watch(place, () => {
 
   .app-notice__box {
     display: flex;
+    width: fit-content;
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);
     border: var(--border-hair) solid;

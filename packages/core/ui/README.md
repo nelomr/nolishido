@@ -90,7 +90,10 @@ A native button, named by its label.
 | `disabled` | `boolean`              | `false`       |
 
 `ButtonVariant` is `"primary"`, `"secondary"` or `"quiet"`. Event: `click`, with the `MouseEvent`.
-Exposed: `focus()`. A long label breaks into more lines.
+Exposed: `focus()`.
+
+The button is as wide as its label and never wider than its place, also in a flex column or a grid cell; a long
+label breaks into more lines. To make it fill its place, give it a class with `width: 100%`.
 
 ### `TextInput`
 
@@ -311,6 +314,8 @@ in them is announced.
 | `text`  | `string`     | none     | What happened, or what to do |
 
 `NoticeTone` is `"neutral"`, `"warning"` or `"error"`. Exposed: `focus()`.
+
+The box is as wide as what it says and never wider than its place; a longer text goes on in more lines.
 
 ```vue
 <AppNotice tone="warning" title="Due tomorrow" text="Return or renew the book." />

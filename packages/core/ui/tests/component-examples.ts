@@ -14,6 +14,7 @@ import {
   AppFrame,
   AppIcon,
   AppNotice,
+  FieldGrid,
   FieldRow,
   type FrameTexts,
   type NoticeTone,
@@ -139,6 +140,30 @@ const LINE_FIELD_STATES: readonly ComponentState[] = [
   })),
   errorWithName,
 ];
+
+/** One field of each kind in a grid, under names of different lengths. */
+const fieldsSideBySide: ComponentState = {
+  name: "with names of different lengths",
+  drawing: (text) => {
+    const [short, long, longer, other] = [
+      text("label"),
+      text("legend"),
+      text("longName"),
+      text("group"),
+    ];
+    const [hint, error, chosen] = [text("hint"), text("error"), text("chosen")];
+    const options = [{ id: "one", label: chosen }];
+    const slots = {
+      default: () => [
+        h(TextInput, { modelValue: "", label: short, hint }),
+        h(TextArea, { modelValue: "", label: longer }),
+        h(SelectField, { modelValue: "one", label: long, options }),
+        h(TextInput, { modelValue: "", label: other, error }),
+      ],
+    };
+    return { component: FieldGrid, props: {}, slots };
+  },
+};
 
 const row = (name: string, machine: boolean): ComponentState =>
   state(name, FieldRow, (text) => ({ label: text("label"), value: text("value"), machine }));
@@ -362,6 +387,7 @@ export const EXAMPLES: readonly ComponentExample[] = [
     component: "TextArea",
     states: [...fieldStates(TextArea), longTextArea],
   },
+  { component: "FieldGrid", states: [fieldsSideBySide] },
   {
     component: "FieldRow",
     states: [row("of words", false), row("of a machine value", true), rowWithSlot, rowOverRow],

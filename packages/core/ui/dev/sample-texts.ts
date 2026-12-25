@@ -19,6 +19,10 @@ const SAMPLES: ReadonlyMap<string, string> = new Map([
   ["text", "The catalogue has not answered yet."],
   ["legend", "Where to collect it"],
   ["group", "Branches"],
+  [
+    "longName",
+    "What the desk should know about the state of this copy, its cover and its pages, when it is lent",
+  ],
   ["first", "Old town"],
   ["second", "By post"],
   ["badge", "open now"],
@@ -59,6 +63,14 @@ const OF_A_PART: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
   ["AppButton", new Map([["label", "Renew"]])],
   ["AppFrame, its tooltip", new Map([["label", "Loans"]])],
   ["AppNotice", new Map([["title", "Still looking"]])],
+  [
+    "FieldGrid",
+    new Map([
+      ["legend", "The branch where the reader will collect the book"],
+      ["group", "Shelf mark"],
+      ["hint", "As it is written on the cover, in the language of the book"],
+    ]),
+  ],
   ["FieldRow", new Map([["label", "Branch"]])],
   ["RadioList", new Map([["noteLead", "Today:"]])],
   ["SelectField", new Map([["label", "Room"]])],

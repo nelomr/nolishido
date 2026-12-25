@@ -2,13 +2,13 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// Parts in a place narrower than what they hold.
+// Parts in a place narrower, or wider, than what they hold.
 import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
-import { FieldRow, TextInput } from "../src/index.ts";
-import { every, inPage, linesOf, one, usePage } from "./in-page.ts";
+import { AppNotice, FieldRow, TextInput } from "../src/index.ts";
+import { appStyleFirst, every, inPage, linesOf, one, usePage } from "./in-page.ts";
 
 usePage();
 
@@ -61,4 +61,22 @@ test("Unit longer than its place", async () => {
     { ...each, lines: "one" },
     { ...each, lines: "several" },
   ]);
+});
+
+test("Long notice", async () => {
+  await page.viewport(1200, 600);
+  appStyleFirst(".wide-notice { max-width: 50rem; }");
+  const text = "The catalogue has not answered yet. ".repeat(8);
+  const widthIn = async (place: string, name?: string): Promise<number> => {
+    const host = await inPage(() => h(AppNotice, { tone: "neutral", text, class: name }), {
+      width: place,
+    });
+    return one('[role="group"]', HTMLElement, host).getBoundingClientRect().width;
+  };
+
+  expect({
+    inAWidePlace: await widthIn("1000px"),
+    inANarrowPlace: await widthIn("300px"),
+    withAClassOfTheApp: await widthIn("1000px", "wide-notice"),
+  }).toEqual({ inAWidePlace: 640, inANarrowPlace: 300, withAClassOfTheApp: 800 });
 });

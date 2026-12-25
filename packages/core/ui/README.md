@@ -10,8 +10,8 @@ The presentational side of Nolishido apps: the visual values every screen is dra
 components built on them. The package holds the design tokens, the base styles, the two fonts the tokens
 name, a first set of components and the frame of a window with its sidebar.
 
-Versions are 0.x: the public API may break in a minor release. The controls of a form, `AppNotice`,
-`StatusBadge` and the cascade layers come with 0.6.0.
+Versions are 0.x: the public API may break in a minor release. The controls of a form, `FieldGrid`,
+`AppNotice`, `StatusBadge` and the cascade layers come with 0.6.0.
 
 ## Install
 
@@ -66,6 +66,9 @@ const field = useTemplateRef<{ focus(): void }>("field");
 field.value?.focus();
 ```
 
+`TextInput` and `TextArea` also expose `select()`, which gives the focus and selects the text of the field, for
+a value that is edited in its place.
+
 ### `AppIcon`
 
 One icon, hidden from assistive technology: say what it means in a text or in the name of its control.
@@ -114,7 +117,7 @@ announced without moving the focus. The field takes the direction of what is typ
 | `error`      | `string`  | none     | What is wrong with the value                              |
 | `disabled`   | `boolean` | `false`  | True while it cannot be written in                        |
 
-Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: `focus()`.
+Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: `focus()` and `select()`.
 
 The optional slot `error` takes the place of the words of `error`, inside the same element, for a sentence
 with parts of its own, such as a name in another language. The string has to carry the same words, since it
@@ -162,8 +165,9 @@ taller.
 | `error`      | `string`  | none     | What is wrong with the text                       |
 | `disabled`   | `boolean` | `false`  | True while it cannot be written in                |
 
-Event: `update:modelValue`, with the new `string`. Exposed: `focus()`. Other attributes, `class` included,
-go to the `textarea`. The field sets `id`, `rows`, `dir`, `aria-invalid` and `aria-describedby` itself.
+Event: `update:modelValue`, with the new `string`. Exposed: `focus()` and `select()`. Other attributes,
+`class` included, go to the `textarea`. The field sets `id`, `rows`, `dir`, `aria-invalid` and
+`aria-describedby` itself.
 
 It handles no key. An app that sends with Enter looks first at whether a text is being composed:
 
@@ -247,6 +251,41 @@ arrows, Home, End, Page Up and Page Down move; typing finds an option by how it 
 Alt and Up, or Tab choose; Escape closes with no change. Leaving the control closes the list and chooses
 nothing.
 
+### `FieldGrid`
+
+Fields side by side. Their boxes start at the same line, and so does what is under them, also when one name
+takes more lines than the name beside it; a shorter name sits next to its box. It has no prop and no event:
+its default slot holds the fields.
+
+```vue
+<FieldGrid>
+  <TextInput v-model="title" label="Title" />
+  <TextInput v-model="author" label="Author, as written on the cover" hint="Family name first" />
+  <SelectField v-model="branch" label="Pick up at" :options="branches" />
+</FieldGrid>
+```
+
+There are as many columns as fit at the least width of a column, and a field is never wider than the most.
+With no room for two, there is one column. A class sets both widths:
+
+| Property           | Default | Holds                       |
+| ------------------ | ------- | --------------------------- |
+| `--field-grid-min` | `15rem` | The least width of a column |
+| `--field-grid-max` | `20rem` | The most width of a field   |
+
+```css
+.short-fields {
+  --field-grid-min: 10rem;
+  --field-grid-max: 12rem;
+}
+```
+
+- Put only fields in it, as its direct children: each one takes two rows of the grid. A field inside an
+  element of the app is not lined up.
+- It is for `TextInput`, `TextArea` and `SelectField` with their name over the box, not for a field named by
+  `labelledBy`. In it, `labelBeside` of a `SelectField` does nothing.
+- With no CSS `subgrid`, the fields are in the same columns, and each one is laid out by itself.
+
 ### `RadioList`
 
 One choice among options that are all in sight, as native radios in a `fieldset`, alone or in groups.
@@ -315,7 +354,8 @@ in them is announced.
 
 `NoticeTone` is `"neutral"`, `"warning"` or `"error"`. Exposed: `focus()`.
 
-The box is as wide as what it says and never wider than its place; a longer text goes on in more lines.
+The box is as wide as what it says, at most 40rem and never wider than its place; a longer text goes on in
+more lines. A class of the app with a `max-width` changes the most.
 
 ```vue
 <AppNotice tone="warning" title="Due tomorrow" text="Return or renew the book." />

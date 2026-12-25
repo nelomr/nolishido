@@ -15,6 +15,10 @@ interface Focusable {
   focus(): void;
 }
 
+interface Selectable {
+  select(): void;
+}
+
 test("Focus to a field and back", async () => {
   const button = shallowRef<Focusable>();
   const field = shallowRef<Focusable>();
@@ -100,4 +104,30 @@ test("Focus that the app takes elsewhere as the notice changes region", async ()
   await nextTick();
 
   expect(document.activeElement).toBe(title.value);
+});
+
+test("Focus with the text selected", async () => {
+  const field = shallowRef<Selectable>();
+  const area = shallowRef<Selectable>();
+  await inPage(() => [
+    h(TextInput, { ref: field, modelValue: "Atlas", label: "Title" }),
+    h(TextArea, { ref: area, modelValue: "Maps of the coast", label: "Summary" }),
+  ]);
+  const taken = (part: Selectable | undefined, element: HTMLInputElement | HTMLTextAreaElement) => {
+    part?.select();
+    return {
+      focused: document.activeElement === element,
+      selected: element.value.slice(element.selectionStart ?? 0, element.selectionEnd ?? 0),
+    };
+  };
+  const input = one("input", HTMLInputElement);
+  const textarea = one("textarea", HTMLTextAreaElement);
+  // With the cursor somewhere in the text, as after some writing.
+  input.setSelectionRange(2, 2);
+  textarea.setSelectionRange(2, 2);
+
+  expect([taken(field.value, input), taken(area.value, textarea)]).toEqual([
+    { focused: true, selected: "Atlas" },
+    { focused: true, selected: "Maps of the coast" },
+  ]);
 });

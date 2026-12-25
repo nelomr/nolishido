@@ -80,7 +80,8 @@ const choose = (id: string): void => {
   }
 
   .radio-list__legend {
-    margin-block-end: var(--space-2);
+    /* More than between the name of a group and its options. */
+    margin-block-end: var(--space-3);
     padding: 0;
     color: var(--color-ink-2);
   }

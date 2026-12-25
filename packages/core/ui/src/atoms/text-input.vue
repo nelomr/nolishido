@@ -47,6 +47,11 @@ const field = useTemplateRef<HTMLInputElement>("field");
 defineExpose({
   /** Gives the focus to the field. */
   focus: (): void => field.value?.focus(),
+  /** Gives the focus to the field and selects its text. */
+  select: (): void => {
+    field.value?.focus();
+    field.value?.select();
+  },
 });
 
 const id = useId();
@@ -60,47 +65,50 @@ const errorId = `${id}-error`;
     <label v-if="label && !labelledBy" class="text-input__label" :for="id">
       <bdi :lang="labelLang || undefined">{{ label }}</bdi>
     </label>
-    <div class="text-input__line">
-      <input
-        v-bind="namedBy($attrs, labelledBy)"
-        :id="id"
-        ref="field"
-        class="text-input__field"
-        dir="auto"
-        :value="modelValue"
-        :disabled="disabled"
-        :aria-invalid="error ? 'true' : undefined"
-        :aria-describedby="
-          describedBy([
-            unit ? unitId : undefined,
-            hint || hintAfter ? hintId : undefined,
-            error ? errorId : undefined,
-          ])
-        "
-        @input="$emit('update:modelValue', typedText($event))"
-      />
-      <span v-if="unit" :id="unitId" class="text-input__unit"><bdi>{{ unit }}</bdi></span>
-    </div>
-    <span v-if="hint || hintAfter" :id="hintId" class="text-input__hint">
-      <template v-if="hint">
-        <template v-if="hintLead"><bdi>{{ hintLead }}</bdi>{{ " " }}</template>
-        <bdi :lang="hintLang || undefined">{{ hint }}</bdi>
-      </template>
-      <template v-if="hint && hintAfter">{{ " " }}</template>
-      <bdi v-if="hintAfter" class="text-input__hint-after">{{ hintAfter }}</bdi>
-    </span>
-    <!-- Always there, so that a screen reader announces an error that arrives later. -->
-    <div class="text-input__live" aria-live="polite">
-      <span v-if="error" :id="errorId" class="text-input__error">
-        <svg class="text-input__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-          <path d="M6 0.6 11.4 6 6 11.4 0.6 6Z" />
-        </svg>
-        <!-- The parts of a sentence stay one text, not one column each. -->
-        <span v-if="$slots.error" class="text-input__sentence">
-          <slot name="error"><bdi>{{ error }}</bdi></slot>
-        </span>
-        <bdi v-else>{{ error }}</bdi>
+    <!-- One element under the name, so that a grid of fields can line up names and boxes. -->
+    <div class="text-input__body">
+      <div class="text-input__line">
+        <input
+          v-bind="namedBy($attrs, labelledBy)"
+          :id="id"
+          ref="field"
+          class="text-input__field"
+          dir="auto"
+          :value="modelValue"
+          :disabled="disabled"
+          :aria-invalid="error ? 'true' : undefined"
+          :aria-describedby="
+            describedBy([
+              unit ? unitId : undefined,
+              hint || hintAfter ? hintId : undefined,
+              error ? errorId : undefined,
+            ])
+          "
+          @input="$emit('update:modelValue', typedText($event))"
+        />
+        <span v-if="unit" :id="unitId" class="text-input__unit"><bdi>{{ unit }}</bdi></span>
+      </div>
+      <span v-if="hint || hintAfter" :id="hintId" class="text-input__hint">
+        <template v-if="hint">
+          <template v-if="hintLead"><bdi>{{ hintLead }}</bdi>{{ " " }}</template>
+          <bdi :lang="hintLang || undefined">{{ hint }}</bdi>
+        </template>
+        <template v-if="hint && hintAfter">{{ " " }}</template>
+        <bdi v-if="hintAfter" class="text-input__hint-after">{{ hintAfter }}</bdi>
       </span>
+      <!-- Always there, so that a screen reader announces an error that arrives later. -->
+      <div class="text-input__live" aria-live="polite">
+        <span v-if="error" :id="errorId" class="text-input__error">
+          <svg class="text-input__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+            <path d="M6 0.6 11.4 6 6 11.4 0.6 6Z" />
+          </svg>
+          <!-- The parts of a sentence stay one text, not one column each. -->
+          <span v-if="$slots.error" class="text-input__sentence">
+            <slot name="error"><bdi>{{ error }}</bdi></slot>
+          </span>
+          <bdi v-else>{{ error }}</bdi>
+        </span>
+      </div>
     </div>
   </div>
 </template>
@@ -109,7 +117,8 @@ const errorId = `${id}-error`;
 @layer nolishido.tokens, nolishido.base, nolishido.components;
 
 @layer nolishido.components {
-  .text-input {
+  .text-input,
+  .text-input__body {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--space-1);

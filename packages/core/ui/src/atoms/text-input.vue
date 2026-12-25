@@ -74,20 +74,30 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
 
 <template>
   <div class="text-input">
-    <!-- With a help, the name and its button are one element, so that a grid lines it up with others. -->
-    <component :is="helpLabel ? 'div' : 'template'" v-if="namedAbove" class="text-input__name">
+    <!-- The name and its button are one element, so that a grid lines it up with others. -->
+    <div
+      v-if="namedAbove"
+      class="text-input__name"
+      :class="{ 'text-input__name--helped': helpLabel }"
+    >
       <label :id="labelId" class="text-input__label" :for="id">
         <bdi :lang="labelLang || undefined">{{ label }}</bdi>
         <template v-if="labelAfter">
           {{ " " }}<bdi class="text-input__label-after">{{ labelAfter }}</bdi>
         </template>
       </label>
-      <HintPopover v-if="helpLabel" :box-id="hintId" :label="helpLabel" :described-by="labelId">
+      <HintPopover
+        v-if="helpLabel"
+        class="text-input__help"
+        :box-id="hintId"
+        :label="helpLabel"
+        :described-by="labelId"
+      >
         <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
           <template v-if="$slots.hint" #default><slot name="hint" /></template>
         </HintWords>
       </HintPopover>
-    </component>
+    </div>
     <!-- One element under the name, so that a grid of fields can line up names and boxes. -->
     <div class="text-input__body">
       <div
@@ -159,17 +169,25 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
   }
 
   .text-input__label {
+    display: block;
     color: var(--color-ink-2);
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
   }
 
   /* It holds the place of the help that opens from it. */
-  .text-input__name {
+  .text-input__name--helped {
     display: flex;
     position: relative;
     gap: var(--space-1);
     align-items: center;
+    font-size: var(--text-xs);
+  }
+
+  /* The button is higher than a line of the name, and takes no more room than one, so that names with
+     and without a button are in line. */
+  .text-input__help {
+    margin-block: calc((1lh - var(--target-min)) / 2);
   }
 
   .text-input__label-after {

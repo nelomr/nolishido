@@ -104,7 +104,8 @@ label breaks into more lines. To make it fill its place, give it a class with `w
 ### `TextInput`
 
 A field of one line. The unit, the hint and the error describe it, and an error that arrives later is
-announced without moving the focus. The hint is under the field, or one press away. The field takes the direction of what is typed.
+announced without moving the focus. The hint is under the field, or one press away. The field takes the
+direction of what is typed.
 
 | Prop         | Type      | Default  | Holds                                                     |
 | ------------ | --------- | -------- | --------------------------------------------------------- |

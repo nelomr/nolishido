@@ -60,7 +60,10 @@ const adopt = (parent: MarkupElement, nodes: readonly Parsed[]): void => {
     if (node.type === 1) {
       const element = { tag: node.tag, attributes: attributesOf(node), children: [], parent };
       parent.children.push(element);
-      adopt(element, node.children);
+      // A page keeps what is in a template out of the document: it is not drawn, and names nothing.
+      if (node.tag !== "template") {
+        adopt(element, node.children);
+      }
     }
   }
 };

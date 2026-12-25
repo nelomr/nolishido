@@ -5,7 +5,7 @@
 // The hint of a field that is one press away, as a browser lays it out and takes its keys.
 import { expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { h } from "vue";
+import { h, nextTick } from "vue";
 
 import { AppIcon, FieldGrid, FieldRow, TextInput } from "../src/index.ts";
 import {
@@ -161,6 +161,34 @@ test("One help at a time", async () => {
   expect({ first, second: open() }).toEqual({
     first: ["true", "false"],
     second: ["false", "true"],
+  });
+});
+
+test("Help that is pressed stays open", async () => {
+  await page.viewport(320, 360);
+  const hint = "Three letters and then four figures. ".repeat(40);
+  const more = () => [hint, h("a", { href: "#shelves" }, "The shelves")];
+  const host = await inPage(() => h(TextInput, fieldProps({ hint }), { hint: more }));
+  const { button, help } = partsIn(host);
+  const link = one("a", HTMLAnchorElement, host);
+
+  await userEvent.click(button);
+  await settled(help);
+  await userEvent.click(help);
+  const pressed = { seen: isSeen(help), focused: document.activeElement === help };
+  await userEvent.keyboard("{ArrowDown}");
+  const moved = help.scrollTop > 0;
+  link.focus();
+  await nextTick();
+  const inside = isSeen(link);
+  await userEvent.keyboard("{Escape}");
+  await expect.poll(() => isSeen(help)).toBe(false);
+
+  expect({ pressed, moved, inside, after: document.activeElement === button }).toEqual({
+    pressed: { seen: true, focused: true },
+    moved: true,
+    inside: true,
+    after: true,
   });
 });
 
@@ -327,6 +355,23 @@ test("Button after the name", async () => {
   }).toEqual({ button: [24, 24], icon: [16, 16], info: true, apart: 4, onTheLine: true });
 });
 
+test("Ring of the button beside the name", async () => {
+  await page.viewport(800, 600);
+  const { host, button } = await helped({}, { width: "400px" });
+  const name = wordsOf(one("label", HTMLLabelElement, host));
+
+  // A window that is not in use shows no ring in WebKit, so its width is taken from its token.
+  await userEvent.tab();
+  const style = getComputedStyle(button);
+  const width = Number.parseFloat(style.getPropertyValue("--focus-ring-width"));
+  const ring = button.getBoundingClientRect().left - Number.parseFloat(style.outlineOffset) - width;
+
+  expect({
+    focused: document.activeElement === button,
+    touchesTheName: ring - name.right < 1,
+  }).toEqual({ focused: true, touchesTheName: false });
+});
+
 /** The rules that the sheets of the page give for forced colours only. */
 const forcedRules = (rules: CSSRuleList, forced: boolean): CSSStyleRule[] =>
   [...rules].flatMap((rule) => {
@@ -366,10 +411,12 @@ test("Help beside a field with no help", async () => {
     { width: "600px" },
   );
   const [first, second] = every("input", host).map((field) => field.getBoundingClientRect());
+  const [name, plainName] = every("label", host).map((label) => wordsOf(label).top);
 
   expect({
     buttons: every("button", host).length,
     beside: first !== undefined && second !== undefined && second.left >= first.right,
     apart: (second?.top ?? Number.NaN) - (first?.top ?? Number.NaN),
-  }).toEqual({ buttons: 1, beside: true, apart: 0 });
+    namesApart: Math.round((plainName ?? Number.NaN) - (name ?? Number.NaN)),
+  }).toEqual({ buttons: 1, beside: true, apart: 0, namesApart: 0 });
 });

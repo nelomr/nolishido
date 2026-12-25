@@ -10,7 +10,7 @@ export interface HintHelp {
   readonly open: Readonly<Ref<boolean>>;
   readonly under: Readonly<Ref<boolean>>;
   readonly toggle: () => void;
-  /** Closes it when the focus goes to neither the button nor what it opened. */
+  /** Closes it when the focus goes out of the element that holds the button and what it opened. */
   readonly left: (event: FocusEvent) => void;
   readonly keyed: (event: KeyboardEvent) => void;
 }
@@ -93,9 +93,10 @@ export const useHintHelp: (
         show();
       }
     },
-    left: (event) => {
-      const next = event.relatedTarget;
-      if (next !== button.value && next !== box.value) {
+    left: ({ currentTarget, relatedTarget: next }) => {
+      const inside =
+        currentTarget instanceof Node && next instanceof Node && currentTarget.contains(next);
+      if (!inside) {
         close();
       }
     },

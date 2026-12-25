@@ -74,6 +74,8 @@ const { open, under, toggle, left, keyed } = useHintHelp(button, box);
     border: var(--border-hair) solid transparent;
     border-radius: var(--radius-control);
     background: transparent;
+    /* The ring of the focus is inside, since the name of the field is right beside it. */
+    outline-offset: calc(var(--focus-ring-width) * -1);
     color: var(--color-ink-3);
     cursor: pointer;
     transition:

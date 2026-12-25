@@ -36,11 +36,16 @@ const textId = `${id}-text`;
 const place = computed(() => placeOf(props.tone, props.title, props.text));
 
 // In the other region the box is a new element: one that had the focus gives it to the new one. This
-// runs before the old one is taken out.
+// runs before the old one is taken out, which leaves the focus around the notice unless the app has
+// taken it elsewhere.
 watch(place, () => {
   const box = boxNow();
   if (box !== null && box === document.activeElement) {
-    void nextTick(() => boxNow()?.focus({ preventScroll: true }));
+    void nextTick(() => {
+      if (document.activeElement?.contains(root.value) ?? true) {
+        boxNow()?.focus({ preventScroll: true });
+      }
+    });
   }
 });
 </script>

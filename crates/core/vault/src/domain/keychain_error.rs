@@ -9,4 +9,8 @@ pub enum KeychainError {
     /// The OS keychain could not be read or written.
     #[error("the OS keychain could not be read or written")]
     Unavailable,
+    /// The keychain already has this item, and it was not replaced. Only
+    /// [`KeychainStore::add`](crate::KeychainStore::add) answers it.
+    #[error("the OS keychain already has this item")]
+    ItemExists,
 }

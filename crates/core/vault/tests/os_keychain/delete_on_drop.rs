@@ -4,13 +4,13 @@
 
 //! Cleanup of a test item on every exit path.
 
-use keyring_core::Entry;
+use crate::os_store::OsItem;
 
-/// Deletes the item of its entry when dropped, pass or fail.
-pub struct DeleteOnDrop(pub Entry);
+/// Deletes its item when dropped, pass or fail.
+pub struct DeleteOnDrop(pub OsItem);
 
 impl Drop for DeleteOnDrop {
     fn drop(&mut self) {
-        let _ = self.0.delete_credential();
+        let _ = self.0.delete();
     }
 }

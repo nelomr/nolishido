@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+//! Vault requirements "A signing key is made once, by the vault", "The vault signs the bytes given",
+//! "The item of a signing key has one format" and "A keychain that fails is not a missing key", through
+//! the public functions of `Vault` with this area's in-memory keychain. Covered: all their scenarios
+//! but "System with no random bytes", a unit test beside the code, since only the crate can give the
+//! vault another source of random bytes; "Errors of a corrupt item" of "A signing key never leaves the
+//! vault"; and "Trust domain and signing key with the same text" of "Keychain service is the app's
+//! bundle id".
+
+mod corrupt_items;
+mod eight_calls_at_once;
+mod errors_of_a_corrupt_item;
+mod item_as_it_is_written;
+mod item_copied_to_another_name;
+mod item_of_a_known_key;
+mod item_that_is_not_of_this_format;
+mod key_made_and_read_back;
+mod keychain_that_cannot_be_read;
+mod keychain_that_keeps_something_else;
+mod known_item;
+mod memory_keychain;
+mod name_that_has_a_key_already;
+mod name_with_no_key;
+mod notes_vault;
+mod stored_bytes;
+mod trust_domain_and_signing_key_with_the_same_text;
+mod vectors_of_rfc_8032;

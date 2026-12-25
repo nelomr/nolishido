@@ -59,7 +59,7 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 | `nolishido-engine`        | Rust crate  | Guard of the text that a person writes, and plan of a question, shown before it is sent.         |
 | `nolishido-https-client`  | Rust crate  | HTTPS client with rules that cannot be turned off, for a host of the build or one given by data. |
 | `nolishido-plan-executor` | Rust crate  | Sends the request of a plan to the host of its pack, and ends its run.                           |
-| `nolishido-vault`         | Rust crate  | Master keys in the OS keychain, and the key of each file derived from them.                      |
+| `nolishido-vault`         | Rust crate  | Master keys and signing keys in the OS keychain, and the key of each file.                       |
 | `nolishido-store`         | Rust crate  | One encrypted SQLite file per module, with its migrations runner.                                |
 | Nolishido Core app        | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                  |
 | `@nolishido/ui`           | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar.   |

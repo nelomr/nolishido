@@ -6,8 +6,9 @@
 [![CI](https://img.shields.io/github/actions/workflow/status/nelomr/nolishido/ci.yml?branch=main&label=CI&style=flat-square)](https://github.com/nelomr/nolishido/actions/workflows/ci.yml)
 
 A Rust library that keeps random master keys in the keychain of the operating system, and gives the keys of encrypted
-files, which it derives from them. [`nolishido-store`](https://crates.io/crates/nolishido-store) opens encrypted SQLite
-files with it. It builds for native targets only.
+files, which it derives from them. It also keeps signing keys, and gives only their public keys and signatures.
+[`nolishido-store`](https://crates.io/crates/nolishido-store) opens encrypted SQLite files with it. It builds for native
+targets only.
 
 ## Install
 
@@ -26,7 +27,10 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-vault).
 - **File keys.** Each file has a key of its own, derived with HKDF-SHA256 from the master key, the trust domain and the
   id of the file. File keys are never stored.
 - **Cipher format.** The item also keeps, for each file, the version of the format that it is encrypted with.
-- **Ports.** `KeychainStore` is the keychain, and a caller may implement it. `KeyProvider` is what the store asks for, and
+- **Signing keys.** `Vault` makes an Ed25519 key with the name that the caller gives, keeps it in a keychain item of its
+  own, gives its public key and signs with it. No function gives the secret, and none brings one in.
+- **Ports.** `KeychainStore` is the keychain, and a caller may implement it. Write its `add` too
+  when the storage can add without replacing: the one that comes with it looks first and then writes. `KeyProvider` is what the store asks for, and
   only `Vault` implements it.
 
 ## Use
@@ -45,6 +49,25 @@ fn vault(keychain: Arc<dyn KeychainStore>) -> Result<Vault, Box<dyn Error>> {
 
 On macOS and Windows, give it `Arc::new(OsKeychain::new())`. A bundle id is in lower case and has at least one dot.
 
+## Sign
+
+```rust
+use nolishido_vault::{SigningKeyName, Vault, VaultError};
+
+fn signed(vault: &Vault, bytes: &[u8]) -> Result<([u8; 32], [u8; 64]), VaultError> {
+    let name = SigningKeyName::new("release-notes".to_owned())?;
+    let public_key = match vault.signing_public_key(&name)? {
+        Some(public_key) => public_key,
+        None => vault.make_signing_key(&name)?,
+    };
+    Ok((public_key, vault.sign(&name, bytes)?))
+}
+```
+
+Do as here only when a lost key can be replaced with no harm. Else note the public key, and check each signature with
+it. When the vault says that there is none, or gives another, ask again before you say that the key is lost: one answer
+of "there is none" is not proof.
+
 ## The feature `os-keychain`
 
 It adds `OsKeychain`, on macOS (the login keychain) and on Windows (the Credential Manager). docs.rs builds the
@@ -58,15 +81,29 @@ each system.
 
 ## What the caller has to know
 
-- **One `Vault` for each process, and one process for each bundle id.** Two that start at the same time can each make a
-  master key. The last one written stays, and the files made with the other never open again.
-- **Never change the bundle id, a trust domain or a file id after a release.** Each leads to another key.
+- **One `Vault` for each process, and one process for each bundle id.** On Windows, two that start at the same time can
+  each make the same key. The last one written stays: the files made with the other never open again, or its public key
+  has no key. macOS refuses the second one, and the vault uses the first master key. On both, one can lose the cipher
+  format that the other recorded for a file.
+- **Never change the bundle id, a trust domain, a file id or the name of a signing key after a release.** Each leads to
+  another key.
 - **A lost master key is lost.** There is no backup and no way to recover it. It is lost with its keychain item, for
-  example when the system is installed again, or when the files are moved to another machine without it. The files of its
-  trust domain never open again.
+  example when the system is installed again, or when the files are moved to another machine without it. The files of
+  its trust domain never open again.
 - **A lost master key is not replaced while files exist.** The answer is `VaultError::MissingMasterKey`. The caller says
-  whether files exist, with `FilesExist`: `No` when there are some and the master key is missing makes a new key, and they
-  never open again. `nolishido-store` looks at the folder and says it.
+  whether files exist, with `FilesExist`: `No` when there are some and the master key is missing makes a new key, and
+  they never open again. `nolishido-store` looks at the folder and says it.
+- **A lost signing key is lost**, with all that only its signature opens. There is no backup, no export and no way to
+  recover it. Do not count on the copies of the system: iCloud does not take the login keychain of macOS, and a copy of
+  its file
+  [may not open on another Mac](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
+- **After an error of `make_signing_key`, ask for the public key before trying again.** The key may be there.
+  `VaultError::SigningKeyExists` means that there is a signing key with this name, and that this call gave none.
+- **macOS may ask the person, and the call waits.** It asks when the keychain is locked, also for an item that is not
+  there, and when the app is not the one that made the item. For macOS an app signed with a certificate that is not of
+  Apple, or with none, is another one **after each update**: it asks for each item. An app signed with Developer ID is
+  the same while its team is the same. A refusal is `VaultError::KeychainUnavailable`, and nothing is lost. While
+  `make_signing_key` waits, a request for a file key of that `Vault` waits too.
 - **Windows** limits an item to 2,560 bytes. It has room for at least 60 files in each trust domain. With one more than
   fit, the answer is `VaultError::KeychainUnavailable`. The items stay on the machine and do not roam.
 
@@ -80,11 +117,14 @@ and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
 ## Security notes
 
 - A file key can be read by whoever holds the `Vault`, with `file_key` and `expose_hex`: a store needs it. No function
-  gives a master key, but a `KeychainStore` sees it, since it is in the document that it reads and writes.
-- No error, `Debug` or `Display` of this crate holds a key, and it writes none to the log. At `debug`, `keyring-core` logs
-  the bundle id and the name of the item, not its secret.
+  gives a master key, but a `KeychainStore` sees it, since it is in the document that it reads and writes. It sees the
+  secret of the signing keys too.
+- `sign` signs any bytes. Whoever holds the `Vault` decides which, so never let a page or a file choose them.
+- No error, `Debug` or `Display` of this crate holds a key, and it writes none to the log. On Windows, at
+  `debug`, `keyring-core` logs the bundle id and the name of the item, not its secret.
 - Not protected: a program that runs as the same user and that the system lets read the keychain, or that can read the
-  memory of the process.
+  memory of the process. Windows lets every program of the same user, with no question. macOS asks before
+  one reads an item, but not before it deletes it, or writes over it without reading it.
 - Keys are zeroized when they are dropped. Copies can stay in memory that this crate does not hold: those of the system
   and of the keychain libraries, those left on the stack when a value moves, and those of the reader of an item that is
   damaged.

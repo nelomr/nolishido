@@ -5,7 +5,7 @@
 use super::VaultError;
 use super::id_pattern::is_dotted_id;
 
-/// The app's bundle id: the keychain service name of its master keys.
+/// The app's bundle id: the service name of its keychain items.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct BundleId(String);
 

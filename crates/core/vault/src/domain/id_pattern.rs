@@ -5,7 +5,8 @@
 /// The longest short id, in bytes: one leading letter plus at most 31 more.
 const SHORT_ID_MAX_LEN: usize = 32;
 
-/// Whether `text` matches `^[a-z][a-z0-9-]{0,31}$`: the trust domain id and file id pattern.
+/// Whether `text` matches `^[a-z][a-z0-9-]{0,31}$`: the pattern of trust domain ids, file ids and
+/// names of signing keys.
 pub(super) fn is_short_id(text: &str) -> bool {
     text.len() <= SHORT_ID_MAX_LEN && is_segment(text)
 }

@@ -8,14 +8,13 @@
 
 use std::sync::Arc;
 
-use keyring_core::Entry;
 use nolishido_vault::{
     BundleId, FileId, FilesExist, KeyProvider, OsKeychain, TrustDomainId, Vault,
 };
 
 use crate::delete_on_drop::DeleteOnDrop;
 use crate::github_runner::{assert_github_hosted_runner, per_run_bundle_id};
-use crate::os_store::os_store;
+use crate::os_store::{OsItem, persistence};
 
 const ACCOUNT: &str = "master-key.app";
 
@@ -24,10 +23,8 @@ fn master_key_item_is_written_with_local_persistence() {
     assert_github_hosted_runner();
     let service = per_run_bundle_id("master-key-local-persistence")
         .expect("GitHub Actions sets the run id and attempt");
-    let store = os_store().expect("the Credential Manager store opens");
-    let item = DeleteOnDrop(
-        Entry::new_in_store(&store, &service, ACCOUNT).expect("the entry specifier is valid"),
-    );
+    let item =
+        DeleteOnDrop(OsItem::new(&service, ACCOUNT).expect("the Credential Manager store opens"));
     let vault = Vault::new(
         BundleId::new(service).expect("the per-run bundle id is valid"),
         Arc::new(OsKeychain::new()),
@@ -41,12 +38,8 @@ fn master_key_item_is_written_with_local_persistence() {
         "the vault creates the master key item of the trust domain app"
     );
 
-    let attributes = item
-        .0
-        .get_attributes()
-        .expect("the Credential Manager holds the master key item");
     assert_eq!(
-        attributes.get("persistence").map(String::as_str),
+        persistence(&item.0).as_deref(),
         Some("Local"),
         "the master key item has Local persistence, never the roaming Enterprise one"
     );

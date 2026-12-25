@@ -15,6 +15,7 @@ mod keychain_error;
 mod master_key;
 mod secret_document;
 mod signing_key_name;
+mod signing_key_seed;
 mod trust_domain_id;
 mod vault_error;
 
@@ -28,5 +29,6 @@ pub use keychain_error::KeychainError;
 pub(crate) use master_key::MasterKey;
 pub use secret_document::SecretDocument;
 pub use signing_key_name::SigningKeyName;
+pub use signing_key_seed::SigningKeySeed;
 pub use trust_domain_id::TrustDomainId;
 pub use vault_error::VaultError;

@@ -3,9 +3,9 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Scenario "Log at its most detailed level" (vault): with every log line kept, at every level, a key is
-//! made, its public key asked for and 11 bytes signed, and then each corrupt item is read. No line has a
-//! seed, the bytes or the signature in any form, and one says that the key `first` was made, so the
-//! lines of the vault are among those kept.
+//! made, its public key asked for, 11 bytes signed and the key exported, and then each corrupt item is
+//! read. No line has a seed, the bytes or the signature in any form; one says that the key `first` was
+//! made and another that it was exported, so the lines of the vault are among those kept.
 
 use std::sync::Arc;
 
@@ -29,7 +29,7 @@ fn log_at_its_most_detailed_level() {
 
     assert!(
         used.is_ok(),
-        "the key must be made, given and used, got {:?}",
+        "the key must be made, given, used and exported, got {:?}",
         used.err()
     );
     assert!(
@@ -42,6 +42,12 @@ fn log_at_its_most_detailed_level() {
             .iter()
             .any(|line| line.contains("signing key made") && line.contains("first")),
         "a line must say that the key `first` was made, got {lines:?}"
+    );
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.ends_with("signing key exported: first")),
+        "a line must say that the key `first` was exported, got {lines:?}"
     );
     let mut secrets = used.expect("the key was used");
     secrets.extend([

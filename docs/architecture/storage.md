@@ -97,8 +97,9 @@ a lock file of its own can get a later SQLCipher 4.
 
 - One random 256-bit **master key** per trust domain (app; each sensitive vertical) in the OS keychain.
   Each file's key is derived with HKDF-SHA256(master key, trust domain and file id) and passed raw
-  (`PRAGMA key = "x'…'"`); no passphrase KDF. One keychain item instead of one per file keeps macOS
-  keychain prompts to a minimum when the app identity changes on update.
+  (`PRAGMA key = "x'…'"`); no passphrase KDF. When the app is not signed with a certificate of Apple, macOS
+  asks the person for each keychain item after each update of the app. So one item for all the files of a trust
+  domain asks once, and not once for each file.
 - File key derivation: HKDF-SHA256 (RFC 5869) with an empty salt, the trust domain's master key as input key
   material, info `nolishido-store-file-key/v1/<trust domain id>/<file id>` (`v1` is the derivation version)
   and a 32-byte output, via `aws-lc-rs`. Implemented in `crates/core/vault` (`src/adapters/hkdf_file_key.rs`,

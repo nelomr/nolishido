@@ -14,7 +14,7 @@ struct Needle {
 }
 
 /// The name and the form of each of `secrets`, pairs of a name and its bytes, that some of `lines` has.
-pub fn secrets_found(lines: &[String], secrets: &[(&str, Vec<u8>)]) -> Vec<String> {
+pub fn labels_of_the_needles_in(lines: &[String], secrets: &[(&str, Vec<u8>)]) -> Vec<String> {
     secrets
         .iter()
         .flat_map(|(name, secret)| forms_of(name, secret))

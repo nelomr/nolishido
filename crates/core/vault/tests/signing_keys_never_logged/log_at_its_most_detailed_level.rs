@@ -15,7 +15,7 @@ use crate::capturing_logger::{install, lines};
 use crate::corrupt_items::{corrupt_items, seed_with_another_first_bit};
 use crate::known_item::SEED;
 use crate::memory_keychain::MemoryKeychain;
-use crate::needles::secrets_found;
+use crate::needles::labels_of_the_needles_in;
 use crate::notes_vault::{key_name, notes_vault};
 use crate::used_key::use_a_new_key;
 
@@ -52,10 +52,10 @@ fn log_at_its_most_detailed_level() {
             seed_with_another_first_bit().to_vec(),
         ),
     ]);
-    let leaks = secrets_found(&lines, &secrets);
+    let labels = labels_of_the_needles_in(&lines, &secrets);
     assert!(
-        leaks.is_empty(),
-        "no line may have a secret, found {leaks:?}"
+        labels.is_empty(),
+        "no line may have a secret, found {labels:?}"
     );
 }
 

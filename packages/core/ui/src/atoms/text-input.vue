@@ -34,6 +34,10 @@ defineProps<{
   /** True while the field cannot be written in. */
   disabled?: boolean | undefined;
 }>();
+defineSlots<{
+  /** What goes in the place of the words of `error`, such as with a name marked; drawn only with `error`. */
+  error?: () => unknown;
+}>();
 defineEmits<{
   /** Told on each change that a person makes, with the whole text. */
   "update:modelValue": [value: string];
@@ -91,7 +95,11 @@ const errorId = `${id}-error`;
         <svg class="text-input__glyph" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
           <path d="M6 0.6 11.4 6 6 11.4 0.6 6Z" />
         </svg>
-        <bdi>{{ error }}</bdi>
+        <!-- The parts of a sentence stay one text, not one column each. -->
+        <span v-if="$slots.error" class="text-input__sentence">
+          <slot name="error"><bdi>{{ error }}</bdi></slot>
+        </span>
+        <bdi v-else>{{ error }}</bdi>
       </span>
     </div>
   </div>
@@ -190,6 +198,11 @@ const errorId = `${id}-error`;
     align-items: center;
     color: var(--color-out-of-range);
     font-size: var(--text-xs);
+  }
+
+  .text-input__sentence {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
   .text-input__glyph {

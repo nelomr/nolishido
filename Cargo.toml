@@ -17,30 +17,30 @@ members = [
 ]
 
 [workspace.package]
-version = "0.5.0"
+version = "0.5.1"
 edition = "2024"
 rust-version = "1.100"
 license = "MPL-2.0"
 repository = "https://github.com/nelomr/nolishido"
 
 [workspace.dependencies.nolishido-trust]
-version = "0.5.0"
+version = "0.5.1"
 path = "crates/core/trust"
 
 [workspace.dependencies.nolishido-pack]
-version = "0.5.0"
+version = "0.5.1"
 path = "crates/core/pack"
 
 [workspace.dependencies.nolishido-engine]
-version = "0.5.0"
+version = "0.5.1"
 path = "crates/core/engine"
 
 [workspace.dependencies.nolishido-https-client]
-version = "0.5.0"
+version = "0.5.1"
 path = "crates/core/https-client"
 
 [workspace.dependencies.nolishido-vault]
-version = "0.5.0"
+version = "0.5.1"
 path = "crates/core/vault"
 
 [workspace.lints.rust]

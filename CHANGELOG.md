@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.5.1 (2026-12-25)
+
+### Features
+
+- read what a server asks with status 402
+- write the message of a payment and read a settlement
+- refuse to pay with an entry of another challenge
+- send one payment with a request and give the two payment headers of a reply
+- end a request that was sent again with a payment and say so in its receipt
+- give back a request that its host asks to be paid, and send it once more
+- make a signing key, keep it in the keychain and sign with it
+
+#### Keep a signing key in the vault
+
+`nolishido-vault` can make an Ed25519 key, keep it in the keychain of the system and sign with it. Nothing gives its
+secret, and there is no backup of it.
+
+- `Vault::make_signing_key` makes the key of a `SigningKeyName` and gives its public key. It never replaces one, but on
+  Windows when two processes make the same key at once.
+- `Vault::signing_public_key` gives the public key, or says that there is none.
+- `Vault::sign` signs the bytes that it is given.
+- `VaultError` has `SigningKeyExists`, `MissingSigningKey` and `SigningFailed`.
+
+The README now says that macOS asks for the keychain again after each update of an app that is not signed with Developer
+ID.
+
+#### Read what a 402 asks and what a settlement says
+
+`nolishido-x402`, a new library that is not published, reads them by x402 version 2, and writes the message of a payment
+that somebody else signed. Nothing in it pays.
+
+#### Send a question again with a payment when its host asks for one
+
+`nolishido-plan-executor` can give back a request that its host answered with 402 and its terms, and send it once more
+with a payment that somebody else signed. `PlanExecutor::run` does what it did.
+
+- `PlanExecutor::run_payable` gives an `UnpaidRequest` with the terms, which `run_with_payment` sends once more and
+  `UnpaidRequest::into_run` ends with no payment.
+- `nolishido-https-client`: a request takes one `payment-signature` header, and a reply gives `payment-required` and
+  `payment-response`.
+- `nolishido-engine`: `PlannedRequest::finish_paid` ends a request that was sent again with a payment, its receipt says
+  so with the new cost `Cost::PaymentSent`, and `PlannedRequest::is_from` says which pack it was planned from.
+
+Nothing here pays, signs, reads the terms or checks that a payment fits them.
+
+### Fixes
+
+- keep the numbers of the errors that were there before
+- never replace a key that the keychain did not show
+
+#### Never replace a key that macOS did not show
+
+This is about `nolishido-vault` with the feature `os-keychain` on macOS, until 0.5.0. When macOS cannot open the file of
+the keychain at that moment, for example because the process has no file descriptors left, it can answer that there is
+no item. If the caller also said that there were no files (`FilesExist::No`) and the file opened again right after, the
+vault replaced the master key, and the files made with the old one do not open. `nolishido-store` looks for the files
+and says when there are some, and then nothing was replaced. We know of no lost key: we saw it by causing it.
+
+Now the keychain is opened first, and one that does not open is `VaultError::KeychainUnavailable`. macOS holds a
+keychain open for some seconds after each use. Then, in a rare case that nobody has seen, it can still answer that there
+is no item. The same can happen for an instant while another process writes over that item. A new key is added, and on
+macOS it never replaces an item, so nothing is replaced then. The items that exist are read as before, and there is
+nothing to do.
+
+- `KeychainStore` has one more function, `add`, with a default. Who implements the trait changes nothing.
+- `KeychainError` has `ItemExists`.
+- On macOS, `security-framework` takes the place of `apple-native-keyring-store`. When the keychain is locked, macOS
+  asks for its password also when there is no item yet.
+- On Windows, two processes that make the same key at once can still lose one.
+
 ## 0.5.0 (2026-12-24)
 
 ### Breaking Changes

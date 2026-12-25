@@ -19,6 +19,8 @@ use crate::domain::{
 };
 use crate::ports::{KeychainStore, RandomBytes};
 
+mod signing_keys;
+
 /// Keeps one master key per trust domain in the keychain under the app's bundle id and derives the
 /// file keys from it.
 pub struct Vault {

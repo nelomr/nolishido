@@ -14,6 +14,7 @@ mod id_pattern;
 mod keychain_error;
 mod master_key;
 mod secret_document;
+mod signing_key_name;
 mod trust_domain_id;
 mod vault_error;
 
@@ -26,5 +27,6 @@ pub use files_exist::FilesExist;
 pub use keychain_error::KeychainError;
 pub(crate) use master_key::MasterKey;
 pub use secret_document::SecretDocument;
+pub use signing_key_name::SigningKeyName;
 pub use trust_domain_id::TrustDomainId;
 pub use vault_error::VaultError;

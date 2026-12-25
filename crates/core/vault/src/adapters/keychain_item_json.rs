@@ -11,6 +11,7 @@ use base64::engine::general_purpose::STANDARD;
 use serde::{Deserialize, Serialize};
 use zeroize::Zeroizing;
 
+use crate::adapters::measured_document::measured_document;
 use crate::domain::{MasterKey, SecretDocument, VaultError};
 
 /// The version of the keychain item document this adapter writes.
@@ -18,22 +19,6 @@ const ITEM_VERSION: u8 = 1;
 
 /// The length of the standard (padded) base64 text of a 32-byte master key.
 const ENCODED_KEY_LEN: usize = 4 * 32_usize.div_ceil(3);
-
-/// A writer that keeps no bytes and only adds up how many it is given, so the document length is
-/// measured before its buffer is allocated. It saturates instead of overflowing (a saturated length
-/// cannot be reserved and is refused) and never fails.
-struct ByteCount(usize);
-
-impl std::io::Write for ByteCount {
-    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
-        self.0 = self.0.saturating_add(buf.len());
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> std::io::Result<()> {
-        Ok(())
-    }
-}
 
 /// A keychain item: the trust domain's master key and the cipher format version recorded for each
 /// file id. No `Debug`: it holds the master key.
@@ -92,11 +77,6 @@ pub(crate) fn read_keychain_item(document: &SecretDocument) -> Result<KeychainIt
 
 /// The keychain item document that holds `item`, every copy of the key text in a zeroized buffer.
 ///
-/// The document is serialized twice: first into [`ByteCount`] to measure its exact length, then
-/// into a zeroized buffer allocated once at that length and written through `&mut [u8]`, which
-/// copies into the slice and can never grow it. A buffer that grows reallocates and leaves the
-/// shorter copy of the key text in freed memory, out of reach of zeroization (CWE-244).
-///
 /// # Errors
 ///
 /// [`VaultError::CorruptKeychainItem`] when the document cannot be encoded, its buffer cannot be
@@ -115,17 +95,5 @@ pub(crate) fn write_keychain_item(item: &KeychainItem) -> Result<SecretDocument,
         master_key: key_text,
         files: &item.files,
     };
-    let mut count = ByteCount(0);
-    serde_json::to_writer(&mut count, &written).map_err(|_| VaultError::CorruptKeychainItem)?;
-    let mut document = Zeroizing::new(Vec::new());
-    document
-        .try_reserve_exact(count.0)
-        .map_err(|_| VaultError::CorruptKeychainItem)?;
-    document.resize(count.0, 0);
-    let mut unwritten: &mut [u8] = document.as_mut_slice();
-    serde_json::to_writer(&mut unwritten, &written).map_err(|_| VaultError::CorruptKeychainItem)?;
-    if !unwritten.is_empty() {
-        return Err(VaultError::CorruptKeychainItem);
-    }
-    Ok(SecretDocument::new(document))
+    measured_document(written)
 }

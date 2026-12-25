@@ -18,6 +18,6 @@ pub use adapters::OsKeychain;
 pub use adapters::Vault;
 pub use domain::{
     BundleId, CipherFormatVersion, FileId, FileKey, FilesExist, KeychainError, SecretDocument,
-    TrustDomainId, VaultError,
+    SigningKeyName, TrustDomainId, VaultError,
 };
 pub use ports::{KeyProvider, KeychainStore};

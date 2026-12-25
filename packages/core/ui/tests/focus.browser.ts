@@ -4,7 +4,7 @@
 
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
-import { h, nextTick, shallowRef } from "vue";
+import { h, nextTick, shallowRef, watch } from "vue";
 
 import { AppButton, AppNotice, type NoticeTone, TextArea, TextInput } from "../src/index.ts";
 import { inPage, one, usePage } from "./in-page.ts";
@@ -81,4 +81,23 @@ test("An app can take the focus to it", async () => {
       taken: { region: "status", saysIt: true },
       moved: { region: "alert", saysIt: true },
     });
+});
+
+test("Focus that the app takes elsewhere as the notice changes region", async () => {
+  const notice = shallowRef<Focusable>();
+  const title = shallowRef<HTMLElement>();
+  const tone = shallowRef<NoticeTone>("neutral");
+  await inPage(() => [
+    h("h2", { ref: title, tabindex: -1 }, "Loans"),
+    h(AppNotice, { ref: notice, tone: tone.value, text: "The catalogue has not answered yet." }),
+  ]);
+  notice.value?.focus();
+  // After the page is drawn, as an app does with what it has just put there.
+  watch(tone, () => title.value?.focus(), { flush: "post" });
+
+  tone.value = "error";
+  await nextTick();
+  await nextTick();
+
+  expect(document.activeElement).toBe(title.value);
 });

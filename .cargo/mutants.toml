@@ -104,6 +104,8 @@ examine_globs = [
   "crates/core/vault/src/domain/master_key.rs",
   "crates/core/vault/src/domain/file_key_info.rs",
   "crates/core/vault/src/domain/signing_key_name.rs",
+  "crates/core/vault/src/ports.rs",
+  "crates/core/vault/src/adapters/os_keychain/login_keychain_rules.rs",
   "crates/core/vault/src/adapters/vault.rs",
   "crates/core/vault/src/adapters/vault/signing_keys.rs",
   "crates/core/vault/src/adapters/keychain_item_json.rs",

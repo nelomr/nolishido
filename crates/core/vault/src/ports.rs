@@ -14,6 +14,9 @@ use crate::domain::{
 pub trait KeychainStore: Send + Sync {
     /// The secret stored under `service` and `account`, `None` when there is no item.
     ///
+    /// A keychain that cannot be opened or read is an error, never `None`: the vault takes `None` as
+    /// leave to make a key.
+    ///
     /// # Errors
     ///
     /// [`KeychainError`] when the keychain cannot be read.
@@ -30,6 +33,29 @@ pub trait KeychainStore: Send + Sync {
         account: &str,
         document: &SecretDocument,
     ) -> Result<(), KeychainError>;
+
+    /// Stores `document` under `service` and `account` only when there is no item. It never replaces
+    /// one.
+    ///
+    /// This default looks with [`read`](Self::read) and then calls [`write`](Self::write). It cannot see
+    /// an item that another program makes between both, nor one that `read` does not show. Write your own
+    /// when the storage can add without replacing.
+    ///
+    /// # Errors
+    ///
+    /// [`KeychainError::ItemExists`] when there is an item, and another [`KeychainError`] when the
+    /// keychain cannot be read or written.
+    fn add(
+        &self,
+        service: &str,
+        account: &str,
+        document: &SecretDocument,
+    ) -> Result<(), KeychainError> {
+        match self.read(service, account)? {
+            Some(_) => Err(KeychainError::ItemExists),
+            None => self.write(service, account, document),
+        }
+    }
 }
 
 /// Private supertrait that seals [`KeyProvider`]: only types of this crate can implement it.

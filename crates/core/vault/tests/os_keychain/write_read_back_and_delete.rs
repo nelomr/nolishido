@@ -4,15 +4,14 @@
 
 //! Edge test: an item written through `OsKeychain` under a per-run bundle id reads back
 //! with the same bytes, and after it is deleted the keychain reports no item. The adapter has no
-//! delete, so the item is deleted through the keyring-core entry.
+//! delete, so the item is deleted through the library of the system.
 
-use keyring_core::Entry;
 use nolishido_vault::{KeychainStore, OsKeychain, SecretDocument};
 use zeroize::Zeroizing;
 
 use crate::delete_on_drop::DeleteOnDrop;
 use crate::github_runner::{assert_github_hosted_runner, per_run_bundle_id};
-use crate::os_store::os_store;
+use crate::os_store::OsItem;
 
 const ACCOUNT: &str = "os-keychain-edge-test";
 
@@ -25,10 +24,7 @@ fn write_read_back_and_delete() {
     assert_github_hosted_runner();
     let service = per_run_bundle_id("write-read-back-and-delete")
         .expect("GitHub Actions sets the run id and attempt");
-    let store = os_store().expect("the OS credential store opens");
-    let item = DeleteOnDrop(
-        Entry::new_in_store(&store, &service, ACCOUNT).expect("the entry specifier is valid"),
-    );
+    let item = DeleteOnDrop(OsItem::new(&service, ACCOUNT).expect("the OS credential store opens"));
     let keychain = OsKeychain::new();
 
     let written = keychain.write(
@@ -45,7 +41,7 @@ fn write_read_back_and_delete() {
     );
 
     assert!(
-        item.0.delete_credential().is_ok(),
+        item.0.delete().is_ok(),
         "the item is deleted from the OS keychain"
     );
     assert!(

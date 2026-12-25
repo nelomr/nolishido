@@ -19,7 +19,7 @@ Tauri `https://v2.tauri.app/llms-small.txt`, Rust API Guidelines, Microsoft Prag
   verifier uses the host's native crypto through the signature port. rustls with the
   `aws_lc_rs` provider installed once at startup (`CryptoProvider::install_default`), since a second
   provider (e.g. `ring` pulled by a plugin) makes rustls panic when none is chosen.
-- Keychain: `keyring-core` 1.1 with `apple-native-keyring-store` 1.0 (`keychain` store) on macOS and `windows-native-keyring-store` 1.1 on Windows; Windows entries use `Local` persistence, set through the `persistence` modifier when the entry is created.
+- Keychain: `security-framework` 3.7 on macOS, where our adapter opens the default keychain of the user before it looks into it; `keyring-core` 1.1 with `windows-native-keyring-store` 1.1 on Windows, whose entries use `Local` persistence, set through the `persistence` modifier when the entry is created.
 - Domain purity is checked by `scripts/rs-domain-purity.ts`, not only by review.
 
 ## Tauri commands checklist

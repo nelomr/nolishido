@@ -26,7 +26,7 @@ pub enum VaultError {
     /// An id does not match its pattern.
     #[error("an id does not match its pattern")]
     InvalidId,
-    /// There is already a signing key with this name, and it was not replaced.
+    /// There is a signing key with this name, and this call gave none: ask for its public key.
     #[error("there is already a signing key with this name")]
     SigningKeyExists,
     /// There is no signing key with this name, and none was made.

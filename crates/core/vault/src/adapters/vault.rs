@@ -2,7 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The vault facade: master keys in the keychain and the file keys derived from them.
+//! The vault facade: master keys and signing keys in the keychain, and the file keys derived from a
+//! master key.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -21,8 +22,8 @@ use crate::ports::{KeychainStore, RandomBytes};
 
 mod signing_keys;
 
-/// Keeps one master key per trust domain in the keychain under the app's bundle id and derives the
-/// file keys from it.
+/// Keeps one master key per trust domain and one signing key per name in the keychain under the app's
+/// bundle id. Derives the file keys from the master key and signs with the signing key.
 pub struct Vault {
     bundle_id: BundleId,
     keychain: Arc<dyn KeychainStore>,
@@ -31,9 +32,9 @@ pub struct Vault {
 }
 
 impl Vault {
-    /// A vault that stores its master keys in `keychain` under `bundle_id`. Make one for each process:
-    /// two at the same time can each make a master key, and the files made with one of them never open
-    /// again.
+    /// A vault that stores its master keys and signing keys in `keychain` under `bundle_id`. Make one
+    /// for each process, and run one process for each bundle id: on Windows, two that make the same key
+    /// at the same time leave one of them with a key that is not kept, and what was made with it is lost.
     #[must_use]
     pub fn new(bundle_id: BundleId, keychain: Arc<dyn KeychainStore>) -> Self {
         Self {
@@ -113,7 +114,8 @@ impl Vault {
         }
     }
 
-    /// A new random master key, stored with an empty file list in the keychain item of `account`.
+    /// A new random master key, added with an empty file list as the keychain item of `account`. When the
+    /// item proves to be there, it is read once more and its master key is used.
     fn create_master_key(
         &self,
         domain: &TrustDomainId,
@@ -125,9 +127,22 @@ impl Vault {
             master_key: MasterKey::new(generated),
             files: BTreeMap::new(),
         };
-        self.write_item(account, &item)?;
-        debug!("master key created: trust domain {}", domain.as_str());
-        Ok(item.master_key)
+        let document = write_keychain_item(&item)?;
+        match self
+            .keychain
+            .add(self.bundle_id.as_str(), account, &document)
+            .map_err(log_refused)
+        {
+            Ok(()) => {
+                debug!("master key created: trust domain {}", domain.as_str());
+                Ok(item.master_key)
+            }
+            Err(KeychainError::ItemExists) => self
+                .read_item(account)?
+                .map(|kept| kept.master_key)
+                .ok_or_else(|| log_refused(KeychainError::Unavailable).into()),
+            Err(error) => Err(error.into()),
+        }
     }
 
     /// The keychain item of `account`, `None` when the keychain holds none. Takes no lock: callers

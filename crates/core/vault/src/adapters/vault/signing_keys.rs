@@ -19,11 +19,12 @@ mod tests;
 
 impl Vault {
     /// Makes the signing key `name`, an Ed25519 key from 32 random bytes of the system, and gives its
-    /// public key once the item was read back from the keychain. It never replaces a key.
+    /// public key once the item was read back from the keychain. It never replaces a key, but for the case
+    /// of Windows below.
     ///
     /// After any error, ask for the key with [`Vault::signing_public_key`] before making it again: it
-    /// may have been kept. Make one `Vault` for each process, and run one process for each bundle id:
-    /// when two make the same key at once, one can be given a public key that belongs to no key.
+    /// may have been kept. Make one `Vault` for each process, and run one process for each bundle id: on
+    /// Windows, when two make the same key at once, one can be given a public key that belongs to no key.
     ///
     /// It may block for as long as a person takes to answer: macOS may ask for leave to use the
     /// keychain. Do not call it from an async task.
@@ -40,7 +41,7 @@ impl Vault {
         if self.read_signing_key(name)?.is_some() {
             return Err(VaultError::SigningKeyExists);
         }
-        let public_key = self.write_new_signing_key(name)?;
+        let public_key = self.add_new_signing_key(name)?;
         match self.signing_public_key(name)? {
             Some(kept) if kept == public_key => {
                 debug!("signing key made: {}", name.as_str());
@@ -98,20 +99,24 @@ impl Vault {
             .transpose()
     }
 
-    /// Writes the item of a new random signing key `name`, replacing any other, and gives its public
-    /// key. The seed is wiped when it returns, before the item is read back.
-    fn write_new_signing_key(&self, name: &SigningKeyName) -> Result<[u8; 32], VaultError> {
+    /// Adds the item of a new random signing key `name` and gives its public key. It replaces no other
+    /// item, but for the case of Windows that [`Vault::make_signing_key`] tells. The seed is wiped when
+    /// it returns, before the item is read back.
+    fn add_new_signing_key(&self, name: &SigningKeyName) -> Result<[u8; 32], VaultError> {
         let mut seed = Zeroizing::new([0_u8; 32]);
         self.random.fill(&mut seed)?;
         let public_key = ed25519_public_key(&seed)?;
         let document = write_signing_key_item(name, &seed, &public_key)?;
         self.keychain
-            .write(
+            .add(
                 self.bundle_id.as_str(),
                 &signing_key_account(name),
                 &document,
             )
-            .map_err(log_refused)?;
+            .map_err(|error| match log_refused(error) {
+                KeychainError::ItemExists => VaultError::SigningKeyExists,
+                error => error.into(),
+            })?;
         Ok(public_key)
     }
 }

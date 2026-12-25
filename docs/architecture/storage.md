@@ -109,11 +109,21 @@ a lock file of its own can get a later SQLCipher 4.
 - Keychain item (one per trust domain): account `master-key.<trust domain id>`, service the bundle id.
   Its value is the JSON document `{"v":1,"master_key":"<standard base64 of 32 bytes>","files":{"<file id>":<cipher format version>}}`.
   An unknown member, another `v`, another key length or a missing `files` is refused as a corrupt item.
+- Keychain item of a signing key: account `signing-key.<name>`, service the bundle id. Its value is the JSON document
+  `{"v":1,"algorithm":"ed25519","name":"<name>","seed":"<standard base64 of 32 bytes>","public_key":"<the same>"}`. An
+  unknown or missing member, another `v` or algorithm, another name, or a public key that is not that of the seed is
+  refused as a corrupt item. It is made only when asked, never by reading, and its public key is given after the item was
+  read back.
 - Missing-key rule: with no item and store files already existing, the vault returns the missing-master-key
   error and creates nothing (a lost item is never silently replaced); with no item and no files, it creates
   the master key. Recording a cipher format version for a trust domain with no item is refused with the
   same error and creates nothing; reading one returns none. If the keychain item is lost, the files of its
   trust domain cannot be read again, and there is no backup.
+- Never-replace rule: a new master key or signing key is added (`KeychainStore::add`) and, but for the case of Windows below, never replaces an item, since
+  a keychain may say that there is none when it could not look. If the item is there, the master key is read and used,
+  and the signing key is refused. Only recording a cipher format version replaces an item, right after reading it.
+  Windows has no call that only adds, so there the vault looks again before it writes,
+  and two processes that make the same key at once can still replace one.
 - Known limits: (a) the item writer first measures the document's exact length, then writes it into a zeroized
   buffer allocated once at that length that cannot grow, so it leaves no copy of a shorter text; a write that
   does not fill the buffer exactly, or a buffer that cannot be reserved, is refused, never reallocated; (b) a `master_key` value with JSON escapes is
@@ -123,9 +133,10 @@ a lock file of its own can get a later SQLCipher 4.
   buffer, never printed and not zeroized; (c) `Zeroizing<[u8; 32]>` values moved by value can leave stack
   copies (zeroize's documented caveat).
   (d) `rusqlite` copies the key pragma into its own `CString`, which is not zeroized.
-- Wiring rule: the item lock serialises one `Vault` instance, so the app builds one `Vault` per process.
-- The vault stores only the master keys (one keychain item per trust domain, with an id) and records
-  the cipher format version of each file; file keys are derived, never stored. Keys never appear in
+- Wiring rule: the item lock serialises one `Vault` instance, so the app builds one `Vault` per process. Two processes at
+  once are safe for the keys on macOS and not on Windows.
+- The vault stores only the master keys (one keychain item per trust domain, with an id) and the signing keys (one item
+  each), and records the cipher format version of each file; file keys are derived, never stored. Keys never appear in
   logs, errors or `Debug`.
 - Windows Credential Manager entries use `Local` persistence (not roaming), and hold
   2,560 bytes: at least 60 files in each trust domain.

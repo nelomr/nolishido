@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! The signing keys of the vault: each made once, kept in a keychain item of its own and never given
-//! out.
+//! The signing keys of the vault: each made once, kept in a keychain item of its own and given out
+//! only by an export.
 
 use log::debug;
 use zeroize::Zeroizing;
@@ -11,8 +11,10 @@ use zeroize::Zeroizing;
 use super::log_refused;
 use crate::adapters::Vault;
 use crate::adapters::aws_lc_ed25519::{Ed25519Key, ed25519_public_key};
-use crate::adapters::signing_key_item_json::{read_signing_key_item, write_signing_key_item};
-use crate::domain::{KeychainError, SigningKeyName, VaultError};
+use crate::adapters::signing_key_item_json::{
+    read_signing_key_item, read_signing_key_seed, write_signing_key_item,
+};
+use crate::domain::{KeychainError, SecretDocument, SigningKeyName, SigningKeySeed, VaultError};
 
 #[cfg(test)]
 mod tests;
@@ -89,14 +91,51 @@ impl Vault {
             .sign(bytes)
     }
 
-    /// The signing key `name`, checked, `None` when the keychain holds no item for it. One keychain
-    /// read, no item lock: only [`Vault::make_signing_key`] writes, and it holds the lock around it.
+    /// Gives the secret of the signing key `name`.
+    ///
+    /// Who has it can sign anything with the key, with no help of the vault and for ever: call it only
+    /// when the person asks for it.
+    ///
+    /// Make the public key from it and compare it with the one that you noted, since the item may have
+    /// been replaced. One [`VaultError::MissingSigningKey`] is not proof that the key is lost, since a
+    /// keychain may say that there is none when it could not look.
+    ///
+    /// It may block for as long as a person takes to answer: macOS may ask for leave to use the
+    /// keychain. Do not call it from an async task.
+    ///
+    /// # Errors
+    ///
+    /// [`VaultError::MissingSigningKey`] when there is no key with this name,
+    /// [`VaultError::KeychainUnavailable`] when the keychain cannot be read,
+    /// [`VaultError::CorruptKeychainItem`] when its item is not valid, and
+    /// [`VaultError::SigningFailed`] when no public key can be made.
+    pub fn export_signing_key(&self, name: &SigningKeyName) -> Result<SigningKeySeed, VaultError> {
+        let document = self
+            .signing_key_item(name)?
+            .ok_or(VaultError::MissingSigningKey)?;
+        let seed = read_signing_key_seed(&document, name)?;
+        debug!("signing key exported: {}", name.as_str());
+        Ok(seed)
+    }
+
+    /// The signing key `name`, checked, `None` when the keychain holds no item for it.
     fn read_signing_key(&self, name: &SigningKeyName) -> Result<Option<Ed25519Key>, VaultError> {
-        self.keychain
-            .read(self.bundle_id.as_str(), &signing_key_account(name))
-            .map_err(log_refused)?
+        self.signing_key_item(name)?
             .map(|document| read_signing_key_item(&document, name))
             .transpose()
+    }
+
+    /// The item of the signing key `name` as the keychain holds it, `None` when it holds none. One
+    /// keychain read, no item lock: only [`Vault::make_signing_key`] writes, and it holds the lock
+    /// around it.
+    fn signing_key_item(
+        &self,
+        name: &SigningKeyName,
+    ) -> Result<Option<SecretDocument>, VaultError> {
+        Ok(self
+            .keychain
+            .read(self.bundle_id.as_str(), &signing_key_account(name))
+            .map_err(log_refused)?)
     }
 
     /// Adds the item of a new random signing key `name` and gives its public key. It replaces no other

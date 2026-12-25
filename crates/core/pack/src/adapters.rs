@@ -7,6 +7,7 @@
 mod catalog_json;
 mod catalog_members;
 mod manifest_json;
+mod number_object;
 mod pack_installation;
 mod pack_validation;
 mod pack_verification;

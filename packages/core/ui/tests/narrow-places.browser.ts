@@ -8,7 +8,7 @@ import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
 import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
-import { appStyleFirst, every, inPage, linesOf, one, usePage } from "./in-page.ts";
+import { appStyleFirst, every, inPage, linesOf, one, usePage, wordsOf } from "./in-page.ts";
 
 usePage();
 
@@ -78,7 +78,38 @@ test("Long notice", async () => {
     inAWidePlace: await widthIn("1000px"),
     inANarrowPlace: await widthIn("300px"),
     withAClassOfTheApp: await widthIn("1000px", "wide-notice"),
-  }).toEqual({ inAWidePlace: 640, inANarrowPlace: 300, withAClassOfTheApp: 800 });
+  }).toEqual({ inAWidePlace: 1000, inANarrowPlace: 300, withAClassOfTheApp: 800 });
+});
+
+test("Notice as wide as what it says", async () => {
+  await page.viewport(1200, 600);
+  const column = 60 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const measuredWith = async (text: string) => {
+    const host = await inPage(() => h(AppNotice, { tone: "neutral", text }), { width: "60rem" });
+    const box = one('[role="group"]', HTMLElement, host);
+    const words = one("p", HTMLParagraphElement, host);
+    const { right, width } = box.getBoundingClientRect();
+    const style = getComputedStyle(box);
+    const inside =
+      Number.parseFloat(style.paddingRight) + Number.parseFloat(style.borderRightWidth);
+    return {
+      width: Math.round(width),
+      // What is left at the right of the words, beside what the box keeps inside.
+      spare: Math.round(right - inside - wordsOf(words).right),
+      lines: linesOf(words),
+    };
+  };
+
+  const few = await measuredWith("The catalogue is closed.");
+  const long = await measuredWith("The catalogue has not answered yet. ".repeat(8));
+
+  expect({
+    few: { narrower: few.width < column, spare: few.spare, lines: few.lines },
+    long: { width: long.width, broken: long.lines > 1 },
+  }).toEqual({
+    few: { narrower: true, spare: 0, lines: 1 },
+    long: { width: column, broken: true },
+  });
 });
 
 test("Title in the same place, whatever is beside it", async () => {

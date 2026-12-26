@@ -7,11 +7,15 @@
 <script setup lang="ts">
 import { useId, useTemplateRef } from "vue";
 
+import { describedBy as idsOf } from "../atoms/text-field.ts";
+
 defineProps<{
   /** The title of the screen: its first heading. */
   title: string;
   /** A short line of the app about the screen, beside the title; it describes it. */
   note?: string | undefined;
+  /** The ids of texts on the screen that describe the title too, after the note. */
+  describedBy?: string | undefined;
 }>();
 defineSlots<{
   /** A control that goes with the whole screen, at the end of the line of the title. */
@@ -34,7 +38,7 @@ const noteId = `${useId()}-note`;
         ref="heading"
         class="screen-header__title"
         tabindex="-1"
-        :aria-describedby="note ? noteId : undefined"
+        :aria-describedby="idsOf([note ? noteId : undefined, describedBy || undefined])"
       >
         <bdi>{{ title }}</bdi>
       </h1>

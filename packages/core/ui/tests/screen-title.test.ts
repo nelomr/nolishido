@@ -5,7 +5,7 @@
 import { expect, test } from "vite-plus/test";
 import { h } from "vue";
 
-import { AppButton, ScreenHeader } from "../src/index.ts";
+import { AppButton, AppNotice, ScreenHeader } from "../src/index.ts";
 import {
   descriptionOf,
   elementsByTag,
@@ -81,5 +81,31 @@ test("Note beside the title", async () => {
     headings: [{ name: "Details", description: note }],
     shown: true,
     beside: shown.map(() => true),
+  });
+});
+
+test("Title and a notice", async () => {
+  const note = "Nothing sent yet";
+  const [first, second] = ["The pack changed.", "The yes was stopped."];
+  const page = {
+    render: () =>
+      h("main", [
+        h(ScreenHeader, { title: "Plan", note, describedBy: "changed" }),
+        h(AppNotice, { id: "changed", tone: "warning", text: first }),
+        h(ScreenHeader, { title: "Loans", describedBy: "stopped" }),
+        h(AppNotice, { id: "stopped", tone: "error", text: second }),
+      ]),
+  };
+
+  const root = readMarkup(await rendered(page));
+
+  expect({
+    descriptions: elementsIn(root)
+      .filter(isFirstLevelHeading)
+      .map((heading) => descriptionOf(root, heading)),
+    times: [first, second].map((text) => textOf(root).split(text).length - 1),
+  }).toEqual({
+    descriptions: [`${note} ${first}`, second],
+    times: [1, 1],
   });
 });

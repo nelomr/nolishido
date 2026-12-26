@@ -31,7 +31,7 @@ defineEmits<{ choose: [] }>();
       @change="$emit('choose')"
     />
     <span class="radio-option__words">
-      <span class="radio-option__heading">
+      <span class="radio-option__heading" :class="{ 'radio-option__heading--before': option.note }">
         <span :id="`${uid}-title`" class="radio-option__title">
           <bdi :lang="option.lang || undefined">{{ option.label }}</bdi>
         </span>
@@ -51,28 +51,29 @@ defineEmits<{ choose: [] }>();
 @layer nolishido.tokens, nolishido.base, nolishido.components;
 
 @layer nolishido.components {
+  /* No box of its own: the radio is in line with the text around the list, and the ground of the row
+     goes a little out at each side. The edge is what forced colours show. */
   .radio-option {
+    --option-title-width: 18rem;
+
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
     min-width: 0;
-    padding: var(--space-3) var(--space-4);
-    border: var(--border-hair) solid var(--color-rule-strong);
+    margin-inline: calc((var(--space-3) + var(--border-hair)) * -1);
+    padding: var(--space-2) var(--space-3);
+    border: var(--border-hair) solid transparent;
     border-radius: var(--radius-control);
-    background: var(--color-surface);
     overflow-wrap: anywhere;
     cursor: pointer;
-    transition:
-      background-color var(--duration-state) var(--ease-state),
-      border-color var(--duration-state) var(--ease-state);
+    transition: background-color var(--duration-state) var(--ease-state);
   }
 
   .radio-option:hover {
-    border-color: var(--color-accent);
+    background: var(--color-ground);
   }
 
   .radio-option:has(:checked) {
-    border-color: var(--color-accent);
     background: var(--color-accent-tint);
   }
 
@@ -97,11 +98,13 @@ defineEmits<{ choose: [] }>();
     outline: none;
   }
 
+  /* The second line is beside the title, and under it when it has less than its least room. */
   .radio-option__words {
-    display: grid;
+    display: flex;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    align-items: baseline;
     min-width: 0;
   }
 
@@ -110,6 +113,14 @@ defineEmits<{ choose: [] }>();
     flex-wrap: wrap;
     gap: var(--space-2);
     align-items: center;
+    min-width: 0;
+  }
+
+  /* One column for the titles that have a second line, so that those lines begin at one place. */
+  .radio-option__heading--before {
+    flex: none;
+    width: var(--option-title-width);
+    max-width: 100%;
   }
 
   /* The badge is higher than a line of the title, and takes no more room than one. */
@@ -123,6 +134,8 @@ defineEmits<{ choose: [] }>();
   }
 
   .radio-option__note {
+    flex: 1 1 14rem;
+    min-width: 0;
     color: var(--color-ink-3);
     font-size: var(--text-xs);
   }

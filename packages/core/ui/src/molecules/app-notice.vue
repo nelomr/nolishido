@@ -85,9 +85,6 @@ watch(place, () => {
     /* The line of the sign and what fills it: those of the neutral tone. */
     --notice-sign-line: var(--color-accent);
     --notice-sign-fill: var(--color-surface);
-
-    /* A line that a person can read; here, on the root, so that a class of the app changes it. */
-    max-width: 40rem;
     overflow-wrap: anywhere;
   }
 

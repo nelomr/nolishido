@@ -243,7 +243,7 @@ const keyed = (event: KeyboardEvent): void => {
     gap: var(--space-0-5);
     width: max-content;
     min-width: 100%;
-    max-width: min(24rem, var(--list-side));
+    max-width: var(--list-side);
     max-height: min(var(--list-height), var(--list-room));
     overflow-y: auto;
     overscroll-behavior: contain;

@@ -83,6 +83,13 @@ export const linesOf = (element: Element): number => {
   return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
 };
 
+/** The box of the words of an element, which can be narrower than the element. */
+export const wordsOf = (element: Element): DOMRect => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+};
+
 /** The open list, once it has stopped where it goes. */
 export const settledList = async (): Promise<HTMLElement> => {
   await expect

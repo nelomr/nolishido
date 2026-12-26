@@ -41,6 +41,6 @@ impl UpdateInstaller for PluginInstaller {
     fn install(&self, artifact: CheckedArtifact) -> Result<(), UpdateInstallError> {
         self.update
             .install(artifact.into_bytes())
-            .map_err(|error| UpdateInstallError::Plugin(error.to_string()))
+            .map_err(UpdateInstallError::from)
     }
 }

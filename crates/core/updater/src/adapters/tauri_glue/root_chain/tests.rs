@@ -276,6 +276,33 @@ fn failure_after_a_rotation_keeps_the_rotation() {
 }
 
 #[test]
+fn refusal_after_a_rotation_keeps_the_rotation() {
+    let app = StartedApp::new();
+
+    let newest = app.newest(&Location(|path: &str| {
+        root_two_and(|| Ok(Some(root_envelope_of_another_key(3))), path)
+    }));
+    let in_force = app.in_force();
+    let at_the_next_start = app.restarted().in_force();
+
+    assert!(
+        matches!(
+            newest,
+            Err(NewestRootsError::NextRootRefused(
+                TrustError::ThresholdNotMet
+            ))
+        ),
+        "expected ThresholdNotMet for version 3, got {:?}",
+        versions_given(&newest)
+    );
+    assert_eq!(
+        [in_force, at_the_next_start],
+        [(2, vec![1]), (2, vec![1])],
+        "the version rotated to before the refusal must be in force at once and at the next start"
+    );
+}
+
+#[test]
 fn more_root_versions_than_one_walk_takes_need_another_request() {
     let app = StartedApp::new();
     let source = Location(|path: &str| {

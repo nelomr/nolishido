@@ -128,7 +128,7 @@ fn started_state<R: Runtime>(app: &AppHandle<R>, config: UpdaterConfig) -> Optio
     let directory = app
         .path()
         .app_data_dir()
-        .inspect_err(|error| log::error!("updater not started: no app data directory: {error}"))
+        .inspect_err(|_| log::error!("updater not started: no app data directory"))
         .ok()?;
     let running_version = app.package_info().version.to_string();
     if ReleaseVersion::parse(&running_version).is_none() {

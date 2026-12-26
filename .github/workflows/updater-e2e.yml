@@ -318,9 +318,6 @@ jobs:
           summary "Update run: installed \`CFBundleShortVersionString\` is $(installed_version)" \
             "Update run, 0.0.2 started: \`$(grep -F -m 1 "startup version=0.0.2 identifier=" <<< "$after")\`" \
             "Update run, 0.0.2 keychain: \`$(grep -F -m 1 "keychain probe: item read" <<< "$after")\`"
-          while IFS= read -r line; do
-            summary "Update run, platform lookup: \`$line\`"
-          done < <(app_log_since "$log_offset" | grep -F "Searching for updater target" | sort -u)
 
       - name: Show the logs of a failed run
         if: failure()

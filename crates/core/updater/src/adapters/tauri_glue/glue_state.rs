@@ -79,7 +79,7 @@ impl TrustState {
         let read = files
             .record
             .read()
-            .inspect_err(|error| log::warn!("update record not read: {error}"));
+            .inspect_err(|error| log::warn!("update record not read: {}", error.kind()));
         Ok(Self {
             roots,
             earlier,

@@ -15,3 +15,6 @@ of the `nolishido` crates and of the crate of the app. A line that a page writes
 `tauri-plugin-log` has the target `webview`, or one that begins with `webview::`, so it is left out too. `log_plugin`
 takes the records of the `nolishido` crates alone; the new `log_plugin_for` also takes those of the crate that it is
 given.
+
+`nolishido-updater` logs its failures in its own words, by kind, so the log holds no text of the release host, no path
+and no text of the system.

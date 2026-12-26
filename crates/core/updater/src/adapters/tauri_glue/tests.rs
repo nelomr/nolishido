@@ -10,6 +10,7 @@
 //! at random.
 
 mod accepted_update_not_installed;
+mod failures_logged_in_our_words;
 mod roots_for_a_later_plugin;
 
 use std::collections::{BTreeMap, BTreeSet};

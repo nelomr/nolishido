@@ -16,15 +16,21 @@ import {
   AppNotice,
   FieldGrid,
   FieldRow,
+  FieldsBlock,
   type FrameTexts,
   type NoticeTone,
   RadioList,
   ScreenHeader,
   SelectField,
   type SelectOption,
+  type ShownField,
   StatusBadge,
   TextArea,
+  TextBlock,
   TextInput,
+  type TextLine,
+  type TextPiece,
+  type ValueForm,
 } from "../src/index.ts";
 import LoadNoticeView from "../src/molecules/load-notice-view.vue";
 import SelectFieldView from "../src/molecules/select-field-view.vue";
@@ -389,6 +395,97 @@ const expandedFrame: ComponentState = {
   },
 };
 
+const words = (text: Text, place: string): TextPiece => ({ kind: "words", text: text(place) });
+
+const value = (text: Text, place: string, form: ValueForm = "text"): TextPiece => ({
+  kind: "value",
+  text: text(place),
+  form,
+});
+
+const line = (kind: "sentence" | "item", ...pieces: readonly TextPiece[]): TextLine => ({
+  kind,
+  pieces,
+});
+
+/** Eight branches, each with its count. */
+const eightValues = (text: Text): TextPiece[] =>
+  Array.from({ length: 8 }, (_pair, index) => [
+    words(text, `branchWords${index + 1}`),
+    value(text, `branchCount${index + 1}`, "number"),
+  ]).flat();
+
+/** The lines of each state of a block of text, by the name of the state. */
+export const TEXT_LINES: ReadonlyMap<string, (text: Text) => readonly TextLine[]> = new Map<
+  string,
+  (text: Text) => readonly TextLine[]
+>([
+  [
+    "with one sentence",
+    (text) => [line("sentence", words(text, "onLoan"), value(text, "loans", "number"))],
+  ],
+  [
+    "with two sentences, a list and a note",
+    (text) => [
+      line("sentence", words(text, "onLoan"), value(text, "loans", "number")),
+      line("sentence", words(text, "backBy"), value(text, "returnDay"), words(text, "atAnyBranch")),
+      line("item", words(text, "atlases"), value(text, "atlasCount", "number")),
+      line("item", words(text, "maps"), value(text, "mapCount", "number")),
+      { kind: "note", text: text("leftOut") },
+    ],
+  ],
+  ["with a sentence of eight values", (text) => [line("sentence", ...eightValues(text))]],
+  [
+    "with a value of 64 characters and no space",
+    (text) => [line("sentence", words(text, "shelfMark"), value(text, "longMark"))],
+  ],
+  [
+    "with all its values missing",
+    (text) => [
+      line("sentence", words(text, "lastReader"), value(text, "noReader", "missing")),
+      line("sentence", words(text, "backBy"), value(text, "noDay", "missing")),
+    ],
+  ],
+  [
+    "with words from right to left and a value",
+    (text) => [
+      line(
+        "sentence",
+        words(text, "arabicOnLoan"),
+        value(text, "loans", "number"),
+        words(text, "arabicInTheBranch"),
+      ),
+    ],
+  ],
+  [
+    "with a value from right to left",
+    (text) => [
+      line(
+        "sentence",
+        words(text, "lastReader"),
+        value(text, "arabicReader"),
+        words(text, "readerLoans"),
+      ),
+    ],
+  ],
+  ["with no lines", () => []],
+]);
+
+const textStates = [...TEXT_LINES].map(([name, lines]) =>
+  state(name, TextBlock, (text) => ({ lines: lines(text) })),
+);
+
+type FieldPlaces = readonly [label: string, value: string, form: ValueForm];
+
+const fieldsBlock = (name: string, places: readonly FieldPlaces[]): ComponentState =>
+  state(name, FieldsBlock, (text) => ({
+    fields: places.map(([label, given, form]): ShownField => ({
+      id: label,
+      label: text(label),
+      value: { text: text(given), form },
+    })),
+  }));
+
 export const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "AppIcon",
@@ -437,6 +534,20 @@ export const EXAMPLES: readonly ComponentExample[] = [
       appNotice("to be watched", "warning", ["title"]),
       appNotice("of something wrong", "error", ["text"]),
       noticeWithName,
+    ],
+  },
+  { component: "TextBlock", states: textStates },
+  {
+    component: "FieldsBlock",
+    states: [
+      fieldsBlock("with three fields", [
+        ["nameOfLoans", "loans", "number"],
+        ["nameOfBranch", "branchOfTheReader", "text"],
+        ["nameOfTheDay", "returnDay", "text"],
+      ]),
+      fieldsBlock("with a name of 36 characters", [["longFieldName", "loans", "number"]]),
+      fieldsBlock("with a missing value", [["nameOfReader", "noReader", "missing"]]),
+      fieldsBlock("with a value of 64 characters", [["nameOfMark", "longMark", "text"]]),
     ],
   },
   {

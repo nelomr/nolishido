@@ -22,11 +22,14 @@ defineEmits<{ retry: [] }>();
 
 <template>
   <ScreenHeader :title="texts.title" />
-  <dl v-if="state.status === 'success'">
-    <FieldRow :label="texts.product" :value="state.data.productName" />
-    <FieldRow :label="texts.version" :value="state.data.version" />
-    <FieldRow :label="texts.identifier" :value="state.data.identifier" machine />
-  </dl>
+  <template v-if="state.status === 'success'">
+    <h2 class="about-panel__product">
+      <bdi>{{ state.data.productName }}</bdi>
+    </h2>
+    <dl>
+      <FieldRow :label="texts.version" :value="state.data.version" />
+    </dl>
+  </template>
   <LoadNotice
     v-else
     :loading="loading"
@@ -36,3 +39,11 @@ defineEmits<{ retry: [] }>();
     @retry="$emit('retry')"
   />
 </template>
+
+<style scoped>
+.about-panel__product {
+  margin-block-end: var(--space-3);
+  font-size: var(--text-lg);
+  overflow-wrap: anywhere;
+}
+</style>

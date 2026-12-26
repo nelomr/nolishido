@@ -40,7 +40,7 @@ impl TrayState {
         }
     }
 
-    /// The English label shown in the tooltip.
+    /// The English label of the state, which the tooltip shows when the tray is not at rest.
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
@@ -67,8 +67,11 @@ impl TrayState {
     }
 }
 
-/// The tooltip for a state: `"<product name> - <label>"`.
+/// The tooltip for a state: the product name alone for `Idle`, else `"<product name> - <label>"`.
 #[must_use]
 pub fn tooltip(product_name: &str, state: TrayState) -> String {
-    format!("{product_name} - {}", state.label())
+    match state {
+        TrayState::Idle => product_name.to_owned(),
+        _ => format!("{product_name} - {}", state.label()),
+    }
 }

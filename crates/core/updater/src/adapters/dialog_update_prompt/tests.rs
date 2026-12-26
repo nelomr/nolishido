@@ -11,13 +11,19 @@ use super::{
 use crate::domain::ReleaseVersion;
 
 #[test]
-fn message_of_an_offered_update_has_its_version_and_notes() {
+fn offer_names_the_app_and_tells_the_restart() {
     let version = ReleaseVersion::parse("0.5.0").expect("a release version");
 
     assert_eq!(
-        prompt_message(&version, Some("Fixes the tray menu.")),
-        "Version 0.5.0 is available.\n\nFixes the tray menu.",
-        "the dialog must show the release notes with the version"
+        (
+            prompt_message("Example", &version, Some("Fixes the tray menu.")).as_str(),
+            prompt_message("Example", &version, None).as_str()
+        ),
+        (
+            "Example 0.5.0. The app restarts when the download ends.\n\nFixes the tray menu.",
+            "Example 0.5.0. The app restarts when the download ends."
+        ),
+        "the offer must name the app and the version and tell the restart, before any notes"
     );
 }
 
@@ -49,8 +55,8 @@ fn text_of_a_failed_install_names_the_app_and_the_version() {
         ),
         (
             "The update was not installed",
-            "Example 0.5.0 could not be installed. Try again later. If it happens again, get the \
-             latest version from the site where you downloaded the app."
+            "The app will offer Example 0.5.0 again. If this happens again, get the latest version \
+             from the site where you downloaded the app."
         ),
         "the text must name the app and the version, and say what to do"
     );

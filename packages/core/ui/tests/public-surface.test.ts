@@ -20,6 +20,7 @@ test("What the package exports", () => {
     "ScreenHeader",
     "SelectField",
     "StatusBadge",
+    "TableBlock",
     "TextArea",
     "TextBlock",
     "TextInput",

@@ -25,6 +25,9 @@ import {
   type SelectOption,
   type ShownField,
   StatusBadge,
+  TableBlock,
+  type TableColumn,
+  type TableOrder,
   TextArea,
   TextBlock,
   TextInput,
@@ -486,6 +489,85 @@ const fieldsBlock = (name: string, places: readonly FieldPlaces[]): ComponentSta
     })),
   }));
 
+/** A cell of a sample: the place of its text and, when it is no text, its form. */
+type CellPlace = string | readonly [place: string, form: ValueForm];
+
+/** A column of a sample: its id, its kind and the cells that its rows take in turn. */
+type SampleColumn = readonly [id: string, kind: TableColumn["kind"], cells: readonly CellPlace[]];
+
+const cellOf = (text: Text, cell: CellPlace, kind: TableColumn["kind"]) => {
+  const [place, form] = typeof cell === "string" ? [cell, kind] : cell;
+  return { text: text(place), form };
+};
+
+interface TableSample {
+  readonly columns: readonly SampleColumn[];
+  readonly rows: number;
+  readonly order?: TableOrder;
+}
+
+/** A table that is drawn whole; with an order, its columns can be ordered. */
+const tableBlock = (name: string, { columns, rows, order }: TableSample): ComponentState =>
+  state(name, TableBlock, (text) => ({
+    name: text("tableName"),
+    columns: columns.map(([id, kind]): TableColumn => ({
+      id,
+      label: text(`${id}Column`),
+      kind,
+      canOrder: order !== undefined,
+    })),
+    rows: Array.from({ length: rows }, (_row, index) => ({
+      id: `row-${index + 1}`,
+      cells: Object.fromEntries(
+        columns.map(([id, kind, cells]) => [
+          id,
+          cellOf(text, cells[index % cells.length] ?? id, kind),
+        ]),
+      ),
+    })),
+    // A place is asked for only where its text is drawn.
+    texts: { empty: rows === 0 ? text("empty") : "No loans yet", waiting: "Not here yet" },
+    ...(order === undefined ? {} : { order }),
+  }));
+
+const TITLES: SampleColumn = ["title", "text", ["bookOne", "bookTwo", "bookThree"]];
+const COPIES: SampleColumn = ["copies", "number", ["copiesOne", "copiesTwo", "copiesThree"]];
+const SIX_COLUMNS: readonly SampleColumn[] = [
+  TITLES,
+  COPIES,
+  ["author", "text", ["authorOne", "authorTwo", "authorThree"]],
+  ["branch", "text", ["branchOne", "branchTwo", "branchThree"]],
+  ["reader", "text", ["readerOne", "readerTwo", ["noReader", "missing"]]],
+  ["due", "text", ["returnDay", "dayTwo", ["noDay", "missing"]]],
+];
+
+const TABLE_STATES: readonly ComponentState[] = [
+  tableBlock("with two columns and three rows", { columns: [TITLES, COPIES], rows: 3 }),
+  tableBlock("with six columns and ten rows", { columns: SIX_COLUMNS, rows: 10 }),
+  tableBlock("with no rows", { columns: [TITLES, COPIES], rows: 0 }),
+  tableBlock("with an order", {
+    columns: [TITLES, COPIES],
+    rows: 3,
+    order: { column: "title", direction: "ascending" },
+  }),
+  tableBlock("whole, with 200 rows", { columns: [TITLES, COPIES], rows: 200 }),
+  tableBlock("with a text of four lines", {
+    columns: [TITLES, ["summary", "text", ["fourLines", "shortSummary"]]],
+    rows: 2,
+  }),
+  tableBlock("with a column of long identifiers", {
+    columns: [TITLES, ["mark", "text", ["longMark", "longMarkTwo", "longMarkThree"]]],
+    rows: 3,
+  }),
+  tableBlock("in Arabic", {
+    columns: [
+      ["arabicTitle", "text", ["arabicBookOne", "arabicBookTwo"]],
+      ["arabicReaderName", "text", ["arabicReader"]],
+    ],
+    rows: 2,
+  }),
+];
+
 export const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "AppIcon",
@@ -537,6 +619,8 @@ export const EXAMPLES: readonly ComponentExample[] = [
     ],
   },
   { component: "TextBlock", states: textStates },
+  // The name of a table is read, and need not be on the screen.
+  { component: "TableBlock", namesOnly: ["tableName"], states: TABLE_STATES },
   {
     component: "FieldsBlock",
     states: [

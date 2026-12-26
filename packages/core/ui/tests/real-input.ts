@@ -10,6 +10,9 @@ import type { BrowserCommand } from "vite-plus/test/node";
 /** What Chrome needs to know of each key that a test can send. */
 const KEYS = {
   Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+  // A key that writes a character, or presses a button, says which text it gives.
+  Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
+  Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },
 } as const;
 
 export type NamedKey = keyof typeof KEYS;
@@ -104,7 +107,11 @@ const pressKey: BrowserCommand<[key: unknown]> = async (_context, key) => {
   }
   const params = KEYS[key];
   await send([
-    { method: "Input.dispatchKeyEvent", params: { type: "rawKeyDown", ...params } },
+    // Chrome gives the text of a key, and what a button does with it, only on a `keyDown`.
+    {
+      method: "Input.dispatchKeyEvent",
+      params: { type: "text" in params ? "keyDown" : "rawKeyDown", ...params },
+    },
     { method: "Input.dispatchKeyEvent", params: { type: "keyUp", ...params } },
   ]);
 };

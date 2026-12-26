@@ -5,7 +5,7 @@
 -->
 
 <script setup lang="ts">
-import type { ShownValue } from "../blocks/shown-value.ts";
+import type { ShownValue } from "./shown-value.ts";
 
 defineProps<{
   /** The value to show. */

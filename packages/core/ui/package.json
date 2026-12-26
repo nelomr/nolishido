@@ -45,6 +45,10 @@
     "test": "vp test",
     "test:page": "node ../../../scripts/page-tests.ts"
   },
+  "dependencies": {
+    "@tanstack/vue-table": "catalog:",
+    "@tanstack/vue-virtual": "catalog:"
+  },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",
     "typescript": "catalog:",

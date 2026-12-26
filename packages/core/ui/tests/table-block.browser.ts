@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: MPL-2.0
+// This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+// If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+// A table, as a browser lays it out.
+import { expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
+import { h } from "vue";
+
+import { TableBlock, type TableColumn, type TableRow } from "../src/index.ts";
+import { every, inPage, scrollsSideways, usePage } from "./in-page.ts";
+
+usePage();
+
+const WORDS = { empty: "No loans yet", waiting: "Not here yet" };
+
+const text = (value: string) => ({ text: value, form: "text" as const });
+
+/** Until the browser has laid out, and what measured it then has been drawn. */
+const laidOut = (): Promise<number> =>
+  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+/** A table with so many columns of words, and three rows, in a place of a width. */
+const tableOf = async (count: number, width: string): Promise<HTMLElement> => {
+  const names = ["Title", "Author", "Shelf", "Branch", "Reader", "Return"].slice(0, count);
+  const columns: TableColumn[] = names.map((label) => ({ id: label, label, kind: "text" }));
+  const rows: TableRow[] = ["one", "two", "three"].map((id) => ({
+    id,
+    cells: Object.fromEntries(names.map((name) => [name, text("Old town")])),
+  }));
+  return inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), { width });
+};
+
+/** Where the words of an element end: of its texts, and not of a box around them. */
+const endOfWords = (element: Element): number => {
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const ends: number[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if ((node.textContent ?? "").trim() !== "") {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      ends.push(range.getBoundingClientRect().right);
+    }
+  }
+  return Math.round(Math.max(...ends));
+};
+
+test("Column of numbers", async () => {
+  await page.viewport(800, 600);
+  const columns: TableColumn[] = [
+    { id: "title", label: "Title", kind: "text" },
+    { id: "copies", label: "Copies on loan", kind: "number" },
+  ];
+  const rows: TableRow[] = [
+    ["12", "number"] as const,
+    ["0.50", "number"] as const,
+    ["not available", "missing"] as const,
+  ].map(([value, form]) => ({
+    id: value,
+    cells: { title: text("Atlas"), copies: { text: value, form } },
+  }));
+  const host = await inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), {
+    width: "600px",
+  });
+
+  const ends = [
+    ...every("thead th:nth-child(2)", host),
+    ...every("tbody tr > :nth-child(2)", host),
+  ].map(endOfWords);
+
+  expect({ cells: ends.length, sides: new Set(ends).size }).toEqual({ cells: 4, sides: 1 });
+});
+
+/** What inside a place is wider than its own box and can be scrolled along. */
+const scrolledAlong = (host: HTMLElement): HTMLElement[] =>
+  every("*", host).filter(
+    (element) =>
+      element.scrollWidth > element.clientWidth + 1 &&
+      ["auto", "scroll"].includes(getComputedStyle(element).overflowX),
+  );
+
+/** The name that an element is read with: a box with no role has none. */
+const regionName = (element: HTMLElement): string => {
+  if (element.getAttribute("role") === null && element.tagName !== "SECTION") {
+    return "";
+  }
+  const ids = element.getAttribute("aria-labelledby");
+  return ids === null
+    ? (element.getAttribute("aria-label") ?? "")
+    : ids
+        .split(/\s+/)
+        .map((id) => document.getElementById(id)?.textContent?.trim() ?? "")
+        .join(" ");
+};
+
+const inTabOrder = (host: HTMLElement): number =>
+  every("a[href], button, input, [tabindex]", host).filter((element) => element.tabIndex >= 0)
+    .length;
+
+test("Table wider than its place", async () => {
+  await page.viewport(390, 600);
+  const narrow = await tableOf(6, "390px");
+  await laidOut();
+  const regions = scrolledAlong(narrow).map((region) => {
+    region.focus();
+    return {
+      takesFocus: region.tabIndex === 0 && document.activeElement === region,
+      name: regionName(region),
+    };
+  });
+  const sideways = scrollsSideways();
+  narrow.remove();
+
+  await page.viewport(1000, 600);
+  const wide = await tableOf(2, "900px");
+  await laidOut();
+
+  expect({
+    regions,
+    pageSideways: sideways,
+    wide: {
+      tables: every("table", wide).length,
+      scrolled: scrolledAlong(wide).length,
+      stops: inTabOrder(wide),
+    },
+  }).toEqual({
+    regions: [{ takesFocus: true, name: "Loans" }],
+    pageSideways: false,
+    wide: { tables: 1, scrolled: 0, stops: 0 },
+  });
+});
+
+test("Table that is drawn whole", async () => {
+  await page.viewport(800, 600);
+  const columns: TableColumn[] = [{ id: "title", label: "Title", kind: "text" }];
+  const rows: TableRow[] = Array.from({ length: 200 }, (_row, index) => ({
+    id: `row-${index}`,
+    cells: { title: text(`Book ${index + 1}`) },
+  }));
+  const host = await inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), {
+    width: "600px",
+  });
+
+  const drawn = every("tbody tr", host);
+  const box = host.getBoundingClientRect();
+  const needed =
+    (drawn.at(-1)?.getBoundingClientRect().bottom ?? Number.NaN) -
+    (drawn.at(0)?.getBoundingClientRect().top ?? Number.NaN);
+  const scrolled = every("*", host).filter(
+    (element) =>
+      element.scrollHeight > element.clientHeight + 1 &&
+      ["auto", "scroll", "hidden"].includes(getComputedStyle(element).overflowY),
+  );
+
+  expect({
+    rows: drawn.length,
+    asHighAsTheyNeed: box.height >= needed && needed > 200 * 20,
+    scrolled: scrolled.length,
+  }).toEqual({ rows: 200, asHighAsTheyNeed: true, scrolled: 0 });
+});

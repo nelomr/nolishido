@@ -8,7 +8,7 @@
 
 The presentational side of Nolishido apps: the visual values every screen is drawn with and Vue
 components built on them. The package holds the design tokens, the base styles, the two fonts the tokens
-name, a first set of components and the frame of a window with its sidebar.
+name, a first set of components, three blocks that draw data and the frame of a window with its sidebar.
 
 Versions are 0.x: the public API may break in a minor release. The controls of a form, `FieldGrid`,
 `AppNotice`, `StatusBadge` and the cascade layers come with 0.6.0.
@@ -81,7 +81,8 @@ One icon, hidden from assistive technology: say what it means in a text or in th
 | `name` | `IconName`       | required |
 | `size` | `16 \| 20 \| 24` | `20`     |
 
-`IconName` is `"check"`, `"info"`, `"chevron-down"`, `"panel-left-close"` or `"panel-left-open"`.
+`IconName` is `"check"`, `"info"`, `"chevron-down"`, `"chevron-up"`, `"chevrons-up-down"`,
+`"panel-left-close"` or `"panel-left-open"`.
 
 ### `AppButton`
 
@@ -525,6 +526,263 @@ screen that keeps the old data after a failed refresh passes it in a prop of its
   waits for instead.
 
 Not checked: screen readers, and Windows (WebView2, a high contrast theme).
+
+## Blocks
+
+`TextBlock`, `FieldsBlock` and `TableBlock` draw data as it came: they format, group and order nothing. The app
+says what each value is and gives its own words. Under them is one shape of value:
+
+```ts
+type ValueForm = "number" | "text" | "missing";
+interface ShownValue {
+  readonly text: string;
+  readonly form: ValueForm;
+}
+```
+
+A `missing` value holds the words that say that there is none, and is drawn lighter. `dataLang` is the
+language of the data, when the app knows it.
+
+### `TextBlock`
+
+Sentences, lists and notes made of pieces: words, and values that keep their own direction.
+
+| Prop       | Type                  | Default  | Holds                                      |
+| ---------- | --------------------- | -------- | ------------------------------------------ |
+| `lines`    | `readonly TextLine[]` | required | The lines, in the order in which they read |
+| `dataLang` | `string`              | none     | The language of the data                   |
+
+```ts
+type TextPiece =
+  | { readonly kind: "words"; readonly text: string }
+  | ({ readonly kind: "value" } & ShownValue);
+type TextLine =
+  | { readonly kind: "sentence" | "item"; readonly pieces: readonly TextPiece[] }
+  | { readonly kind: "note"; readonly text: string };
+```
+
+Items that follow one another are one list. Pieces are drawn with nothing between them, so words carry their
+own spaces. A note holds words of the app. With no lines nothing is drawn.
+
+```vue
+<script setup lang="ts">
+import { TextBlock, type TextLine } from "@nolishido/ui";
+
+const lines: readonly TextLine[] = [
+  {
+    kind: "sentence",
+    pieces: [
+      { kind: "words", text: "Books on loan: " },
+      { kind: "value", text: "12", form: "number" },
+    ],
+  },
+  {
+    kind: "item",
+    pieces: [
+      { kind: "words", text: "Atlases: " },
+      { kind: "value", text: "3", form: "number" },
+    ],
+  },
+  { kind: "note", text: "Only the first shelves are listed." },
+];
+</script>
+
+<template>
+  <TextBlock :lines="lines" data-lang="en" />
+</template>
+```
+
+### `FieldsBlock`
+
+Values beside their names, as a list of `FieldRow`.
+
+| Prop       | Type                    | Default  | Holds                                       |
+| ---------- | ----------------------- | -------- | ------------------------------------------- |
+| `fields`   | `readonly ShownField[]` | required | The fields, in the order in which they read |
+| `dataLang` | `string`                | none     | The language of the names and the values    |
+
+```ts
+interface ShownField {
+  readonly id: string;
+  readonly label: string;
+  readonly value: ShownValue;
+}
+```
+
+An `id` is used once in the list. With no fields nothing is drawn.
+
+```vue
+<script setup lang="ts">
+import { FieldsBlock, type ShownField } from "@nolishido/ui";
+
+const fields: readonly ShownField[] = [
+  { id: "branch", label: "Branch", value: { text: "Old town", form: "text" } },
+  { id: "due", label: "Due back by", value: { text: "not set", form: "missing" } },
+];
+</script>
+
+<template>
+  <FieldsBlock :fields="fields" />
+</template>
+```
+
+### `TableBlock`
+
+A table of rows and columns. It asks the app for the order and for the rows that it lacks.
+
+| Prop       | Type                     | Default   | Holds                                                |
+| ---------- | ------------------------ | --------- | ---------------------------------------------------- |
+| `name`     | `string`                 | required  | The name of the table, which is read and not seen    |
+| `columns`  | `readonly TableColumn[]` | required  | The columns; the first one names its row             |
+| `rows`     | `readonly TableRow[]`    | required  | The rows that are here, next to one another          |
+| `texts`    | `TableTexts`             | required  | The words for no rows and for a row that is not here |
+| `first`    | `number`                 | `0`       | The place of the first row of `rows`, from 0         |
+| `total`    | `TableTotal`             | see below | How many rows there are in all                       |
+| `order`    | `TableOrder`             | none      | The order that the rows have                         |
+| `dataLang` | `string`                 | none      | The language of the column names and the values      |
+
+```ts
+interface TableColumn {
+  readonly id: string;
+  readonly label: string;
+  readonly kind: "text" | "number";
+  readonly canOrder?: boolean | undefined;
+}
+interface TableRow {
+  readonly id: string;
+  readonly cells: Readonly<Record<string, ShownValue>>;
+}
+interface TableOrder {
+  readonly column: string;
+  readonly direction: "ascending" | "descending";
+}
+interface TableRange {
+  readonly first: number;
+  readonly count: number;
+}
+type TableTotal =
+  | { readonly kind: "known" | "at-least"; readonly count: number }
+  | { readonly kind: "unknown" };
+interface TableTexts {
+  readonly empty: string;
+  readonly waiting: string;
+}
+```
+
+A column id and a row id are used once each. `cells` holds the values by the id of their column, and a row
+with no value for a column has an empty cell. With no `total`, the rows end with the last one that is here.
+`at-least` and `unknown` say that there is more to ask for: an app that cannot give more says `known`, with
+what it has.
+
+| Event      | Gives        | When                                                              |
+| ---------- | ------------ | ----------------------------------------------------------------- |
+| `askOrder` | `TableOrder` | The name of a column with `canOrder` is pressed: ascending first  |
+| `askRange` | `TableRange` | Rows of a long table that are not here come into sight, or nearly |
+
+The table orders nothing. The app answers `askOrder` with the rows in that order and with `order`, which is
+what the table draws; until then it stays as it was. With another order it goes back to its beginning.
+
+```vue
+<script setup lang="ts">
+import {
+  TableBlock,
+  type TableColumn,
+  type TableOrder,
+  type TableRange,
+  type TableRow,
+} from "@nolishido/ui";
+import { ref, shallowRef } from "vue";
+
+const LOANS = 1000;
+const columns: readonly TableColumn[] = [
+  { id: "title", label: "Title", kind: "text" },
+  { id: "number", label: "Loan", kind: "number", canOrder: true },
+];
+
+const order = ref<TableOrder>({ column: "number", direction: "ascending" });
+
+// An app reads these from where it keeps them.
+const loan = (place: number): TableRow => {
+  const number = order.value.direction === "ascending" ? place + 1 : LOANS - place;
+  return {
+    id: `loan-${number}`,
+    cells: {
+      title: { text: `Atlas, volume ${number}`, form: "text" },
+      number: { text: String(number), form: "number" },
+    },
+  };
+};
+const loans = (count: number): readonly TableRow[] =>
+  Array.from({ length: count }, (_row, place) => loan(place));
+
+const rows = shallowRef(loans(100));
+
+const reorder = (next: TableOrder): void => {
+  order.value = next;
+  rows.value = loans(100);
+};
+// The rows that are here are kept: those still in sight must not go when the next page comes.
+const more = ({ first, count }: TableRange): void => {
+  rows.value = loans(Math.max(rows.value.length, Math.min(first + count, LOANS)));
+};
+</script>
+
+<template>
+  <TableBlock
+    name="Books on loan"
+    :columns="columns"
+    :rows="rows"
+    :total="{ kind: 'known', count: LOANS }"
+    :order="order"
+    :texts="{ empty: 'No loans yet', waiting: 'Not here yet' }"
+    @ask-order="reorder"
+    @ask-range="more"
+  />
+</template>
+```
+
+**Whole or long.** Up to 200 rows that are all here, with a `known` total, are drawn whole: find in the page,
+copy, print and the table keys of a screen reader reach every row. Any other table is long. It scrolls inside
+itself, is as high as `--table-block-height` (32rem) at most, and has at most 100 rows in the page, so those
+keys reach only the rows that are there. A row that is not here yet shows a still bar, and `texts.waiting` is
+read for it. The columns of a long table keep the widths that the first rows gave them.
+
+```css
+.tall-loans {
+  --table-block-height: 48rem;
+}
+```
+
+**Asking for rows.** `askRange` gives whole pages of 100: `first` and `count` are multiples of 100, also for
+the last page, when fewer rows are left. Nothing is asked past a `known` total. Pages that are next to one
+another are asked as one range, and pages that are apart by an event each. A range next to the rows that are
+here is asked at once; after a jump far from them, when the scroll has rested.
+
+Each range is owed once: a page that was asked is not asked again until it has come, with all its rows up to
+a `known` total. One that came and went away can be asked again once other rows are in sight. Another order
+forgets what was asked. An app that drops a request, or whose page fails, asks for it again itself. `rows`
+with `first` should still hold the rows in sight when the new ones come, or those show as not here. An app
+that lets pages go keeps those around what is in sight.
+
+Limits:
+
+- Once long, a table stays long while it is in the page, also when fewer rows are given.
+- For other data, such as another filter, give the table another `key`: it begins again.
+- Browsers cut a very high box, so rows past some 900,000 cannot be reached.
+- A `--table-block-height` higher than 100 rows leaves the rest of it blank.
+
+Time taken, in a production build with 8 columns, median of 20:
+
+| Rows                               | Chrome | WebKit |
+| ---------------------------------- | ------ | ------ |
+| 10, first drawing                  | 43 ms  | 48 ms  |
+| 200, first drawing                 | 125 ms | 168 ms |
+| 1,000, first drawing               | 64 ms  | 84 ms  |
+| 100,000, first drawing             | 70 ms  | 95 ms  |
+| 100,000, one step of the scroll    | 7 ms   | 8 ms   |
+| 100,000, a jump to a place far off | 17 ms  | 22 ms  |
+
+Taken on an i5 laptop of 2020: read them as an order of magnitude.
 
 ## The frame of a window
 

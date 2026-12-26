@@ -14,12 +14,15 @@ test("What the package exports", () => {
     "AppNotice",
     "FieldGrid",
     "FieldRow",
+    "FieldsBlock",
     "LoadNotice",
     "RadioList",
     "ScreenHeader",
     "SelectField",
     "StatusBadge",
+    "TableBlock",
     "TextArea",
+    "TextBlock",
     "TextInput",
   ]);
 });

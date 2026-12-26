@@ -9,6 +9,20 @@ export type { IconName } from "./atoms/icon-shapes.ts";
 export { default as StatusBadge } from "./atoms/status-badge.vue";
 export { default as TextArea } from "./atoms/text-area.vue";
 export { default as TextInput } from "./atoms/text-input.vue";
+export { default as FieldsBlock } from "./blocks/fields-block.vue";
+export type { ShownField } from "./blocks/shown-field.ts";
+export type { ShownValue, ValueForm } from "./atoms/shown-value.ts";
+export { default as TableBlock } from "./blocks/table-block.vue";
+export type {
+  TableColumn,
+  TableRange,
+  TableRow,
+  TableTexts,
+  TableTotal,
+} from "./blocks/table-columns.ts";
+export type { TableOrder } from "./blocks/table-order.ts";
+export { default as TextBlock } from "./blocks/text-block.vue";
+export type { TextLine, TextPiece } from "./blocks/text-line.ts";
 export { default as AppFrame } from "./frame/app-frame.vue";
 export type { FrameTexts, SidebarGroup, SidebarItem } from "./frame/sidebar-groups.ts";
 export { default as AppNotice } from "./molecules/app-notice.vue";

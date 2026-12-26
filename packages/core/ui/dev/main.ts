@@ -6,5 +6,16 @@ import { createApp } from "vue";
 
 import "../src/styles/styles.css";
 import EveryPart from "./every-part.vue";
+import LongTable from "./long-table.vue";
 
-createApp(EveryPart).mount("#page");
+// With `?rows=` the page holds one table of that many rows, and its first drawing is measured.
+const rows = new URLSearchParams(location.search).get("rows");
+
+if (rows === null) {
+  createApp(EveryPart).mount("#page");
+} else {
+  performance.mark("mount");
+  createApp(LongTable, { total: Number(rows) }).mount("#page");
+  // A timer set in a frame runs once that frame is drawn.
+  requestAnimationFrame(() => setTimeout(() => performance.measure("first-drawing", "mount")));
+}

@@ -16,15 +16,25 @@ import {
   AppNotice,
   FieldGrid,
   FieldRow,
+  FieldsBlock,
   type FrameTexts,
   type NoticeTone,
   RadioList,
   ScreenHeader,
   SelectField,
   type SelectOption,
+  type ShownField,
   StatusBadge,
+  TableBlock,
+  type TableColumn,
+  type TableOrder,
+  type TableTotal,
   TextArea,
+  TextBlock,
   TextInput,
+  type TextLine,
+  type TextPiece,
+  type ValueForm,
 } from "../src/index.ts";
 import LoadNoticeView from "../src/molecules/load-notice-view.vue";
 import SelectFieldView from "../src/molecules/select-field-view.vue";
@@ -48,7 +58,10 @@ export interface ComponentState {
 export interface ComponentExample {
   readonly component: string;
   readonly states: readonly ComponentState[];
-  /** The places of the texts that only name something, and so are not expected on the screen. */
+  /**
+   * The places of the texts that need not be on the screen: what only names something, and what is in
+   * a row that a long table may not draw.
+   */
   readonly namesOnly?: readonly string[];
 }
 
@@ -394,6 +407,213 @@ const expandedFrame: ComponentState = {
   },
 };
 
+const words = (text: Text, place: string): TextPiece => ({ kind: "words", text: text(place) });
+
+const value = (text: Text, place: string, form: ValueForm = "text"): TextPiece => ({
+  kind: "value",
+  text: text(place),
+  form,
+});
+
+const line = (kind: "sentence" | "item", ...pieces: readonly TextPiece[]): TextLine => ({
+  kind,
+  pieces,
+});
+
+/** Eight branches, each with its count. */
+const eightValues = (text: Text): TextPiece[] =>
+  Array.from({ length: 8 }, (_pair, index) => [
+    words(text, `branchWords${index + 1}`),
+    value(text, `branchCount${index + 1}`, "number"),
+  ]).flat();
+
+/** The lines of each state of a block of text, by the name of the state. */
+export const TEXT_LINES: ReadonlyMap<string, (text: Text) => readonly TextLine[]> = new Map<
+  string,
+  (text: Text) => readonly TextLine[]
+>([
+  [
+    "with one sentence",
+    (text) => [line("sentence", words(text, "onLoan"), value(text, "loans", "number"))],
+  ],
+  [
+    "with two sentences, a list and a note",
+    (text) => [
+      line("sentence", words(text, "onLoan"), value(text, "loans", "number")),
+      line("sentence", words(text, "backBy"), value(text, "returnDay"), words(text, "atAnyBranch")),
+      line("item", words(text, "atlases"), value(text, "atlasCount", "number")),
+      line("item", words(text, "maps"), value(text, "mapCount", "number")),
+      { kind: "note", text: text("leftOut") },
+    ],
+  ],
+  ["with a sentence of eight values", (text) => [line("sentence", ...eightValues(text))]],
+  [
+    "with a value of 64 characters and no space",
+    (text) => [line("sentence", words(text, "shelfMark"), value(text, "longMark"))],
+  ],
+  [
+    "with all its values missing",
+    (text) => [
+      line("sentence", words(text, "lastReader"), value(text, "noReader", "missing")),
+      line("sentence", words(text, "backBy"), value(text, "noDay", "missing")),
+    ],
+  ],
+  [
+    "with words from right to left and a value",
+    (text) => [
+      line(
+        "sentence",
+        words(text, "arabicOnLoan"),
+        value(text, "loans", "number"),
+        words(text, "arabicInTheBranch"),
+      ),
+    ],
+  ],
+  [
+    "with a value from right to left",
+    (text) => [
+      line(
+        "sentence",
+        words(text, "lastReader"),
+        value(text, "arabicReader"),
+        words(text, "readerLoans"),
+      ),
+    ],
+  ],
+  ["with no lines", () => []],
+]);
+
+const textStates = [...TEXT_LINES].map(([name, lines]) =>
+  state(name, TextBlock, (text) => ({ lines: lines(text) })),
+);
+
+type FieldPlaces = readonly [label: string, value: string, form: ValueForm];
+
+const fieldsBlock = (name: string, places: readonly FieldPlaces[]): ComponentState =>
+  state(name, FieldsBlock, (text) => ({
+    fields: places.map(([label, given, form]): ShownField => ({
+      id: label,
+      label: text(label),
+      value: { text: text(given), form },
+    })),
+  }));
+
+/** A cell of a sample: the place of its text and, when it is no text, its form. */
+type CellPlace = string | readonly [place: string, form: ValueForm];
+
+/** A column of a sample: its id, its kind and the cells that its rows take in turn. */
+type SampleColumn = readonly [id: string, kind: TableColumn["kind"], cells: readonly CellPlace[]];
+
+const cellOf = (text: Text, cell: CellPlace, kind: TableColumn["kind"]) => {
+  const [place, form] = typeof cell === "string" ? [cell, kind] : cell;
+  return { text: text(place), form };
+};
+
+interface TableSample {
+  readonly columns: readonly SampleColumn[];
+  readonly rows: number;
+  readonly order?: TableOrder;
+  /** The place of the first row that is here among all, for a table that lacks some. */
+  readonly first?: number;
+  readonly total?: TableTotal;
+  /** The words for a row that has not come, when some rows of the state have no place. */
+  readonly waiting?: string;
+}
+
+/** A table that is drawn whole; with an order, its columns can be ordered. */
+const tableBlock = (
+  name: string,
+  { columns, rows, order, waiting, ...part }: TableSample,
+): ComponentState =>
+  state(name, TableBlock, (text) => ({
+    name: text("tableName"),
+    columns: columns.map(([id, kind]): TableColumn => ({
+      id,
+      label: text(`${id}Column`),
+      kind,
+      canOrder: order !== undefined,
+    })),
+    rows: Array.from({ length: rows }, (_row, index) => ({
+      id: `row-${index + 1}`,
+      cells: Object.fromEntries(
+        columns.map(([id, kind, cells]) => [
+          id,
+          cellOf(text, cells[index % cells.length] ?? id, kind),
+        ]),
+      ),
+    })),
+    // A place is asked for only where its text is drawn.
+    texts: {
+      empty: rows === 0 ? text("empty") : "No loans yet",
+      waiting: waiting === undefined ? "Not here yet" : text(waiting),
+    },
+    ...part,
+    ...(order === undefined ? {} : { order }),
+  }));
+
+const TITLES: SampleColumn = ["title", "text", ["bookOne", "bookTwo", "bookThree"]];
+const COPIES: SampleColumn = ["copies", "number", ["copiesOne", "copiesTwo", "copiesThree"]];
+const SIX_COLUMNS: readonly SampleColumn[] = [
+  TITLES,
+  COPIES,
+  ["author", "text", ["authorOne", "authorTwo", "authorThree"]],
+  ["branch", "text", ["branchOne", "branchTwo", "branchThree"]],
+  ["reader", "text", ["readerOne", "readerTwo", ["noReader", "missing"]]],
+  ["due", "text", ["returnDay", "dayTwo", ["noDay", "missing"]]],
+];
+
+/**
+ * The places of the rows of a long table. It draws those in sight and no other, so none of these is
+ * expected on the screen.
+ */
+const LONG_ROW_PLACES = ["longBookOne", "longBookTwo", "longCopiesOne", "longCopiesTwo"];
+const LONG_WAITING = "longWaiting";
+
+const longTable = (name: string, part: Omit<TableSample, "columns" | "waiting">): ComponentState =>
+  tableBlock(name, {
+    columns: [
+      ["title", "text", ["longBookOne", "longBookTwo"]],
+      ["copies", "number", ["longCopiesOne", "longCopiesTwo"]],
+    ],
+    waiting: LONG_WAITING,
+    ...part,
+  });
+
+const TABLE_STATES: readonly ComponentState[] = [
+  tableBlock("with two columns and three rows", { columns: [TITLES, COPIES], rows: 3 }),
+  tableBlock("with six columns and ten rows", { columns: SIX_COLUMNS, rows: 10 }),
+  tableBlock("with no rows", { columns: [TITLES, COPIES], rows: 0 }),
+  tableBlock("with an order", {
+    columns: [TITLES, COPIES],
+    rows: 3,
+    order: { column: "title", direction: "ascending" },
+  }),
+  tableBlock("whole, with 200 rows", { columns: [TITLES, COPIES], rows: 200 }),
+  longTable("with 1,000 rows, all given", { rows: 1000 }),
+  longTable("with 200 rows of 100,000", { rows: 200, total: { kind: "known", count: 100_000 } }),
+  longTable("with a total that is not known", { rows: 100, total: { kind: "unknown" } }),
+  longTable("with rows that wait", {
+    rows: 100,
+    first: 100,
+    total: { kind: "known", count: 1000 },
+  }),
+  tableBlock("with a text of four lines", {
+    columns: [TITLES, ["summary", "text", ["fourLines", "shortSummary"]]],
+    rows: 2,
+  }),
+  tableBlock("with a column of long identifiers", {
+    columns: [TITLES, ["mark", "text", ["longMark", "longMarkTwo", "longMarkThree"]]],
+    rows: 3,
+  }),
+  tableBlock("in Arabic", {
+    columns: [
+      ["arabicTitle", "text", ["arabicBookOne", "arabicBookTwo"]],
+      ["arabicReaderName", "text", ["arabicReader"]],
+    ],
+    rows: 2,
+  }),
+];
+
 export const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "AppIcon",
@@ -442,6 +662,26 @@ export const EXAMPLES: readonly ComponentExample[] = [
       appNotice("to be watched", "warning", ["title"]),
       appNotice("of something wrong", "error", ["text"]),
       noticeWithName,
+    ],
+  },
+  { component: "TextBlock", states: textStates },
+  {
+    component: "TableBlock",
+    // The name of a table is read, and need not be on the screen.
+    namesOnly: ["tableName", ...LONG_ROW_PLACES, LONG_WAITING],
+    states: TABLE_STATES,
+  },
+  {
+    component: "FieldsBlock",
+    states: [
+      fieldsBlock("with three fields", [
+        ["nameOfLoans", "loans", "number"],
+        ["nameOfBranch", "branchOfTheReader", "text"],
+        ["nameOfTheDay", "returnDay", "text"],
+      ]),
+      fieldsBlock("with a name of 36 characters", [["longFieldName", "loans", "number"]]),
+      fieldsBlock("with a missing value", [["nameOfReader", "noReader", "missing"]]),
+      fieldsBlock("with a value of 64 characters", [["nameOfMark", "longMark", "text"]]),
     ],
   },
   {

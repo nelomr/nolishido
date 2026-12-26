@@ -5,7 +5,8 @@
 import { defaultRangeExtractor, type Range, useVirtualizer } from "@tanstack/vue-virtual";
 import { computed, nextTick, onBeforeUnmount, onMounted, type Ref, shallowRef, watch } from "vue";
 
-import { rangeToAsk, type RowsWanted } from "./needed-range.ts";
+import { askedPages } from "./asked-pages.ts";
+import { rangesToAsk, type RowsWanted } from "./needed-range.ts";
 import type { TableRange } from "./table-columns.ts";
 import type { TableOrder } from "./table-order.ts";
 import { type RowSpaces, spacesAround } from "./table-window.ts";
@@ -104,25 +105,6 @@ export function useTableWindow(parts: TableWindowParts): TableWindow {
   };
 }
 
-const keyOf = ({ first, count }: TableRange): string => `${first} ${count}`;
-
-/** The ranges asked for while the rows in sight are the same ones. */
-const useAskedInSight = () => {
-  const ranges = new Set<string>();
-  let sight = "";
-  return {
-    look: (inSight: TableRange): void => {
-      if (keyOf(inSight) !== sight) {
-        sight = keyOf(inSight);
-        ranges.clear();
-      }
-    },
-    has: (range: TableRange): boolean => ranges.has(keyOf(range)),
-    add: (range: TableRange): void => void ranges.add(keyOf(range)),
-    forget: (): void => ranges.clear(),
-  };
-};
-
 export interface RowRequests {
   readonly window: TableWindow;
   readonly region: () => HTMLElement | null;
@@ -134,37 +116,35 @@ export interface RowRequests {
 
 /** Asks for the rows that come into sight and are not here, and begins again with another order. */
 export function useRowRequests({ window, region, order, rows, ask }: RowRequests): void {
-  let asked: TableRange | undefined;
-  // An app that keeps only the page that it was asked for would be asked for two pages in turn, with
-  // no end, when both are in sight.
-  const askedInSight = useAskedInSight();
+  const asked = askedPages();
+  const column = (): string | undefined => order()?.column;
+  const direction = (): string | undefined => order()?.direction;
 
-  watch([() => order()?.column, () => order()?.direction], () => {
+  watch([column, direction], () => {
     // The same page of another order is other rows.
-    asked = undefined;
-    askedInSight.forget();
+    asked.forget();
     const element = region();
     if (element !== null) {
       element.scrollTop = 0;
     }
   });
 
-  const wanted = (): TableRange | undefined => {
+  const due = (): readonly TableRange[] => {
     const known = rows();
     const inSight = window.inSight();
     const atRest = window.atRest();
-    if (inSight === undefined) {
-      return undefined;
+    if (known === undefined) {
+      return [];
     }
-    askedInSight.look(inSight);
-    return known ? rangeToAsk({ ...known, inSight, atRest, asked }) : undefined;
+    asked.look(known, inSight);
+    return inSight ? rangesToAsk({ ...known, inSight, atRest, askedPages: asked.pages() }) : [];
   };
+  // The order too: with another one, rows are due though the rows and the sight are the same.
   watch(
-    wanted,
-    (range) => {
-      if (range !== undefined && !askedInSight.has(range)) {
-        askedInSight.add(range);
-        asked = range;
+    [due, column, direction],
+    ([ranges]) => {
+      for (const range of ranges) {
+        asked.add(range);
         ask(range);
       }
     },

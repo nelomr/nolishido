@@ -66,8 +66,13 @@ const sign = computed(() => orderSign(props.direction));
     vertical-align: bottom;
   }
 
+  /* Room for the focus ring, which what holds the table would cut at both ends of the head. */
+  .table-head-cell:first-child {
+    padding-inline-start: var(--space-1);
+  }
+
   .table-head-cell:last-child {
-    padding-inline-end: 0;
+    padding-inline-end: var(--space-1);
   }
 
   .table-head-cell--number {

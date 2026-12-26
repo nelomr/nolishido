@@ -8,7 +8,7 @@ import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
 import { TextBlock, type TextPiece } from "../src/index.ts";
-import { every, inPage, usePage } from "./in-page.ts";
+import { every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
 
 usePage();
 
@@ -155,4 +155,93 @@ test("Line from right to left", async () => {
     lines: linesUsed(host, parts),
     fromTheRightSide: Math.round(host.getBoundingClientRect().right - beginsAt),
   }).toEqual({ across: parts.toReversed(), lines: 1, fromTheRightSide: 0 });
+});
+
+/** The characters of a text one by one; those of these tests are one code unit each. */
+const charactersOf = (text: string): string[] =>
+  Array.from({ length: text.length }, (_character, at) => text.charAt(at));
+
+/** The characters that are seen in one line, from left to right. Hidden ones and spaces take none. */
+const seenInOneLine = (host: HTMLElement): string =>
+  textNodes(host)
+    .flatMap((node) =>
+      charactersOf(node.textContent ?? "").map((character, at) => {
+        const range = document.createRange();
+        range.setStart(node, at);
+        range.setEnd(node, at + 1);
+        return { character, left: range.getBoundingClientRect().left };
+      }),
+    )
+    .filter(({ character }) => !/[\s\p{Cf}]/u.test(character))
+    .toSorted((one, other) => one.left - other.left)
+    .map(({ character }) => character)
+    .join("");
+
+test("Value that closes its isolate by a hidden character", async () => {
+  // It closes the isolate that it is in, and then writes what follows from right to left.
+  const given = "Atlas\u2069\u202E";
+  const host = await sentence(words("Paid to: "), value(given), words(", 300 loans of 12"));
+
+  expect({
+    seen: seenInOneLine(host),
+    unchanged: every("*", host).some((element) => element.textContent === given),
+  }).toEqual({ seen: "Paidto:Atlas,300loansof12", unchanged: true });
+});
+
+const number = (text: string): TextPiece => ({ kind: "value", text, form: "number" });
+
+/** The digits of a number that cannot be seen in a window: outside of it, or under something. */
+const digitsOutOfSight = (host: HTMLElement, digits: string): string[] => {
+  const node = textNodes(host).find((each) => each.textContent === digits);
+  if (node === undefined) {
+    return ["the number is not there"];
+  }
+  return charactersOf(digits).filter((_digit, at) => {
+    const range = document.createRange();
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+    const box = range.getBoundingClientRect();
+    const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return (
+      box.left < -0.5 ||
+      box.right > window.innerWidth + 0.5 ||
+      node.parentElement?.contains(onTop) !== true
+    );
+  });
+};
+
+test("Number longer than its line", async () => {
+  const digits = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words("Supply: "), number(digits)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "320px" });
+
+  expect({ sideways: scrollsSideways(), unseen: digitsOutOfSight(host, digits) }).toEqual({
+    sideways: false,
+    unseen: [],
+  });
+});
+
+test("Number that fits its line is not broken", async () => {
+  const digits = "123456789012";
+  await page.viewport(320, 900);
+  // One sentence for each number of words before it, so that some leave it no room in their line.
+  const lines = Array.from({ length: 24 }, (_line, index) => ({
+    kind: "sentence" as const,
+    pieces: [words("of ".repeat(index + 1)), number(digits)],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "320px" });
+
+  const numbers = every("p", host).map((line) => {
+    const held = every("*", line).find((element) => element.textContent === digits) ?? line;
+    return {
+      lines: linesOf(held),
+      under: held.getBoundingClientRect().top > line.getBoundingClientRect().top + 10,
+    };
+  });
+
+  expect({
+    broken: numbers.filter((each) => each.lines !== 1).length,
+    someGoDown: numbers.some((each) => each.under),
+  }).toEqual({ broken: 0, someGoDown: true });
 });

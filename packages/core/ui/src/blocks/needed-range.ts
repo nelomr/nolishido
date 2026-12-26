@@ -13,53 +13,69 @@ export interface RowsWanted {
   readonly total: TableTotal;
   /** The scroll has stopped. */
   readonly atRest: boolean;
-  /** What was asked last, if something was. */
-  readonly asked: TableRange | undefined;
+  /** The first places of the pages that are not to be asked for now. */
+  readonly askedPages: ReadonlySet<number>;
 }
 
 /** Rows are asked for by whole pages, so that an app can keep them by their first place. */
 const PAGE = 100;
 
-/** The first and the last places in sight that are not here, if some are not. */
-const missingInSight = (
-  inSight: TableRange,
-  here: TableRange,
-  total: TableTotal,
-): { readonly first: number; readonly last: number } | undefined => {
-  const hereEnd = here.first + here.count;
-  const isHere = (place: number): boolean => place >= here.first && place < hereEnd;
-  const known = total.kind === "known" ? total.count : Number.POSITIVE_INFINITY;
-  const end = Math.min(inSight.first + inSight.count, known);
-  const first = isHere(inSight.first) ? hereEnd : inSight.first;
-  const last = isHere(end - 1) ? here.first - 1 : end - 1;
-  return first <= last ? { first, last } : undefined;
+/** The first places of the pages of a range of whole pages. */
+export function pagesOf({ first, count }: TableRange): readonly number[] {
+  return Array.from({ length: count / PAGE }, (_page, index) => first + index * PAGE);
+}
+
+/** The place after the last one of the page that begins at `page` that has a row. */
+const endOfPage = (page: number, total: TableTotal): number =>
+  Math.min(page + PAGE, total.kind === "known" ? total.count : Number.POSITIVE_INFINITY);
+
+const holds = (here: TableRange, first: number, end: number): boolean =>
+  here.first <= first && end <= here.first + here.count;
+
+/** Whether every row of the page that begins at `page` is here. */
+export function isWholePageHere(page: number, here: TableRange, total: TableTotal): boolean {
+  return holds(here, page, endOfPage(page, total));
+}
+
+/** Whether a row in sight of the page that begins at `page` is not here. */
+const lacksInSight = (page: number, { inSight, here, total }: RowsWanted): boolean => {
+  const first = Math.max(page, inSight.first);
+  const end = Math.min(endOfPage(page, total), inSight.first + inSight.count);
+  return first < end && !holds(here, first, end);
 };
 
-/** The whole pages that hold the places from `first` to `last`. */
-const pagesHolding = (first: number, last: number): TableRange => {
-  const start = Math.floor(first / PAGE) * PAGE;
-  return { first: start, count: (Math.floor(last / PAGE) + 1) * PAGE - start };
+/** The runs of whole pages that lack a row in sight and were not asked, in order. */
+const runsNotAsked = (wanted: RowsWanted): readonly TableRange[] => {
+  const { inSight, askedPages } = wanted;
+  const runs: { first: number; count: number }[] = [];
+  const end = inSight.first + inSight.count;
+  for (let page = Math.floor(inSight.first / PAGE) * PAGE; page < end; page += PAGE) {
+    if (askedPages.has(page) || !lacksInSight(page, wanted)) {
+      continue;
+    }
+    const run = runs.at(-1);
+    if (run !== undefined && run.first + run.count === page) {
+      run.count += PAGE;
+    } else {
+      runs.push({ first: page, count: PAGE });
+    }
+  }
+  return runs;
 };
-
-const isSame = (range: TableRange, other: TableRange | undefined): boolean =>
-  range.first === other?.first && range.count === other.count;
 
 /** Whether two ranges share a row or one follows the other. */
 const touches = (range: TableRange, other: TableRange): boolean =>
   range.first <= other.first + other.count && other.first <= range.first + range.count;
 
 /**
- * Which rows to ask the app for now: the whole pages of 100 that hold what is in sight and is not
- * here. Nothing when no row in sight is missing, when that was asked last, or while the scroll goes
- * on far from the rows that are here.
+ * Which rows to ask the app for now: each run of whole pages of 100 that lacks a row in sight and
+ * was not asked. While the scroll goes on, only the runs next to the rows that are here.
  */
+export function rangesToAsk(wanted: RowsWanted): readonly TableRange[] {
+  return runsNotAsked(wanted).filter((range) => wanted.atRest || touches(range, wanted.here));
+}
+
+/** The first of those ranges, if there is one. */
 export function rangeToAsk(wanted: RowsWanted): TableRange | undefined {
-  const { inSight, here, total, atRest, asked } = wanted;
-  const missing = missingInSight(inSight, here, total);
-  if (missing === undefined) {
-    return undefined;
-  }
-  const range = pagesHolding(missing.first, missing.last);
-  const now = atRest || touches(range, here);
-  return now && !isSame(range, asked) ? range : undefined;
+  return rangesToAsk(wanted)[0];
 }

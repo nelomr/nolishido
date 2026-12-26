@@ -75,13 +75,13 @@ defineExpose({ region, head });
   >
     <table ref="table" class="table-block__table" :aria-label="name" :aria-rowcount="rowCount">
       <colgroup v-if="long">
-        <col v-for="column in columns" :key="column.id" />
+        <col v-for="place in columns.length" :key="place" />
       </colgroup>
       <thead ref="head" :class="{ 'table-block__head--sticky': long }">
         <tr :aria-rowindex="long ? 1 : undefined">
           <TableHeadCell
-            v-for="column in columns"
-            :key="column.id"
+            v-for="(column, place) in columns"
+            :key="place"
             :column="column"
             :direction="directionOf(order, column.id)"
             :data-lang="dataLang"
@@ -156,7 +156,7 @@ defineExpose({ region, head });
 
   .table-block__empty {
     padding-block: var(--space-2);
-    padding-inline: 0;
+    padding-inline: var(--space-1);
     border-bottom: var(--border-hair) solid var(--color-rule);
     color: var(--color-ink-3);
   }

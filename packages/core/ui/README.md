@@ -540,8 +540,8 @@ interface ShownValue {
 }
 ```
 
-A `missing` value holds the words of the app that say that there is none, and is drawn lighter. `dataLang` is
-the language of the data, when the app knows it; the words of the app do not take it.
+A `missing` value holds the words that say that there is none, and is drawn lighter. `dataLang` is the
+language of the data, when the app knows it.
 
 ### `TextBlock`
 
@@ -754,11 +754,15 @@ read for it. The columns of a long table keep the widths that the first rows gav
 ```
 
 **Asking for rows.** `askRange` gives whole pages of 100: `first` and `count` are multiples of 100, also for
-the last page, when fewer rows are left. Nothing is asked past a `known` total. A range next to the rows that
-are here is asked at once; after a jump far from them, when the scroll has rested. The same range is not asked
-twice in a row, so an app whose page fails says so and asks for that range again itself. `rows` with `first`
-must still hold the rows in sight when the new ones come: an app that answers with the new page alone is
-asked back for the one before. An app that lets pages go keeps those around what is in sight.
+the last page, when fewer rows are left. Nothing is asked past a `known` total. Pages that are next to one
+another are asked as one range, and pages that are apart by an event each. A range next to the rows that are
+here is asked at once; after a jump far from them, when the scroll has rested.
+
+Each range is owed once: a page that was asked is not asked again until it has come, with all its rows up to
+a `known` total. One that came and went away can be asked again once other rows are in sight. Another order
+forgets what was asked. An app that drops a request, or whose page fails, asks for it again itself. `rows`
+with `first` should still hold the rows in sight when the new ones come, or those show as not here. An app
+that lets pages go keeps those around what is in sight.
 
 Limits:
 

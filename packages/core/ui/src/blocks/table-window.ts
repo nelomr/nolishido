@@ -7,6 +7,7 @@ import {
   type TableCell,
   type TableColumn,
   type TableRange,
+  type TableRow,
   type TableTotal,
 } from "./table-columns.ts";
 
@@ -15,7 +16,8 @@ const WHOLE_UP_TO = 200;
 
 /** A row as it is drawn: one that is here, or the place of one that has not come. */
 export interface DrawnRow {
-  readonly key: string | number;
+  /** Its place, since two rows can come with one id. */
+  readonly key: number;
   /** Its place among all, counted from 0, in a long table. */
   readonly place?: number | undefined;
   readonly cells: readonly TableCell[];
@@ -58,9 +60,12 @@ export function rowsCovered(here: TableRange, total: TableTotal): number {
   return total.kind === "at-least" ? covered + 1 : covered;
 }
 
-/** What a long table says of how many rows it has, its head counted; -1 when it is not known. */
-export function rowsSaid(total: TableTotal): number {
-  return total.kind === "known" ? total.count + 1 : -1;
+/**
+ * What a long table says of how many rows it has, its head counted: those that its scroll covers, or
+ * -1 when the total is not known.
+ */
+export function rowsSaid(total: TableTotal, covered: number): number {
+  return total.kind === "known" ? covered + 1 : -1;
 }
 
 /** The rows at some places: those that are here, and a waiting one where there is none. */
@@ -68,7 +73,7 @@ export function rowsAt(
   places: readonly number[],
   here: {
     readonly first: number;
-    readonly rows: readonly { readonly cells: readonly TableCell[] }[];
+    readonly rows: readonly { readonly original: TableRow }[];
   },
   columns: readonly TableColumn[],
   waiting: string,
@@ -76,7 +81,7 @@ export function rowsAt(
   return places.map((place) => {
     const row = here.rows[place - here.first];
     return row
-      ? { key: place, place, cells: row.cells }
+      ? { key: place, place, cells: cellsOf(row.original, columns) }
       : { key: place, place, cells: cellsOf({ id: "", cells: {} }, columns), waiting };
   });
 }

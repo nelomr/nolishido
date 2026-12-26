@@ -23,7 +23,7 @@ defineProps<{
     <component
       :is="index === 0 ? 'th' : 'td'"
       v-for="(cell, index) in cells"
-      :key="cell.column"
+      :key="index"
       :scope="index === 0 ? 'row' : undefined"
       class="table-body-row__cell"
       :class="`table-body-row__cell--${cell.kind}`"
@@ -44,6 +44,9 @@ defineProps<{
   .table-body-row__cell {
     --table-body-row-bar-height: 10px;
     --table-body-row-bar-number: 40px;
+    /* A number stays in one line: the table scrolls sideways before. */
+    --value-text-number-display: inline;
+    --value-text-number-space: nowrap;
 
     padding-block: var(--space-2);
     padding-inline: 0 var(--space-4);
@@ -53,8 +56,13 @@ defineProps<{
     vertical-align: baseline;
   }
 
+  /* The values stay under their names, which leave room for the focus ring at both ends. */
+  .table-body-row__cell:first-child {
+    padding-inline-start: var(--space-1);
+  }
+
   .table-body-row__cell:last-child {
-    padding-inline-end: 0;
+    padding-inline-end: var(--space-1);
   }
 
   .table-body-row__cell--number {

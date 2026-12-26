@@ -43,3 +43,39 @@ test("Narrow place", async () => {
     sideways: scrollsSideways(),
   }).toEqual({ under: true, broken: true, inside: true, sideways: false });
 });
+
+/** The digits of a number that cannot be seen in a window: outside of it, or under something. */
+const digitsOutOfSight = (host: HTMLElement, digits: string): string[] => {
+  const node = rangeOf(host, digits)?.startContainer.firstChild;
+  if (node === undefined || node === null) {
+    return ["the number is not there"];
+  }
+  return Array.from({ length: digits.length }, (_digit, at) => digits.charAt(at)).filter(
+    (_, at) => {
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      const box = range.getBoundingClientRect();
+      const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+      return (
+        box.left < -0.5 ||
+        box.right > window.innerWidth + 0.5 ||
+        node.parentElement?.contains(onTop) !== true
+      );
+    },
+  );
+};
+
+test("Number longer than its line", async () => {
+  const digits = "115792089237316195423570985008687907853269984665640564039457584007913129639935";
+  await page.viewport(320, 600);
+  const fields = [
+    { id: "supply", label: "Supply", value: { text: digits, form: "number" as const } },
+  ];
+  const host = await inPage(() => h(FieldsBlock, { fields }), { width: "320px" });
+
+  expect({ sideways: scrollsSideways(), unseen: digitsOutOfSight(host, digits) }).toEqual({
+    sideways: false,
+    unseen: [],
+  });
+});

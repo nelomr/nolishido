@@ -152,7 +152,8 @@ const main = async (): Promise<number> => {
     console.error(`page tests: no browser. Looked for: ${looked}. CHROME_PATH names another.`);
     return 1;
   }
-  for (const [signal, code] of [["SIGINT", 130] as const, ["SIGTERM", 143] as const]) {
+  const signals = [["SIGHUP", 129] as const, ["SIGINT", 130] as const, ["SIGTERM", 143] as const];
+  for (const [signal, code] of signals) {
     process.on(signal, () => {
       exitCodeOfCut = code;
       cut.reject(new Error(`stopped by ${signal}`));

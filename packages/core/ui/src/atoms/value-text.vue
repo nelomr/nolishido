@@ -5,7 +5,7 @@
 -->
 
 <script setup lang="ts">
-import type { ShownValue } from "./shown-value.ts";
+import { hasDirectionCharacters, type ShownValue } from "./shown-value.ts";
 
 defineProps<{
   /** The value to show. */
@@ -14,7 +14,14 @@ defineProps<{
 </script>
 
 <template>
-  <bdi class="value-text" :class="`value-text--${value.form}`">{{ value.text }}</bdi>
+  <bdi
+    class="value-text"
+    :class="[
+      `value-text--${value.form}`,
+      { 'value-text--boxed': hasDirectionCharacters(value.text) },
+    ]"
+    >{{ value.text }}</bdi
+  >
 </template>
 
 <style scoped>
@@ -27,8 +34,21 @@ defineProps<{
     font-weight: var(--value-text-weight);
   }
 
+  /* A number breaks only when it is longer than its line: as a box, it goes to the next one first.
+     What holds it can keep it in one line. */
   .value-text--number {
-    white-space: nowrap;
+    display: var(--value-text-number-display, inline-block);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    vertical-align: top;
+    white-space: var(--value-text-number-space, normal);
+  }
+
+  /* A box of its own, which no character of its text can leave. */
+  .value-text--boxed {
+    display: inline-block;
+    max-width: 100%;
+    vertical-align: top;
   }
 
   .value-text--missing {

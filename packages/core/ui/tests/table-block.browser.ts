@@ -5,7 +5,7 @@
 // A table, as a browser lays it out.
 import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { h } from "vue";
+import { h, nextTick, shallowRef } from "vue";
 
 import { TableBlock, type TableColumn, type TableRow } from "../src/index.ts";
 import { every, inPage, scrollsSideways, usePage } from "./in-page.ts";
@@ -157,4 +157,55 @@ test("Table that is drawn whole", async () => {
     asHighAsTheyNeed: box.height >= needed && needed > 200 * 20,
     scrolled: scrolled.length,
   }).toEqual({ rows: 200, asHighAsTheyNeed: true, scrolled: 0 });
+});
+
+/** A row of one column, whose id can be that of another. */
+const book = (id: string, title: string): TableRow => ({ id, cells: { title: text(title) } });
+
+test("Two rows with one id, then no rows", async () => {
+  const [atlas, maps, globe] = [book("a", "Atlas"), book("a", "Maps"), book("g", "Globe")];
+  const rows = shallowRef<readonly TableRow[]>([atlas, maps, globe]);
+  const columns: TableColumn[] = [{ id: "title", label: "Title", kind: "text" }];
+  const host = await inPage(() =>
+    h(TableBlock, { name: "Loans", columns, rows: rows.value, texts: WORDS }),
+  );
+  const drawn = (): string[] => every("tbody tr", host).map((row) => row.textContent.trim());
+
+  rows.value = [globe, atlas, maps];
+  await nextTick();
+  const moved = drawn();
+  rows.value = [];
+  await nextTick();
+
+  expect({ moved, left: drawn() }).toEqual({
+    moved: ["Globe", "Atlas", "Maps"],
+    left: ["No loans yet"],
+  });
+});
+
+test("Two columns with one id", async () => {
+  const title: TableColumn = { id: "title", label: "Title", kind: "text" };
+  const again: TableColumn = { id: "title", label: "Again", kind: "text" };
+  const shelf: TableColumn = { id: "shelf", label: "Shelf", kind: "text" };
+  const columns = shallowRef<readonly TableColumn[]>([title, again, shelf]);
+  const rows: TableRow[] = ["one", "two"].map((id) => ({
+    id,
+    cells: { title: text("Atlas"), shelf: text("Old town") },
+  }));
+  const host = await inPage(() =>
+    h(TableBlock, { name: "Loans", columns: columns.value, rows, texts: WORDS }),
+  );
+  /** How many cells the row of names and each row under it have. */
+  const cells = (): number[] => every("tr", host).map((row) => row.children.length);
+  const given = async (next: readonly TableColumn[]): Promise<number[]> => {
+    columns.value = next;
+    await nextTick();
+    return cells();
+  };
+
+  expect([cells(), await given([shelf, again, title]), await given([title])]).toEqual([
+    [3, 3, 3],
+    [3, 3, 3],
+    [1, 1, 1],
+  ]);
 });

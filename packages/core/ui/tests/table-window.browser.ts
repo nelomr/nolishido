@@ -453,6 +453,62 @@ test("Page that takes the place of the one before", async () => {
   });
 });
 
+/** The first place of each page that was asked for, in the order in which they were. */
+const pagesAsked = (asked: readonly TableRange[]): number[] =>
+  asked.flatMap(({ first, count }) =>
+    Array.from({ length: count / 100 }, (_page, index) => first + index * 100),
+  );
+
+test("Slow scroll with an app that answers late", async () => {
+  const { host, asked, give } = await appWithALongTable({ here: 100, total: known(1000) });
+  const scrollTo = async (place: number): Promise<void> => {
+    await scrollBy(host, 300, () => isSeen(host, place));
+    await rest();
+  };
+
+  // Each page comes when the scroll is already over the one after it.
+  await scrollTo(104);
+  await scrollTo(204);
+  await give(0, 200);
+  await rest();
+  await scrollTo(304);
+  await give(0, 300);
+  await rest();
+
+  expect({ reached: isSeen(host, 304), pages: pagesAsked(asked) }).toEqual({
+    reached: true,
+    pages: [100, 200, 300],
+  });
+});
+
+test("Another order while the first page waits", async () => {
+  const { asked, order } = await appWithALongTable({ here: 0, total: known(1000) });
+  const before = [...asked];
+
+  order.value = { column: "title", direction: "descending" };
+  await rest();
+
+  expect({ before, asked }).toEqual({
+    before: [{ first: 0, count: 100 }],
+    asked: [
+      { first: 0, count: 100 },
+      { first: 0, count: 100 },
+    ],
+  });
+});
+
+test("Total that is under the rows given", async () => {
+  const { host } = await appWithALongTable({ here: 1000, total: known(500) });
+
+  await toEnd(host);
+  await rest();
+
+  expect({
+    lastPlace: rowAt(host, 999)?.getAttribute("aria-rowindex"),
+    rows: rowCount(host),
+  }).toEqual({ lastPlace: "1001", rows: "1001" });
+});
+
 test("Total that is not known", async () => {
   const { host, asked, give, whole } = await appWithALongTable({
     here: 100,

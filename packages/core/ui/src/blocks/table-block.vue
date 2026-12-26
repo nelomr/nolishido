@@ -53,14 +53,10 @@ const table = useTable({
   getRowId: (row: TableRow) => row.id,
 });
 
-const rows = computed(() =>
-  table.getRowModel().rows.map((row) => ({
-    key: row.id,
-    cells: cellsOf(row.original, props.columns),
-  })),
-);
+// The cells are made only for the rows that are drawn.
+const modelRows = computed(() => table.getRowModel().rows);
 
-const here = computed(() => ({ first: props.first ?? 0, count: rows.value.length }));
+const here = computed(() => ({ first: props.first ?? 0, count: modelRows.value.length }));
 const allRows = computed<TableTotal>(
   () => props.total ?? { kind: "known", count: here.value.first + here.value.count },
 );
@@ -69,7 +65,7 @@ const long = computed<boolean>(
   (before) => before === true || !isDrawnWhole(here.value, allRows.value),
 );
 const count = computed(() =>
-  long.value ? rowsCovered(here.value, allRows.value) : rows.value.length,
+  long.value ? rowsCovered(here.value, allRows.value) : modelRows.value.length,
 );
 
 const view = useTemplateRef("view");
@@ -92,11 +88,14 @@ const drawn = computed<readonly DrawnRow[]>(() =>
   long.value
     ? rowsAt(
         sight.places.value,
-        { first: here.value.first, rows: rows.value },
+        { first: here.value.first, rows: modelRows.value },
         props.columns,
         props.texts.waiting,
       )
-    : rows.value,
+    : modelRows.value.map((row, place) => ({
+        key: place,
+        cells: cellsOf(row.original, props.columns),
+      })),
 );
 </script>
 
@@ -107,7 +106,7 @@ const drawn = computed<readonly DrawnRow[]>(() =>
     :columns="columns"
     :rows="drawn"
     :empty="count === 0 ? texts.empty : undefined"
-    :row-count="long ? rowsSaid(allRows) : undefined"
+    :row-count="long ? rowsSaid(allRows, count) : undefined"
     :spaces="long ? sight.spaces.value : undefined"
     :measure="long ? sight.measure : undefined"
     :order="order"

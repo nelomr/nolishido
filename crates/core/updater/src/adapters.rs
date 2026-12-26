@@ -29,4 +29,4 @@ pub use release_check::ReleaseCheck;
 pub use release_verification::verify_release;
 pub use root_chain_loading::load_trust_roots;
 pub use root_chain_walk::walk_root_chain;
-pub use tauri_glue::{UpdaterConfig, init};
+pub use tauri_glue::{RootChain, UpdaterConfig, init};

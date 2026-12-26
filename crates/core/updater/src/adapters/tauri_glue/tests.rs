@@ -10,6 +10,7 @@
 //! at random.
 
 mod accepted_update_not_installed;
+mod roots_for_a_later_plugin;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicBool, Ordering};

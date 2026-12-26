@@ -163,6 +163,8 @@ examine_globs = [
   "crates/core/updater/src/adapters/limited_http_client.rs",
   "crates/core/updater/src/adapters/tauri_glue/artifact_download.rs",
   "crates/core/updater/src/adapters/tauri_glue/root_chain_keeping.rs",
+  "crates/core/updater/src/adapters/tauri_glue/root_chain.rs",
+  "crates/core/updater/src/adapters/tauri_glue/published_roots.rs",
   "crates/core/updater/src/adapters/tauri_glue/release_confirmation.rs",
   "crates/core/updater/src/adapters/tauri_glue/update_offer.rs",
   "crates/core/updater/src/adapters/tauri_glue/update_response.rs",

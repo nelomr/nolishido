@@ -8,6 +8,7 @@
 mod running_app;
 mod update_record_kept_between_runs;
 
+use super::super::root_versions::root_versions;
 use super::super::signed_release::{SignedRelease, TARGET, TARGET_URL};
 use super::super::started_trust::trusted_version;
 use super::super::update_check_error::UpdateCheckError;
@@ -155,5 +156,19 @@ fn rotation_is_followed_when_the_update_response_fails() {
         trusted_version(&app.trust),
         2,
         "the served root version must be trusted when the update response fails"
+    );
+}
+
+#[test]
+fn rotation_of_an_update_check_is_in_force() {
+    let source = ServedFiles::none().with_root_two();
+    let mut app = RunningApp::started();
+
+    app.check(&source, Ok(None));
+
+    assert_eq!(
+        root_versions(&app.trust.published.current()),
+        (2, vec![1]),
+        "the root version a check rotated to must be in force, with the one it replaced before it"
     );
 }

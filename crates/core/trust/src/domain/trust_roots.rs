@@ -28,7 +28,7 @@ pub enum RootKind {
 }
 
 /// A verified root with its kind in the list of trust roots.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct TrustRoot {
     root: VerifiedRoot,
     kind: RootKind,
@@ -94,7 +94,7 @@ fn add_a_trust_root(
 }
 ```"
 )]
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct TrustRoots {
     primary: TrustRoot,
     #[cfg(feature = "third-party-roots")]

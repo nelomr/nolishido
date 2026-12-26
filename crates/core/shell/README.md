@@ -12,11 +12,13 @@ context, its tray icons and its own plugins and state.
 ## Features
 
 - **Tray with states.** The tray shows what the app is doing without opening a window: six states (`idle`,
-  `thinking`, `success`, `warning`, `error`, `awaiting_signature`), each with its own icon and the tooltip
-  `"<product name> - <label>"`. macOS uses the template icon set, Windows and Linux the contrast set.
+  `thinking`, `success`, `warning`, `error`, `awaiting_signature`), each with its own icon. The tooltip is the
+  product name when `idle`, and `"<product name> - <label>"` in any other state. macOS uses the template icon set,
+  Windows and Linux the contrast set.
 - **Single instance.** A second launch focuses the running `main` window instead of starting another process.
 - **Window state.** The `main` window geometry is saved and restored, and checked against the connected displays.
-- **Close to tray.** Closing `main` hides it and the app keeps running; the tray menu has Show and Quit.
+- **Close to tray.** Closing `main` hides it and the app keeps running; the tray menu has `Show <product name>` and
+  `Quit <product name>`.
 - **Deny-by-default IPC.** The shell registers two commands, which the app declares and grants per window:
   `app_info`, which returns `version`, `identifier` and `productName`, and `report_ui_error`.
 - **Errors of a window.** `report_ui_error` writes an error that the page did not handle to the log, with its

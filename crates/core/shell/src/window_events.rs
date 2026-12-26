@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Window and menu event handlers: close to tray, Show and Quit.
+//! Window and menu event handlers: close to tray, the `show` and `quit` items.
 
 use tauri::menu::MenuEvent;
 use tauri::{AppHandle, Manager, RunEvent, Runtime, WindowEvent};

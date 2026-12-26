@@ -14,6 +14,7 @@ import { createSSRApp } from "vue";
 import { inComponent } from "../../../../packages/core/ui/tests/component-scope.ts";
 import {
   elementsByTag,
+  elementsIn,
   readMarkup,
   rendered,
   textOf,
@@ -38,7 +39,9 @@ const drawnScreen = async (state: LoadState<AppInfo>, loading: boolean) => {
   const screen = readMarkup(await rendered(AboutPanel, props));
   return {
     titles: elementsByTag(screen, "h1").map(textOf),
-    values: elementsByTag(screen, "dd").map(textOf),
+    values: elementsIn(screen)
+      .filter(({ tag }) => tag === "h2" || tag === "dd")
+      .map(textOf),
     status: textsOfRole(screen, "status"),
     alert: textsOfRole(screen, "alert"),
     buttons: elementsByTag(screen, "button").map(textOf),
@@ -84,12 +87,12 @@ test("Load that is tried again and works", async () => {
       titles: ["About"],
       values: [],
       status: [""],
-      alert: ["App information is unavailable."],
+      alert: ["The version could not be read."],
       buttons: ["Try again"],
     },
     retried: {
       titles: ["About"],
-      values: ["Nolishido Core", "0.5.0", "com.nolishido.shell"],
+      values: ["Nolishido Core", "0.5.0"],
       status: [],
       alert: [],
       buttons: [],

@@ -366,7 +366,7 @@ const notice = (
     };
   });
 
-/** One group with one item, the current one; a text that a state does not draw is given as it is. */
+/** Two groups of one item each, the first one current; a text that a state does not draw is given as it is. */
 const sidebarProps = (text: Text, texts: Partial<FrameTexts>) => ({
   brandName: text("brandName"),
   groups: [
@@ -374,6 +374,11 @@ const sidebarProps = (text: Text, texts: Partial<FrameTexts>) => ({
       id: "group",
       label: text("group"),
       items: [{ id: "item", label: text("item"), icon: "info", href: "#item" }],
+    },
+    {
+      id: "second-group",
+      label: text("secondGroup"),
+      items: [{ id: "second-item", label: text("secondItem"), icon: "info", href: "#item" }],
     },
   ],
   current: "item",

@@ -37,6 +37,8 @@ const SAMPLES: ReadonlyMap<string, string> = new Map([
   ["retry", "Try again"],
   ["brandName", "Town Library"],
   ["item", "Loans"],
+  ["secondGroup", "Desk"],
+  ["secondItem", "Returns"],
   ["navigation", "Sections"],
   ["toggleSidebar", "Toggle sidebar"],
   ["skipToContent", "Skip to content"],

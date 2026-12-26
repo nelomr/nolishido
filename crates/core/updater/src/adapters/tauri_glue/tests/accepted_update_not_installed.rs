@@ -87,7 +87,7 @@ impl UpdateInstaller for FailingInstaller {
 
     fn install(&self, _artifact: CheckedArtifact) -> Result<(), UpdateInstallError> {
         self.install_tried.store(true, Ordering::SeqCst);
-        Err(UpdateInstallError::Plugin("another key".to_owned()))
+        Err(tauri_plugin_updater::Error::InvalidUpdaterFormat.into())
     }
 }
 

@@ -21,8 +21,16 @@ context, its tray icons and its own plugins and state.
   `app_info`, which returns `version`, `identifier` and `productName`, and `report_ui_error`.
 - **Errors of a window.** `report_ui_error` writes an error that the page did not handle to the log, with its
   kind, its source and its place, and no field for its message.
-- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping the current file and the last 5. It
-  has no filter by target.
+- **Logging.** Logs go to the app log directory only, rotated at 5 MiB, keeping the current file and the last 5.
+- **Only your records and those of the core in the log.** The log takes the records of the `nolishido` crates and of
+  the crate of your app, and leaves out those of any other at every level, Tauri's included: a network crate can write
+  there the hosts that the app asks. The crate of a record is its target up to the first `::`. It is taken when that is
+  `nolishido` or the name of your package (with `-` read as `_`), alone or followed by `_`: `my-app` also takes
+  `my_app_lib`. A library or binary of yours whose name does not begin that way is left out. So is a line that a page
+  writes with the `log` command of `tauri-plugin-log`: its target is `webview`, or begins with `webview::`.
+  `run_with`, `run_with_extension` and `build_shell_with_extension` take the name of your package from the Tauri
+  context. If you register the log plugin yourself, `logging::log_plugin_for` takes that name, and
+  `logging::log_plugin` takes the records of the `nolishido` crates alone.
 - **Extension hook.** `run_with_extension` registers the app's Tauri plugins and managed state, and
   refuses a name or type that is already taken.
 
@@ -155,17 +163,17 @@ fn busy(app: &tauri::AppHandle) -> tauri::Result<()> {
 
 The full reference is on [docs.rs](https://docs.rs/nolishido-shell).
 
-| Module                       | Main items                                                                                      |
-| ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| crate root                   | `run_with`, `run_with_extension`, `build_shell`, `build_shell_with_extension`, `ShellExtension` |
-| `extension`                  | `ShellExtension` (`plugin`, `manage`), `ExtensionRefusal` (`PluginNameTaken`, `StateTypeTaken`) |
-| `tray_icons`                 | `StateIcons`, `TrayIcons` (`template` and `contrast` sets)                                      |
-| `tray_state`                 | `TrayState` (six states, `ALL`, `as_str`, `label`, `icon_file`), `tooltip`                      |
-| `tray`                       | `install_tray`, `set_tray_state`                                                                |
-| `window_state`               | `restore_main_window`, `save_main_window`, `track_main_window`, `save_tracked_main_window`      |
-| `window_geometry`            | Pure geometry: `decode`, `encode`, `select_display`, `fit_to_work_area`, `plan_restore`         |
-| `window_events`              | `on_run_event`, `on_menu_event`, `focus_main_window`                                            |
-| `single_instance`, `logging` | `single_instance::plugin`, `logging::log_plugin`, `logging::log_startup`                        |
+| Module                       | Main items                                                                                          |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| crate root                   | `run_with`, `run_with_extension`, `build_shell`, `build_shell_with_extension`, `ShellExtension`     |
+| `extension`                  | `ShellExtension` (`plugin`, `manage`), `ExtensionRefusal` (`PluginNameTaken`, `StateTypeTaken`)     |
+| `tray_icons`                 | `StateIcons`, `TrayIcons` (`template` and `contrast` sets)                                          |
+| `tray_state`                 | `TrayState` (six states, `ALL`, `as_str`, `label`, `icon_file`), `tooltip`                          |
+| `tray`                       | `install_tray`, `set_tray_state`                                                                    |
+| `window_state`               | `restore_main_window`, `save_main_window`, `track_main_window`, `save_tracked_main_window`          |
+| `window_geometry`            | Pure geometry: `decode`, `encode`, `select_display`, `fit_to_work_area`, `plan_restore`             |
+| `window_events`              | `on_run_event`, `on_menu_event`, `focus_main_window`                                                |
+| `single_instance`, `logging` | `single_instance::plugin`, `logging::log_plugin`, `logging::log_plugin_for`, `logging::log_startup` |
 
 ## Behaviour and configuration
 

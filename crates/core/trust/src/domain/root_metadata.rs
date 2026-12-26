@@ -173,7 +173,7 @@ pub(crate) fn threshold_reachable(role: &RoleKeys) -> bool {
 }
 
 /// Root metadata signed by a threshold of its own `root` keys; built only by the verifier.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct VerifiedRoot {
     id: TrustRootId,
     version: Version,

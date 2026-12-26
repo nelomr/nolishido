@@ -4,11 +4,11 @@
 
 //! One step of the root chain: the primary root rotated to the next root metadata version.
 
-use nolishido_trust::{Digest, SignatureAlgorithm, TrustError, TrustRoots};
+use nolishido_trust::{Digest, SignatureAlgorithm, TrustError, TrustRoots, VerifiedRoot};
 
 /// Rotates the primary root of `roots` to the root metadata N+1 that `envelope` carries, with
-/// `TrustRoots::rotate` and the primary root's trust root id; a refused rotation leaves `roots`
-/// unchanged.
+/// `TrustRoots::rotate` and the primary root's trust root id, and gives the root that it replaced;
+/// a refused rotation leaves `roots` unchanged.
 ///
 /// # Errors
 ///
@@ -18,8 +18,8 @@ pub(super) fn rotate_primary(
     envelope: &[u8],
     algorithms: &[&dyn SignatureAlgorithm],
     digest: &dyn Digest,
-) -> Result<(), TrustError> {
-    let primary = roots.primary().root().id().clone();
-    roots.rotate(&primary, envelope, algorithms, digest)?;
-    Ok(())
+) -> Result<VerifiedRoot, TrustError> {
+    let replaced = roots.primary().root().clone();
+    roots.rotate(replaced.id(), envelope, algorithms, digest)?;
+    Ok(replaced)
 }

@@ -16,6 +16,7 @@ use super::super::super::root_chain_json::chain_file_bytes;
 use super::super::fake_signing::FAKE_ALGORITHMS;
 use super::super::glue_state::TrustState;
 use super::super::recorded_warnings::warnings_of;
+use super::super::root_versions::root_versions;
 use super::super::signed_root::root_envelope;
 use super::super::started_trust::{started, trusted_version};
 use super::walk_and_keep;
@@ -138,6 +139,22 @@ fn rotation_stays_trusted_when_the_chain_file_cannot_be_written() {
         trusted_version(&started(&chain_path)),
         1,
         "with no chain file written, the next start must trust the embedded root"
+    );
+}
+
+#[test]
+fn rotation_is_in_force_when_the_chain_file_cannot_be_written() {
+    let directory = TempDir::new().expect("a temporary directory");
+    let chain_path = unwritable_chain_path(&directory);
+    let mut trust = started(&chain_path);
+    let source = ServedRootTwo { after: || Ok(None) };
+
+    let _ = walked(&mut trust, &source, &chain_path);
+
+    assert_eq!(
+        root_versions(&trust.published.current()),
+        (2, vec![1]),
+        "the other parts of the app must have the root version rotated to, with the one it replaced"
     );
 }
 

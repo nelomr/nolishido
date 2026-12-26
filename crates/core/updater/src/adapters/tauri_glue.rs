@@ -4,16 +4,24 @@
 
 //! The updater glue plugin: it checks for an update at setup and then again while the app runs,
 //! sooner after a failed check, logs every failure, tells the user when no check is confirmed for
-//! long, and exposes no command.
+//! long, and exposes no command. Its setup also loads the trust roots and manages [`RootChain`], so
+//! the plugins that need it are registered after this one. [`RootChain::newest`] blocks, and who
+//! takes metadata with the roots judges their expiry.
 
 mod artifact_download;
 #[cfg(test)]
 mod fake_signing;
 mod glue_state;
+mod published_roots;
+#[cfg(test)]
+mod really_signed_root;
 #[cfg(test)]
 mod recorded_warnings;
 mod release_confirmation;
+mod root_chain;
 mod root_chain_keeping;
+#[cfg(test)]
+mod root_versions;
 #[cfg(test)]
 mod signed_release;
 #[cfg(test)]
@@ -42,6 +50,7 @@ use tauri::plugin::{Builder, TauriPlugin};
 use tauri::{AppHandle, Manager, Runtime, async_runtime};
 
 use glue_state::GlueState;
+pub use root_chain::RootChain;
 use system_clock::SystemClock;
 use update_check::check_once;
 use update_check_error::UpdateCheckError;
@@ -57,25 +66,31 @@ const E2E_TEST_BUILD_MARKER: &str = "nolishido-updater-e2e-test-build";
 
 /// The updater glue plugin, registered by the app with its `config` after the updater and dialog
 /// plugins; it exposes no command.
+///
+/// Its setup manages [`RootChain`], which gives the trust roots of the app to its other plugins:
+/// register those that need it after this one. When the embedded root does not verify or the app
+/// has no data directory, nothing is managed, the reason is logged and the app starts.
+///
+/// [`RootChain::newest`] blocks: call it from a blocking task. The roots given may have expired: who
+/// takes metadata with them judges it.
 #[must_use]
 pub fn init<R: Runtime>(config: UpdaterConfig) -> TauriPlugin<R> {
     Builder::new("nolishido-updater")
         .setup(move |app, _api| {
             #[cfg(nolishido_updater_e2e)]
             log::warn!("{E2E_TEST_BUILD_MARKER}");
-            async_runtime::spawn(run_checks(app.clone(), config));
+            if let Some(state) = started_state(app, config) {
+                app.manage(RootChain::new(Arc::clone(&state)));
+                async_runtime::spawn(run_checks(app.clone(), state));
+            }
             Ok(())
         })
         .build()
 }
 
-/// Loads the trust roots once, then checks at once and again after each wait that the run of checks
-/// gives, and tells the user what it says. A version the user declines is not offered again until
-/// the next start.
-async fn run_checks<R: Runtime>(app: AppHandle<R>, config: UpdaterConfig) {
-    let Some(state) = started_state(&app, config).await else {
-        return;
-    };
+/// Checks at once and again after each wait that the run of checks gives, and tells the user what it
+/// says. A version the user declines is not offered again until the next start.
+async fn run_checks<R: Runtime>(app: AppHandle<R>, state: Arc<GlueState>) {
     let mut declined = BTreeSet::new();
     let mut run = CheckRun::default();
     loop {
@@ -109,39 +124,24 @@ fn random_number() -> u64 {
 }
 
 /// The glue state built from `config`, `None` (logged) when the updater cannot start.
-async fn started_state<R: Runtime>(
-    app: &AppHandle<R>,
-    config: UpdaterConfig,
-) -> Option<Arc<GlueState>> {
+fn started_state<R: Runtime>(app: &AppHandle<R>, config: UpdaterConfig) -> Option<Arc<GlueState>> {
     let directory = app
         .path()
         .app_data_dir()
-        .inspect_err(|error| log::error!("updater not started: no app data directory: {error}"))
+        .inspect_err(|_| log::error!("updater not started: no app data directory"))
         .ok()?;
     let running_version = app.package_info().version.to_string();
     if ReleaseVersion::parse(&running_version).is_none() {
         log::warn!("the running version is not MAJOR.MINOR.PATCH, so no update will be offered");
     }
-    let prompt = GlueState::prompt_or_dialog(config.prompt, app);
-    let loaded = async_runtime::spawn_blocking(move || {
-        GlueState::load(
-            config.release_location,
-            &config.embedded_root,
-            &directory,
-            running_version,
-            prompt,
-        )
-    })
-    .await;
-    match loaded {
-        Ok(Ok(state)) => Some(Arc::new(state)),
-        Ok(Err(error)) => {
-            log::error!("updater not started: {error}");
-            None
-        }
-        Err(error) => {
-            log::error!("updater not started: {error}");
-            None
-        }
-    }
+    GlueState::load(
+        config.release_location,
+        &config.embedded_root,
+        &directory,
+        running_version,
+        GlueState::prompt_or_dialog(config.prompt, app),
+    )
+    .inspect_err(|error| log::error!("updater not started: {error}"))
+    .ok()
+    .map(Arc::new)
 }

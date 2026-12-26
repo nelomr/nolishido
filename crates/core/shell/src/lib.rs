@@ -6,6 +6,7 @@
 
 mod commands;
 pub mod extension;
+mod logged_crates;
 pub mod logging;
 pub mod single_instance;
 pub mod tray;
@@ -38,6 +39,9 @@ pub fn build_shell<R: tauri::Runtime>(
 
 /// Runs the shell with the given Tauri context and tray icon set.
 ///
+/// The log takes only the records of the `nolishido` crates and of the crate of the app, which the
+/// context names. Those of any other crate are left out at every level.
+///
 /// # Errors
 ///
 /// Returns the Tauri error when the application fails to start.
@@ -49,13 +53,14 @@ pub fn run_with(
 }
 
 /// Registers the shell's managed state, plugins and setup on the builder and returns it with the
-/// registrations seeded from them.
+/// registrations seeded from them. The log also takes the records of the crate `app_crate`.
 fn shell_builder<R: tauri::Runtime>(
     builder: tauri::Builder<R>,
+    app_crate: &str,
     tray_icons: tray_icons::TrayIcons,
 ) -> (tauri::Builder<R>, extension::Registrations) {
     let single_instance = single_instance::plugin::<R>();
-    let log = logging::log_plugin::<R>();
+    let log = logging::log_plugin_for::<R>(app_crate);
     let names = [
         tauri::plugin::Plugin::name(&single_instance),
         tauri::plugin::Plugin::name(&log),
@@ -75,6 +80,9 @@ fn shell_builder<R: tauri::Runtime>(
 
 /// Builds the shell with an app extension that registers plugins and state.
 ///
+/// The log takes only the records of the `nolishido` crates and of the crate of the app, which the
+/// context names. Those of any other crate are left out at every level.
+///
 /// # Errors
 ///
 /// Returns [`tauri::Error::Setup`] wrapping an [`extension::ExtensionRefusal`] when the extension
@@ -90,7 +98,8 @@ where
     R: tauri::Runtime,
     E: FnOnce(ShellExtension<R>) -> ShellExtension<R>,
 {
-    let (builder, registrations) = shell_builder(builder, tray_icons);
+    let (builder, registrations) =
+        shell_builder(builder, context.package_info().crate_name, tray_icons);
     let (builder, registrations) =
         extension(ShellExtension::new(builder, registrations)).into_parts();
     if let Some(refusal) = registrations.into_refusal() {
@@ -102,6 +111,9 @@ where
 }
 
 /// Runs the shell with an app extension that registers plugins and state.
+///
+/// The log takes only the records of the `nolishido` crates and of the crate of the app, which the
+/// context names. Those of any other crate are left out at every level.
 ///
 /// # Errors
 ///

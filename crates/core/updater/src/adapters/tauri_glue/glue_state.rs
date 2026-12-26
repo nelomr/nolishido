@@ -7,14 +7,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use nolishido_trust::{
     AwsLcEd25519, AwsLcMlDsa65, AwsLcSha256, SignatureAlgorithm, Timestamp, TrustRoots,
+    VerifiedRoot,
 };
 use tauri::{AppHandle, Runtime};
 
 use super::super::dialog_update_prompt::DialogUpdatePrompt;
 use super::super::file_root_chain_file::FileRootChainFile;
 use super::super::file_update_record::FileUpdateRecord;
-use super::super::root_chain_loading::load_trust_roots;
-use crate::domain::{ReleaseLocation, UpdateRecord, UpdaterError};
+use super::super::root_chain_loading::{LoadedRoots, loaded_roots};
+use super::published_roots::PublishedRoots;
+use crate::domain::{ReleaseLocation, UpdateRecord, UpdaterError, VerifiedRoots};
 use crate::ports::UpdatePrompt;
 
 /// The signature algorithms every release document is verified with.
@@ -42,11 +44,14 @@ impl KeptFiles {
     }
 }
 
-/// The trusted roots, the chain envelopes accepted after the embedded root, in order, and the
-/// update record: the one in memory is used, and its file serves the next start.
+/// The trusted roots, those they replaced, oldest first, the chain envelopes accepted after the
+/// embedded root, in order, the snapshot that the other parts of the app read, and the update
+/// record: the one in memory is used, and its file serves the next start.
 pub(super) struct TrustState {
     pub(super) roots: TrustRoots,
+    pub(super) earlier: Vec<VerifiedRoot>,
     pub(super) chain: Vec<Vec<u8>>,
+    pub(super) published: Arc<PublishedRoots>,
     /// `None` until the count begins, when no record was read at the start.
     pub(super) record: Option<UpdateRecord>,
     /// Whether the file of the record was there at the start and could not be read.
@@ -65,22 +70,29 @@ impl TrustState {
         files: &KeptFiles,
         algorithms: &[&dyn SignatureAlgorithm],
     ) -> Result<Self, UpdaterError> {
-        let (roots, chain) =
-            load_trust_roots(embedded_root, &files.chain, algorithms, &AwsLcSha256)?;
+        let LoadedRoots {
+            roots,
+            earlier,
+            chain,
+        } = loaded_roots(embedded_root, &files.chain, algorithms, &AwsLcSha256)?;
+        let published = PublishedRoots::new(VerifiedRoots::new(roots.clone(), earlier.clone()));
         let read = files
             .record
             .read()
-            .inspect_err(|error| log::warn!("update record not read: {error}"));
+            .inspect_err(|error| log::warn!("update record not read: {}", error.kind()));
         Ok(Self {
             roots,
+            earlier,
             chain,
+            published: Arc::new(published),
             record_unreadable: read.is_err(),
             record: read.unwrap_or_default(),
         })
     }
 }
 
-/// What the glue keeps between checks; the trust state sits in one mutex, held for a whole check.
+/// What the glue keeps between checks; the trust state sits in one mutex, held for a whole check
+/// or request for the newest roots, so one walk runs at a time.
 pub(super) struct GlueState {
     pub(super) trust: Mutex<TrustState>,
     pub(super) location: ReleaseLocation,

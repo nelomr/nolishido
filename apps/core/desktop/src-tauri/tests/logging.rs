@@ -108,7 +108,7 @@ fn rotation_bounds_disk_use() -> TestResult {
     let padding = "x".repeat(LINE_PADDING);
     let lines = 31 * MIB / u64::try_from(LINE_PADDING)?;
     for index in 0..lines {
-        log::info!("rotation probe {index} {padding}");
+        log::info!(target: "nolishido_shell_desktop", "rotation probe {index} {padding}");
     }
     log::logger().flush();
 

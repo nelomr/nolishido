@@ -4,6 +4,7 @@ test_tool = "nextest"
 all_features = true
 # Logic files only; each later mutation task adds its own logic files to this list.
 examine_globs = [
+  "crates/core/shell/src/logged_crates.rs", # tested by the app: add `--test-package nolishido-shell-desktop`
   "crates/core/shell/src/ui_error_report.rs",
   "crates/core/trust/src/adapters/envelope_json.rs",
   "crates/core/trust/src/domain/pae.rs",
@@ -163,7 +164,11 @@ examine_globs = [
   "crates/core/updater/src/adapters/limited_http_client.rs",
   "crates/core/updater/src/adapters/tauri_glue/artifact_download.rs",
   "crates/core/updater/src/adapters/tauri_glue/root_chain_keeping.rs",
+  "crates/core/updater/src/adapters/tauri_glue/root_chain.rs",
+  "crates/core/updater/src/adapters/tauri_glue/published_roots.rs",
   "crates/core/updater/src/adapters/tauri_glue/release_confirmation.rs",
+  "crates/core/updater/src/adapters/tauri_glue/update_check_error.rs",
+  "crates/core/updater/src/adapters/tauri_glue/update_install_error.rs",
   "crates/core/updater/src/adapters/tauri_glue/update_offer.rs",
   "crates/core/updater/src/adapters/tauri_glue/update_response.rs",
   "crates/core/engine/src/domain/admitted_text.rs",

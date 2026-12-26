@@ -11,6 +11,7 @@ apps/core/desktop/src/    neutral shell: the frontend of the desktop app
   features/about/ the one screen: ports/, adapters/ (`invoke`), composables/, containers/,
                   components/ (with about-texts.ts)
 packages/core/ui/src/     @nolishido/ui: presentational components and styles (no Tauri, no stores)
+  blocks/         the blocks that draw data: text, fields, table
 the closed-source official Nolishido app builds on this core
 ```
 
@@ -23,7 +24,11 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   emit events; they never call a port, read stores or hold business rules. Containers connect data to them.
 - **Atomic design** in `@nolishido/ui`: atoms (button, icon, text input, text area, status badge) →
   molecules (field row, screen header, select, radio list, notice, load notice), and the frame of a window
-  with its sidebar.
+  with its sidebar. Over the molecules, in `blocks/`, are the blocks that draw data.
+- **Blocks**: `TextBlock`, `FieldsBlock` and `TableBlock` are presentational like the rest. They draw values as
+  they came, and the app chooses the block and orders, pages and formats the data. A block that orders or
+  pages asks by an event and draws what it is given. No type of a library that they use is public. Their
+  contract is in the [README](../../packages/core/ui/README.md#blocks).
 - **State**: Pinia for UI and session state; Pinia Colada for async data from a port.
 - `<script setup lang="ts">`, typed props and emits, no Options API, no `any`.
 - A component holds no literal copy: it takes its texts as props. A feature declares the type of its texts,
@@ -57,7 +62,7 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   ([`tokens.css`](../../packages/core/ui/src/styles/tokens.css), the normative values); the components are
   built on them.
 - `@nolishido/ui` holds the tokens, the base styles, two fonts served from its own files, the atoms and
-  molecules of screens and forms, and the window frame with its sidebar. Its
+  molecules of screens and forms, the blocks that draw data, and the window frame with its sidebar. Its
   [README](../../packages/core/ui/README.md) describes each one.
 - **Cascade layers**: `nolishido.tokens`, `nolishido.base` and `nolishido.components`, from the weakest to
   the strongest. `tokens.css`, `base.css` and each `<style scoped>` begin with that order, so it does not
@@ -90,8 +95,9 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
 
 ## Logic in `.ts`
 
-- A `.vue` file gets no type check: its logic is in `.ts`, and it holds props and calls. A test that draws a
-  component fails on a warning of Vue, as for a missing or wrong prop.
+- A `.vue` file holds props and calls; its logic is in `.ts`. `vp check` does not type the `.vue` files. Those
+  of `@nolishido/ui` are typed by `vue-tsc` in the build of its declarations, which a test of `vp test` runs.
+  A test that draws a component fails on a warning of Vue, as for a missing or wrong prop.
 - A composable holds listeners and state; what it decides is a plain function beside it, which a test calls.
 
 ## TypeScript conventions

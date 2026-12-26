@@ -1,5 +1,91 @@
 # Changelog
 
+## 0.6.1 (2026-12-26)
+
+### Features
+
+- ship type declarations with @nolishido/ui
+- put the hint of a field one press away, and draw options with no box
+- give the other parts of an app its trust roots
+- keep the records of other crates out of the log
+- name the app in its dialogs and its tray, and show less in About
+
+#### Give the app its trust roots, and close the log to other crates
+
+The plugin of `nolishido-updater` now manages `RootChain`, so the other plugins of an app, registered after it, have
+the trust roots. `RootChain::in_force` gives those that judge now, and the earlier ones, with no network.
+`RootChain::newest` asks the release location for the newest ones and fails when it cannot tell that they are the
+newest. It blocks: call it from a blocking task. New with them are the types `VerifiedRoots` and `NewestRootsError`.
+`TrustRoot`, `TrustRoots` and `VerifiedRoot` of `nolishido-trust` can be cloned.
+
+The log of `nolishido-shell` no longer has the records of other crates, at any level, Tauri's included: it takes those
+of the `nolishido` crates and of the crate of the app. A line that a page writes with the `log` command of
+`tauri-plugin-log` has the target `webview`, or one that begins with `webview::`, so it is left out too. `log_plugin`
+takes the records of the `nolishido` crates alone; the new `log_plugin_for` also takes those of the crate that it is
+given.
+
+`nolishido-updater` logs its failures in its own words, by kind, so the log holds no text of the release host, no path
+and no text of the system.
+
+#### Put the hint of a field one press away
+
+`TextInput` can keep its hint behind a button: give the button a name with the new prop `hintLabel`. The new
+prop `labelAfter` adds words of the app to the label, such as `(optional)`, and the new slot `hint` draws a
+hint with parts of its own. `ScreenHeader` takes `describedBy`, the ids of texts that describe its title.
+
+Some parts look different, with nothing to change in an app:
+
+- `RadioList` draws no box around an option, and puts the second line beside the title where there is room.
+  The rows reach a little out at each side, so that the radios are in line with the text around the list.
+- `SelectField` draws the chosen option with the weight of the others, and its list is as wide as its longest
+  option, up to the room of the window, not 24rem.
+- `AppNotice` is as wide as what it says, up to the width of its place, not 40rem. A class of the app with a
+  `max-width` still sets one.
+
+#### Ship the type declarations of the UI package
+
+`@nolishido/ui` ships type declarations, so an editor and `vue-tsc` know the props, events, slots and exposed
+methods of each component, with what each prop is for. The type check of an app can now report a wrong value
+of a prop, a missing required prop or a method that is not exposed, which it let pass before. The sources
+still ship and are still what an app imports.
+
+The declarations need `moduleResolution: "bundler"`; with `nodenext` they do not resolve.
+
+### Fixes
+
+- keep the title of a screen in its place
+- keep the label of a field in the document, and the help in its line
+- tell the failures of an update in our own words in the log
+
+#### Draw field rows with no line
+
+A `FieldRow` has less space over and under it and no line under it, so the rows of a list are closer. The line
+between two groups of a collapsed sidebar is now of the family of the sidebar (`--color-sidebar-tick` is
+`#93a0a2`), with more contrast. There is nothing to change in an app; a look that sets its own value keeps it.
+
+#### Keep the title of a screen in its place
+
+The title of `ScreenHeader` is in the same place with nothing, a note or a control beside it, also when a
+control wraps under it. A header with nothing beside its title is 4 px higher.
+
+#### Name the app in its tray
+
+The items of the tray menu are `Show <product name>` and `Quit <product name>`, and the tooltip of the tray at
+rest is the product name alone. `tooltip` of `nolishido-shell` gives that name alone for `TrayState::Idle`; the
+other states are as they were.
+
+#### Name the app when it offers an update
+
+The dialog that offers an update names the app and the version, and says that the app restarts when the
+download ends; the notes of the release follow, as before. When an accepted update is not installed, the dialog
+says that the app will offer that version again, and where to get the latest one if this happens again.
+
+#### Show the name and the version in About
+
+The About screen of the Nolishido Core app has the name of the app as its heading and the version under it.
+It no longer shows the identifier, nor the label `Product`. When it cannot read them, it says that the version
+could not be read.
+
 ## 0.6.0 (2026-12-25)
 
 ### Breaking Changes

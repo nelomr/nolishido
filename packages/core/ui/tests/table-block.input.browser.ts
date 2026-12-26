@@ -2,8 +2,8 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-// The order of a table, asked for by a press and by keys that the browser itself takes. It runs only
-// with `test:page`, which opens the Chrome that takes them.
+// The order of a table, asked for by a press and by keys that the browser itself takes, and a long
+// table scrolled by them. It runs only with `test:page`, which opens the Chrome that takes them.
 import { expect, test } from "vite-plus/test";
 import { commands, page } from "vite-plus/test/browser";
 import { h, nextTick, shallowRef } from "vue";
@@ -157,4 +157,49 @@ test("With the keyboard", async () => {
     ],
     rows: ["Globe", "Atlas"],
   });
+});
+
+/** The first 200 rows of 100,000, after a button. */
+const appWithALongTable = async (): Promise<HTMLElement> => {
+  await page.viewport(900, 700);
+  const rows = Array.from({ length: 200 }, (_row, index) => row(`Book ${index + 1}`, "Costa"));
+  return inPage(
+    () => [
+      h(AppButton, { label: "Borrow" }),
+      h(TableBlock, {
+        name: "Loans",
+        columns: COLUMNS.map(({ id, label, kind }) => ({ id, label, kind })),
+        rows,
+        total: { kind: "known", count: 100_000 },
+        texts: { empty: "No loans yet", waiting: "Not here yet" },
+      }),
+    ],
+    { width: "800px" },
+  );
+};
+
+/** What has the focus: its role and name, and whether a ring is drawn around it. */
+const focusedPlace = () => {
+  const element = document.activeElement ?? document.body;
+  const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(element);
+  const ringed = outlineStyle !== "none" && Number.parseFloat(outlineWidth) > 0;
+  return {
+    role: element.getAttribute("role"),
+    name: element.getAttribute("aria-label"),
+    seen: element.matches(":focus-visible") && (ringed || boxShadow !== "none"),
+  };
+};
+
+test("Scrolled with the keyboard", async () => {
+  const host = await appWithALongTable();
+
+  // A press before the table, so that the keys go to this page.
+  await pressOn(every("button", host)[0] ?? host);
+  await commands.pressKey("Tab");
+  const region = document.activeElement ?? document.body;
+  const focus = focusedPlace();
+  await commands.pressKey("PageDown");
+
+  expect(focus).toEqual({ role: "region", name: "Loans", seen: true });
+  await expect.poll(() => region.scrollTop).toBeGreaterThan(100);
 });

@@ -11,6 +11,8 @@ import type { TableCell } from "./table-columns.ts";
 defineProps<{
   /** The cells, in the order of the columns. The first one names its row. */
   cells: readonly TableCell[];
+  /** The words that say that the row has not come, when it has not. */
+  waiting?: string | undefined;
   /** The language of the data, when the app says it. */
   dataLang?: string | undefined;
 }>();
@@ -26,7 +28,11 @@ defineProps<{
       class="table-body-row__cell"
       :class="`table-body-row__cell--${cell.kind}`"
     >
-      <ValueText v-if="cell.value" :value="cell.value" :lang="dataLang || undefined" />
+      <template v-if="waiting !== undefined">
+        <span class="table-body-row__bar" aria-hidden="true"></span>
+        <span class="table-body-row__waiting" dir="auto">{{ waiting }}</span>
+      </template>
+      <ValueText v-else-if="cell.value" :value="cell.value" :lang="dataLang || undefined" />
     </component>
   </tr>
 </template>
@@ -36,6 +42,9 @@ defineProps<{
 
 @layer nolishido.components {
   .table-body-row__cell {
+    --table-body-row-bar-height: 10px;
+    --table-body-row-bar-number: 40px;
+
     padding-block: var(--space-2);
     padding-inline: 0 var(--space-4);
     border-bottom: var(--border-hair) solid var(--color-rule);
@@ -51,6 +60,31 @@ defineProps<{
   .table-body-row__cell--number {
     padding-inline-end: var(--space-5);
     text-align: end;
+    white-space: nowrap;
+  }
+
+  /* As high as a line of text, so that the row that comes takes the same room. */
+  .table-body-row__bar {
+    display: block;
+    width: 60%;
+    height: var(--table-body-row-bar-height);
+    margin-block: calc((1lh - var(--table-body-row-bar-height)) / 2);
+    background: var(--color-shell);
+  }
+
+  .table-body-row__cell--number .table-body-row__bar {
+    width: var(--table-body-row-bar-number);
+    margin-inline-start: auto;
+  }
+
+  .table-body-row__waiting {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    /* Out of flow at the end of its cell, it would otherwise stick out of the table. */
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 }

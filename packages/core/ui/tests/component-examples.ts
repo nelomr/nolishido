@@ -28,6 +28,7 @@ import {
   TableBlock,
   type TableColumn,
   type TableOrder,
+  type TableTotal,
   TextArea,
   TextBlock,
   TextInput,
@@ -57,7 +58,10 @@ export interface ComponentState {
 export interface ComponentExample {
   readonly component: string;
   readonly states: readonly ComponentState[];
-  /** The places of the texts that only name something, and so are not expected on the screen. */
+  /**
+   * The places of the texts that need not be on the screen: what only names something, and what is in
+   * a row that a long table may not draw.
+   */
   readonly namesOnly?: readonly string[];
 }
 
@@ -509,10 +513,18 @@ interface TableSample {
   readonly columns: readonly SampleColumn[];
   readonly rows: number;
   readonly order?: TableOrder;
+  /** The place of the first row that is here among all, for a table that lacks some. */
+  readonly first?: number;
+  readonly total?: TableTotal;
+  /** The words for a row that has not come, when some rows of the state have no place. */
+  readonly waiting?: string;
 }
 
 /** A table that is drawn whole; with an order, its columns can be ordered. */
-const tableBlock = (name: string, { columns, rows, order }: TableSample): ComponentState =>
+const tableBlock = (
+  name: string,
+  { columns, rows, order, waiting, ...part }: TableSample,
+): ComponentState =>
   state(name, TableBlock, (text) => ({
     name: text("tableName"),
     columns: columns.map(([id, kind]): TableColumn => ({
@@ -531,7 +543,11 @@ const tableBlock = (name: string, { columns, rows, order }: TableSample): Compon
       ),
     })),
     // A place is asked for only where its text is drawn.
-    texts: { empty: rows === 0 ? text("empty") : "No loans yet", waiting: "Not here yet" },
+    texts: {
+      empty: rows === 0 ? text("empty") : "No loans yet",
+      waiting: waiting === undefined ? "Not here yet" : text(waiting),
+    },
+    ...part,
     ...(order === undefined ? {} : { order }),
   }));
 
@@ -546,6 +562,23 @@ const SIX_COLUMNS: readonly SampleColumn[] = [
   ["due", "text", ["returnDay", "dayTwo", ["noDay", "missing"]]],
 ];
 
+/**
+ * The places of the rows of a long table. It draws those in sight and no other, so none of these is
+ * expected on the screen.
+ */
+const LONG_ROW_PLACES = ["longBookOne", "longBookTwo", "longCopiesOne", "longCopiesTwo"];
+const LONG_WAITING = "longWaiting";
+
+const longTable = (name: string, part: Omit<TableSample, "columns" | "waiting">): ComponentState =>
+  tableBlock(name, {
+    columns: [
+      ["title", "text", ["longBookOne", "longBookTwo"]],
+      ["copies", "number", ["longCopiesOne", "longCopiesTwo"]],
+    ],
+    waiting: LONG_WAITING,
+    ...part,
+  });
+
 const TABLE_STATES: readonly ComponentState[] = [
   tableBlock("with two columns and three rows", { columns: [TITLES, COPIES], rows: 3 }),
   tableBlock("with six columns and ten rows", { columns: SIX_COLUMNS, rows: 10 }),
@@ -556,6 +589,14 @@ const TABLE_STATES: readonly ComponentState[] = [
     order: { column: "title", direction: "ascending" },
   }),
   tableBlock("whole, with 200 rows", { columns: [TITLES, COPIES], rows: 200 }),
+  longTable("with 1,000 rows, all given", { rows: 1000 }),
+  longTable("with 200 rows of 100,000", { rows: 200, total: { kind: "known", count: 100_000 } }),
+  longTable("with a total that is not known", { rows: 100, total: { kind: "unknown" } }),
+  longTable("with rows that wait", {
+    rows: 100,
+    first: 100,
+    total: { kind: "known", count: 1000 },
+  }),
   tableBlock("with a text of four lines", {
     columns: [TITLES, ["summary", "text", ["fourLines", "shortSummary"]]],
     rows: 2,
@@ -624,8 +665,12 @@ export const EXAMPLES: readonly ComponentExample[] = [
     ],
   },
   { component: "TextBlock", states: textStates },
-  // The name of a table is read, and need not be on the screen.
-  { component: "TableBlock", namesOnly: ["tableName"], states: TABLE_STATES },
+  {
+    component: "TableBlock",
+    // The name of a table is read, and need not be on the screen.
+    namesOnly: ["tableName", ...LONG_ROW_PLACES, LONG_WAITING],
+    states: TABLE_STATES,
+  },
   {
     component: "FieldsBlock",
     states: [

@@ -10,6 +10,7 @@ import type { BrowserCommand } from "vite-plus/test/node";
 /** What Chrome needs to know of each key that a test can send. */
 const KEYS = {
   Tab: { key: "Tab", code: "Tab", windowsVirtualKeyCode: 9 },
+  PageDown: { key: "PageDown", code: "PageDown", windowsVirtualKeyCode: 34 },
   // A key that writes a character, or presses a button, says which text it gives.
   Space: { key: " ", code: "Space", windowsVirtualKeyCode: 32, text: " " },
   Enter: { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, text: "\r" },

@@ -63,7 +63,7 @@ const sign = computed(() => orderSign(props.direction));
     font-size: var(--text-xs);
     font-weight: var(--weight-medium);
     text-align: start;
-    vertical-align: baseline;
+    vertical-align: bottom;
   }
 
   .table-head-cell:last-child {
@@ -76,17 +76,20 @@ const sign = computed(() => orderSign(props.direction));
     white-space: nowrap;
   }
 
+  /* Every name is a line of one height, with a button or not, so that the names share a line. */
   .table-head-cell__name {
-    display: inline-block;
+    display: flex;
+    align-items: center;
     min-width: var(--table-head-cell-min);
+    min-height: var(--target-min);
+  }
+
+  .table-head-cell--number .table-head-cell__name {
+    justify-content: flex-end;
   }
 
   .table-head-cell__order {
-    display: inline-flex;
-    /* The name gives the baseline of the button, also with the sign before it. */
-    align-items: baseline;
     gap: var(--space-1);
-    min-height: var(--target-min);
     padding: 0;
     border: 0;
     background: none;
@@ -98,7 +101,7 @@ const sign = computed(() => orderSign(props.direction));
   }
 
   .table-head-cell--number .table-head-cell__order {
-    justify-content: flex-end;
+    margin-inline-start: auto;
   }
 
   /* The name ends where its numbers end, so the sign goes before it. */
@@ -111,7 +114,6 @@ const sign = computed(() => orderSign(props.direction));
   }
 
   .table-head-cell__sign {
-    align-self: center;
     color: var(--color-ink-3);
     transition: color var(--duration-state) var(--ease-state);
   }

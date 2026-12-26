@@ -61,7 +61,7 @@ const WITH_A_BUTTON = await modulesOf("AppButton");
 const WITH_A_TABLE = await modulesOf("TableBlock");
 
 /** What a table is built on, which an app that draws one has. */
-const BUILT_ON = ["table-core", "vue-table"];
+const BUILT_ON = ["table-core", "virtual-core", "vue-table", "vue-virtual"];
 
 test("App that draws no table", () => {
   const inTheTableApp = tablePackages(WITH_A_TABLE);

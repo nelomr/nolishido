@@ -109,6 +109,11 @@ const SAMPLES: ReadonlyMap<string, string> = new Map([
   ["readerOne", "M. Costa"],
   ["readerTwo", "A. Reyes"],
   ["dayTwo", "Monday"],
+  ["longBookOne", "Around the World in Eighty Days"],
+  ["longBookTwo", "The Mysterious Island"],
+  ["longCopiesOne", "12"],
+  ["longCopiesTwo", "3"],
+  ["longWaiting", "Not here yet"],
   ["empty", "No loans yet"],
   [
     "fourLines",

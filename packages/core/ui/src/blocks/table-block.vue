@@ -6,7 +6,7 @@
 
 <script setup lang="ts">
 import { tableFeatures, useTable } from "@tanstack/vue-table";
-import { computed } from "vue";
+import { computed, useTemplateRef } from "vue";
 
 import TableBlockView from "./table-block-view.vue";
 import {
@@ -18,6 +18,8 @@ import {
   type TableTotal,
 } from "./table-columns.ts";
 import { nextOrder, type TableOrder } from "./table-order.ts";
+import { type DrawnRow, isDrawnWhole, rowsAt, rowsCovered, rowsSaid } from "./table-window.ts";
+import { useRowRequests, useTableWindow } from "./use-table-window.ts";
 
 const props = defineProps<{
   /** The name of the table, which is read. */
@@ -52,18 +54,62 @@ const table = useTable({
 });
 
 const rows = computed(() =>
-  table
-    .getRowModel()
-    .rows.map((row) => ({ id: row.id, cells: cellsOf(row.original, props.columns) })),
+  table.getRowModel().rows.map((row) => ({
+    key: row.id,
+    cells: cellsOf(row.original, props.columns),
+  })),
+);
+
+const here = computed(() => ({ first: props.first ?? 0, count: rows.value.length }));
+const allRows = computed<TableTotal>(
+  () => props.total ?? { kind: "known", count: here.value.first + here.value.count },
+);
+// Once long, it stays long: drawn whole again, it would move under who reads it.
+const long = computed<boolean>(
+  (before) => before === true || !isDrawnWhole(here.value, allRows.value),
+);
+const count = computed(() =>
+  long.value ? rowsCovered(here.value, allRows.value) : rows.value.length,
+);
+
+const view = useTemplateRef("view");
+const region = (): HTMLElement | null => view.value?.region ?? null;
+const sight = useTableWindow({
+  region,
+  head: () => view.value?.head ?? null,
+  long: () => long.value,
+  count: () => count.value,
+});
+useRowRequests({
+  window: sight,
+  region,
+  order: () => props.order,
+  rows: () => (long.value ? { here: here.value, total: allRows.value } : undefined),
+  ask: (range) => emit("askRange", range),
+});
+
+const drawn = computed<readonly DrawnRow[]>(() =>
+  long.value
+    ? rowsAt(
+        sight.places.value,
+        { first: here.value.first, rows: rows.value },
+        props.columns,
+        props.texts.waiting,
+      )
+    : rows.value,
 );
 </script>
 
 <template>
   <TableBlockView
+    ref="view"
     :name="name"
     :columns="columns"
-    :rows="rows"
-    :empty="texts.empty"
+    :rows="drawn"
+    :empty="count === 0 ? texts.empty : undefined"
+    :row-count="long ? rowsSaid(allRows) : undefined"
+    :spaces="long ? sight.spaces.value : undefined"
+    :measure="long ? sight.measure : undefined"
     :order="order"
     :data-lang="dataLang"
     @press="(column: string) => emit('askOrder', nextOrder(order, column))"

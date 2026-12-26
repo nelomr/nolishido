@@ -4,6 +4,7 @@ test_tool = "nextest"
 all_features = true
 # Logic files only; each later mutation task adds its own logic files to this list.
 examine_globs = [
+  "crates/core/shell/src/logged_crates.rs", # tested by the app: add `--test-package nolishido-shell-desktop`
   "crates/core/shell/src/ui_error_report.rs",
   "crates/core/trust/src/adapters/envelope_json.rs",
   "crates/core/trust/src/domain/pae.rs",

@@ -42,7 +42,8 @@
     "build": "node --eval \"fs.rmSync('dist', { recursive: true, force: true })\" && vue-tsc -p tsconfig.declarations.json",
     "dev": "vp dev dev",
     "prepack": "pnpm run build",
-    "test": "vp test"
+    "test": "vp test",
+    "test:page": "node ../../../scripts/page-tests.ts"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",

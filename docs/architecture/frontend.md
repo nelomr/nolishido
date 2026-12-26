@@ -81,8 +81,12 @@ A container talks to a port, never to `invoke` or `fetch` directly; an adapter i
   [`tests/component-examples.ts`](../../packages/core/ui/tests/component-examples.ts), so a new one is on the
   page too. The states of the frame take the whole window, at `#AppFrame`. The page is not in the npm package.
 - The tests that need a page, with its cascade, layout and focus, are `tests/*.browser.ts`. `vp test` does
-  not take them. Run them by hand, in `packages/core/ui`:
-  `pnpm exec vp test run --config vite.browser.config.ts`.
+  not take them. `pnpm --filter @nolishido/ui test:page` runs them all in a Chrome with no window, as CI
+  does ([Testing](../testing.md#tests-in-a-page)).
+- Where the outcome depends on what the browser does with a key or a press, such as where Tab goes, the test
+  is a `*.input.browser.ts` and sends it with the commands of
+  [`tests/real-input.ts`](../../packages/core/ui/tests/real-input.ts): the events of `userEvent` are made in
+  the page, so they reach what Tab would not.
 
 ## Logic in `.ts`
 

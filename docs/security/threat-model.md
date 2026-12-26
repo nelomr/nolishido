@@ -118,7 +118,7 @@ document names any. Loss of keys is the table above. `trust/`, `updater/`, `pack
 | D: fast-forward                                | The newest release seen counts only while the current `release` keys verify it, so replacing them frees it                             | `updater/src/adapters/release_verification.rs`                                               | `updater/tests/release_verification/newest_verified_release_is_a_floor.rs`                                                                                                | A version already installed stays a floor                                                                              |
 | T: a kept file is changed                      | The roots are verified again from the embedded one, and the kept manifest by its signature                                             | `updater/src/adapters/root_chain_loading.rs`, `updater/src/adapters/release_verification.rs` | `updater/tests/release_verification/root_chain_kept_with_the_embedded_root_as_floor.rs`, `updater/tests/release_verification/newest_verified_release_is_a_floor.rs`       | Erasing them, and the time of the last confirmed check                                                                 |
 | T: mix-and-match                               | The timestamp names the manifest by SHA-256 and version                                                                                | `updater/src/domain/timestamp_binding.rs`                                                    | `updater/tests/release_verification/timestamp_binds_the_manifest.rs`                                                                                                      | -                                                                                                                      |
-| S: a key that was replaced is used             | Each check looks for later roots first                                                                                                 | `updater/src/adapters/root_chain_walk.rs`                                                    | `updater/tests/release_verification/root_rotation_chain_followed.rs`                                                                                                      | A host can hide a later root, so the old key works for that app until its root expires                                 |
+| S: a key that was replaced is used             | Each check looks for later roots first, and `RootChain::newest` gives no roots while a later one is published or it cannot tell        | `updater/src/adapters/root_chain_walk.rs`, `updater/src/adapters/tauri_glue/root_chain.rs`   | `updater/tests/release_verification/root_rotation_chain_followed.rs`, `updater/src/adapters/tauri_glue/root_chain/tests.rs`                                               | A host can hide a later root, so the old key works for that app until its root expires                                 |
 | D: a host that blocks updates                  | Nothing: it can only be told, as a freeze is                                                                                           | -                                                                                            | -                                                                                                                                                                         | The whole attack                                                                                                       |
 | S: release notes that show other than they say | An invisible character is shown as its code                                                                                            | `updater/src/domain/shown_notes.rs`                                                          | `updater/src/adapters/tauri_glue/tests.rs`                                                                                                                                | Notes that lie, or that are very long                                                                                  |
 
@@ -196,8 +196,11 @@ request that `nolishido-plan-executor` sends, which has no setting that changes 
 Of whoever builds an app on these crates:
 
 - Keep what an install reports and the versions seen, in a store that lasts and that other programs do not write.
-- Before each install, walk to the newest root (`walk_root_chain`), then acquire the list and the index again: with
-  an older root a replaced key still counts.
+- Before each install, walk to the newest root, then acquire the list and the index again: with an older root a
+  replaced key still counts. With the Tauri plugin of the updater, ask `RootChain::newest` for it, and install nothing
+  when it fails. Without the plugin, walk with `walk_root_chain`. Its `Ok` also comes when the next root is refused or
+  after 64 versions, so it does not show that the roots are the newest: ask your source for `root/<N+1>.json`, N being
+  the version now trusted, and only when it finds none are they.
 - Give the app a version of three numbers, such as 1.4.0: with any other no update is offered, and only the log says
   so.
 - With `verify_release` alone, without the Tauri plugin of the crate: walk the root chain first, keep it and the
@@ -224,10 +227,11 @@ Of whoever builds an app on these crates:
 - In a history that has to know of each request, give each run an id of its own, write a note before the run and
   complete it after.
 - Run one question at a time, and wait longer after each failure when a timer asks.
-- Keep the records of `reqwest`, `hyper_util` and `rustls` at `debug` and `trace` out of the log, in a debug build too:
-  they can hold the host and its addresses. Turn `rustls_platform_verifier`, a target of its own, off there, in a
-  release too: at `error` it writes the text of the system on a certificate, which can hold a name that the server
-  chose.
+- With a log other than that of `nolishido-shell`, keep the records of `reqwest`, `hyper_util` and `rustls` at `debug`
+  and `trace` out of it, in a debug build too: they can hold the host and its addresses. Turn
+  `rustls_platform_verifier`, a target of its own, off there, in a release too: at `error` it writes the text of the
+  system on a certificate, which can hold a name that the server chose. The log of the shell meets this duty: it leaves
+  out all their records.
 - Show the texts of a pack and the lines of an answer as plain text. A line may hold received text: never read it as
   markup or as instructions, nor pass it on as if the app had written it.
 - Next to the name of a pack show its id and its publisher, and its root, when third-party roots are built in.

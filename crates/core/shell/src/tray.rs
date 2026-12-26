@@ -29,7 +29,7 @@ pub fn install_tray<R: Runtime>(app: &AppHandle<R>, icons: &TrayIcons) -> tauri:
     let quit = MenuItem::with_id(app, "quit", menu_text("Quit", name), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip(tooltip(&app.package_info().name, state))
+        .tooltip(tooltip(name, state))
         .menu(&menu);
     let builder = with_state_icon(builder, icons, state)?;
     left_click_focuses_window(builder).build(app)?;

@@ -71,6 +71,7 @@ const sign = computed(() => orderSign(props.direction));
   }
 
   .table-head-cell--number {
+    padding-inline-end: var(--space-5);
     text-align: end;
     white-space: nowrap;
   }
@@ -82,7 +83,8 @@ const sign = computed(() => orderSign(props.direction));
 
   .table-head-cell__order {
     display: inline-flex;
-    align-items: center;
+    /* The name gives the baseline of the button, also with the sign before it. */
+    align-items: baseline;
     gap: var(--space-1);
     min-height: var(--target-min);
     padding: 0;
@@ -99,11 +101,17 @@ const sign = computed(() => orderSign(props.direction));
     justify-content: flex-end;
   }
 
+  /* The name ends where its numbers end, so the sign goes before it. */
+  .table-head-cell--number .table-head-cell__sign {
+    order: -1;
+  }
+
   .table-head-cell__order--on {
     color: var(--color-ink);
   }
 
   .table-head-cell__sign {
+    align-self: center;
     color: var(--color-ink-3);
     transition: color var(--duration-state) var(--ease-state);
   }

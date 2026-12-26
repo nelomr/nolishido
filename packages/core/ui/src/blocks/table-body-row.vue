@@ -49,6 +49,7 @@ defineProps<{
   }
 
   .table-body-row__cell--number {
+    padding-inline-end: var(--space-5);
     text-align: end;
     white-space: nowrap;
   }

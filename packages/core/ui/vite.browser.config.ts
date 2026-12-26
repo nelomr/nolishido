@@ -16,6 +16,9 @@ const takesRealInput = process.env["PAGE_TESTS_DEVTOOLS_PORT"] !== undefined;
 
 export default defineConfig({
   plugins: [vue()],
+  // Named so that they are prepared before the run: one that Vite finds in the middle of a run makes
+  // it load the page again, and the run fails.
+  optimizeDeps: { include: ["@tanstack/vue-table", "@tanstack/vue-virtual"] },
   test: {
     include: ["tests/**/*.browser.ts"],
     exclude: takesRealInput ? [] : ["tests/**/*.input.browser.ts"],

@@ -78,7 +78,6 @@ const sight = useTableWindow({
 });
 useRowRequests({
   window: sight,
-  region,
   order: () => props.order,
   rows: () => (long.value ? { here: here.value, total: allRows.value } : undefined),
   ask: (range) => emit("askRange", range),

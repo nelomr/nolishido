@@ -63,6 +63,8 @@ export interface TableWindow {
   /** The rows in sight, when the region has been laid out where it is now. */
   readonly inSight: () => TableRange | undefined;
   readonly atRest: () => boolean;
+  /** Takes the region back to its first row. */
+  readonly toStart: () => void;
 }
 
 /** The rows of a long table that are in sight, as its region is scrolled. */
@@ -102,12 +104,14 @@ export function useTableWindow(parts: TableWindowParts): TableWindow {
       return { first: range.startIndex, count: range.endIndex - range.startIndex + 1 };
     },
     atRest: () => !virtualizer.value.isScrolling,
+    // Asked of the library: it learns of a move of the region only from its event, and until then a row
+    // that changes its height would take the region back to where it was.
+    toStart: () => virtualizer.value.scrollToOffset(0),
   };
 }
 
 export interface RowRequests {
   readonly window: TableWindow;
-  readonly region: () => HTMLElement | null;
   readonly order: () => TableOrder | undefined;
   /** What the table knows of its rows, when it is long. */
   readonly rows: () => Pick<RowsWanted, "here" | "total"> | undefined;
@@ -115,7 +119,7 @@ export interface RowRequests {
 }
 
 /** Asks for the rows that come into sight and are not here, and begins again with another order. */
-export function useRowRequests({ window, region, order, rows, ask }: RowRequests): void {
+export function useRowRequests({ window, order, rows, ask }: RowRequests): void {
   const asked = askedPages();
   const column = (): string | undefined => order()?.column;
   const direction = (): string | undefined => order()?.direction;
@@ -123,10 +127,7 @@ export function useRowRequests({ window, region, order, rows, ask }: RowRequests
   watch([column, direction], () => {
     // The same page of another order is other rows.
     asked.forget();
-    const element = region();
-    if (element !== null) {
-      element.scrollTop = 0;
-    }
+    window.toStart();
   });
 
   const due = (): readonly TableRange[] => {

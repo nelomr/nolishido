@@ -245,3 +245,52 @@ test("Number that fits its line is not broken", async () => {
     someGoDown: numbers.some((each) => each.under),
   }).toEqual({ broken: 0, someGoDown: true });
 });
+
+/** Where a character of a text is drawn. */
+const characterBox = (node: Node, at: number): DOMRect => {
+  const range = document.createRange();
+  range.setStart(node, at);
+  range.setEnd(node, at + 1);
+  return range.getBoundingClientRect();
+};
+
+/** The numbers whose comma is drawn in a line under them. */
+const partedFromTheirMark = (host: HTMLElement): string[] => {
+  const nodes = textNodes(host).filter((node) => (node.textContent ?? "") !== "");
+  return nodes.flatMap((node, index) => {
+    const before = nodes[index - 1];
+    if (before === undefined || node.textContent?.startsWith(",") !== true) {
+      return [];
+    }
+    const digit = characterBox(before, (before.textContent ?? "").length - 1);
+    return characterBox(node, 0).top > digit.top + digit.height / 2
+      ? [before.textContent ?? ""]
+      : [];
+  });
+};
+
+test("Mark after a number", async () => {
+  const numbers = ["12", "1,234.50", "7", "\u22123", "250\u00A0000", "+48", "9\u2019600", "31"];
+  const pieces = [...numbers, ...numbers, ...numbers].flatMap((each) => [
+    number(each),
+    words(", "),
+  ]);
+  await page.viewport(800, 900);
+  const lines = [{ kind: "sentence" as const, pieces }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "320px" });
+
+  const parted = new Set<string>();
+  const heights = new Set<number>();
+  for (let width = 200; width <= 320; width += 1) {
+    host.style.setProperty("width", `${width}px`);
+    for (const each of partedFromTheirMark(host)) {
+      parted.add(each);
+    }
+    heights.add(host.offsetHeight);
+  }
+
+  expect({ parted: [...parted], wraps: Math.min(...heights) > 40 }).toEqual({
+    parted: [],
+    wraps: true,
+  });
+});

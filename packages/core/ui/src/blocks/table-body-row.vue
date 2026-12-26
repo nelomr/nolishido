@@ -71,18 +71,18 @@ defineProps<{
     white-space: nowrap;
   }
 
-  /* As high as a line of text, so that the row that comes takes the same room. */
+  /* In a line of text, so that the row that comes takes the same room: not every engine makes a line
+     as high as its `line-height` says, and a box of that height would not follow it. */
   .table-body-row__bar {
-    display: block;
+    display: inline-block;
     width: 60%;
     height: var(--table-body-row-bar-height);
-    margin-block: calc((1lh - var(--table-body-row-bar-height)) / 2);
+    vertical-align: middle;
     background: var(--color-shell);
   }
 
   .table-body-row__cell--number .table-body-row__bar {
     width: var(--table-body-row-bar-number);
-    margin-inline-start: auto;
   }
 
   .table-body-row__waiting {

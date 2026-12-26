@@ -5,7 +5,7 @@
 -->
 
 <script setup lang="ts">
-import { hasDirectionCharacters, type ShownValue } from "./shown-value.ts";
+import { canBeCutInside, hasDirectionCharacters, type ShownValue } from "./shown-value.ts";
 
 defineProps<{
   /** The value to show. */
@@ -18,6 +18,7 @@ defineProps<{
     class="value-text"
     :class="[
       `value-text--${value.form}`,
+      { 'value-text--cut': value.form === 'number' && canBeCutInside(value.text) },
       { 'value-text--boxed': hasDirectionCharacters(value.text) },
     ]"
     >{{ value.text }}</bdi
@@ -34,14 +35,19 @@ defineProps<{
     font-weight: var(--value-text-weight);
   }
 
-  /* A number breaks only when it is longer than its line: as a box, it goes to the next one first.
-     What holds it can keep it in one line. */
+  /* A number goes whole to the next line, and breaks only when it is longer than it. What holds it
+     can keep it in one line. */
   .value-text--number {
-    display: var(--value-text-number-display, inline-block);
-    max-width: 100%;
     overflow-wrap: anywhere;
     vertical-align: top;
     white-space: var(--value-text-number-space, normal);
+  }
+
+  /* One that a line could cut inside goes down first as a box. One that no line can cut stays in the
+     line, so that the mark after it does not begin the next one. */
+  .value-text--cut {
+    display: var(--value-text-number-display, inline-block);
+    max-width: 100%;
   }
 
   /* A box of its own, which no character of its text can leave. */

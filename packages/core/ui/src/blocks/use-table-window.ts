@@ -104,6 +104,25 @@ export function useTableWindow(parts: TableWindowParts): TableWindow {
   };
 }
 
+const keyOf = ({ first, count }: TableRange): string => `${first} ${count}`;
+
+/** The ranges asked for while the rows in sight are the same ones. */
+const useAskedInSight = () => {
+  const ranges = new Set<string>();
+  let sight = "";
+  return {
+    look: (inSight: TableRange): void => {
+      if (keyOf(inSight) !== sight) {
+        sight = keyOf(inSight);
+        ranges.clear();
+      }
+    },
+    has: (range: TableRange): boolean => ranges.has(keyOf(range)),
+    add: (range: TableRange): void => void ranges.add(keyOf(range)),
+    forget: (): void => ranges.clear(),
+  };
+};
+
 export interface RowRequests {
   readonly window: TableWindow;
   readonly region: () => HTMLElement | null;
@@ -116,10 +135,14 @@ export interface RowRequests {
 /** Asks for the rows that come into sight and are not here, and begins again with another order. */
 export function useRowRequests({ window, region, order, rows, ask }: RowRequests): void {
   let asked: TableRange | undefined;
+  // An app that keeps only the page that it was asked for would be asked for two pages in turn, with
+  // no end, when both are in sight.
+  const askedInSight = useAskedInSight();
 
   watch([() => order()?.column, () => order()?.direction], () => {
     // The same page of another order is other rows.
     asked = undefined;
+    askedInSight.forget();
     const element = region();
     if (element !== null) {
       element.scrollTop = 0;
@@ -130,12 +153,17 @@ export function useRowRequests({ window, region, order, rows, ask }: RowRequests
     const known = rows();
     const inSight = window.inSight();
     const atRest = window.atRest();
-    return known && inSight ? rangeToAsk({ ...known, inSight, atRest, asked }) : undefined;
+    if (inSight === undefined) {
+      return undefined;
+    }
+    askedInSight.look(inSight);
+    return known ? rangeToAsk({ ...known, inSight, atRest, asked }) : undefined;
   };
   watch(
     wanted,
     (range) => {
-      if (range !== undefined) {
+      if (range !== undefined && !askedInSight.has(range)) {
+        askedInSight.add(range);
         asked = range;
         ask(range);
       }

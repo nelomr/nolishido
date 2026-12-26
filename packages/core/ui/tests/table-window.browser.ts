@@ -133,19 +133,28 @@ interface Loans {
   readonly here: number;
   readonly total?: TableTotal;
   readonly words?: Words;
+  /** How many times the app answers at once, with only the page asked for, in the stead of its rows. */
+  readonly answers?: number;
 }
 
 /**
- * The app around the table: it has some rows, keeps what it is asked for, and gives a page only when
- * a test says that it has come.
+ * The app around the table: it has some rows, keeps what it is asked for, and gives a page when a test
+ * says that it has come, or at once if the test says so.
  */
-const appWithALongTable = async ({ here, total, words = plain }: Loans) => {
+const appWithALongTable = async ({ here, total, words = plain, answers = 0 }: Loans) => {
   await page.viewport(800, 700);
   const first = shallowRef(0);
   const rows = shallowRef(rowsFrom(0, here, words));
   const whole = shallowRef(total);
   const order = shallowRef<TableOrder>();
   const asked: TableRange[] = [];
+  const askRange = (range: TableRange): void => {
+    asked.push(range);
+    if (asked.length <= answers) {
+      first.value = range.first;
+      rows.value = rowsFrom(range.first, range.count, words);
+    }
+  };
   const host = await inPage(
     () =>
       h(TableBlock, {
@@ -156,7 +165,7 @@ const appWithALongTable = async ({ here, total, words = plain }: Loans) => {
         total: whole.value,
         order: order.value,
         texts: { empty: "No loans yet", waiting: WAITING },
-        onAskRange: (range: TableRange) => asked.push(range),
+        onAskRange: askRange,
       }),
     { width: "600px" },
   );
@@ -403,6 +412,44 @@ test("Rows that come late", async () => {
     ],
     afterFirst: waiting,
     afterSecond: { waiting: false, there: true, at: stopped.at },
+  });
+});
+
+/** How many times the page that was asked for the most was asked for. */
+const mostTimes = (asked: readonly TableRange[]): number =>
+  Math.max(0, ...asked.map(({ first }) => asked.filter((other) => other.first === first).length));
+
+test("Page that takes the place of the one before", async () => {
+  // The app stops answering at some point, so that asking back and forth ends.
+  const { host, asked } = await appWithALongTable({ here: 100, total: known(1000), answers: 10 });
+  await jumpTo(host, 80);
+  await rest();
+  const height = seenRows(host)[0]?.getBoundingClientRect().height ?? 0;
+  const moveOn = async (rows: number): Promise<void> => {
+    regionOf(host).scrollTop += rows * height;
+    await rest();
+  };
+
+  await moveOn(15);
+  const places = seenRows(host).map(placeOf);
+  const stopped = [...asked];
+  await vi.advanceTimersByTimeAsync(10_000);
+  await painted();
+  const later = asked.length - stopped.length;
+  await moveOn(35);
+
+  expect({
+    bothPages: places.some((place) => place < 100) && places.some((place) => place >= 100),
+    mostTimes: mostTimes(stopped),
+    later,
+    again: asked.slice(stopped.length),
+    there: sight(host).there,
+  }).toEqual({
+    bothPages: true,
+    mostTimes: 1,
+    later: 0,
+    again: [{ first: 100, count: 100 }],
+    there: true,
   });
 });
 

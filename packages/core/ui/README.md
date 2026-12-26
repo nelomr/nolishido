@@ -771,6 +771,19 @@ Limits:
 - Browsers cut a very high box, so rows past some 900,000 cannot be reached.
 - A `--table-block-height` higher than 100 rows leaves the rest of it blank.
 
+Time taken, in a production build with 8 columns, median of 20:
+
+| Rows                               | Chrome | WebKit |
+| ---------------------------------- | ------ | ------ |
+| 10, first drawing                  | 43 ms  | 48 ms  |
+| 200, first drawing                 | 125 ms | 168 ms |
+| 1,000, first drawing               | 64 ms  | 84 ms  |
+| 100,000, first drawing             | 70 ms  | 95 ms  |
+| 100,000, one step of the scroll    | 7 ms   | 8 ms   |
+| 100,000, a jump to a place far off | 17 ms  | 22 ms  |
+
+Taken on an i5 laptop of 2020: read them as an order of magnitude.
+
 ## The frame of a window
 
 `AppFrame` is the layout of a window: a sidebar to move between screens and the content next to it. It

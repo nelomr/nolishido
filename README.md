@@ -38,8 +38,8 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
   running main window instead of starting another process.
 - **Window state.** Users expect the window where they left it. The shell saves and restores the main
   window geometry and checks it against the connected displays.
-- **Close to tray.** Closing the main window hides it and the app keeps running; Show and Quit are in the
-  tray menu.
+- **Close to tray.** Closing the main window hides it and the app keeps running; the tray menu shows or quits
+  the app, by its name.
 - **Deny-by-default IPC.** The frontend is untrusted. Each app declares its own commands, and each
   command is granted per window through Tauri capabilities. The shell registers two commands:
   `app_info`, which returns the identity of the running app, and `report_ui_error`, which writes an

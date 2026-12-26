@@ -56,7 +56,11 @@ impl<R: Runtime> UpdatePrompt for DialogUpdatePrompt<R> {
     fn confirm(&self, version: &ReleaseVersion, notes: Option<&str>) -> bool {
         self.app
             .dialog()
-            .message(prompt_message(version, notes))
+            .message(prompt_message(
+                &self.app.package_info().name,
+                version,
+                notes,
+            ))
             .title(TITLE)
             .kind(MessageDialogKind::Info)
             .buttons(MessageDialogButtons::OkCancelCustom(
@@ -87,17 +91,18 @@ fn unconfirmed_message(app: &str, days: u64) -> String {
 }
 
 /// The dialog's message for `version` and its release `notes`.
-fn prompt_message(version: &ReleaseVersion, notes: Option<&str>) -> String {
+fn prompt_message(app: &str, version: &ReleaseVersion, notes: Option<&str>) -> String {
+    let offer = format!("{app} {version}. The app restarts when the download ends.");
     match notes {
-        Some(notes) => format!("Version {version} is available.\n\n{notes}"),
-        None => format!("Version {version} is available."),
+        Some(notes) => format!("{offer}\n\n{notes}"),
+        None => offer,
     }
 }
 
 /// The text that `version` of `app`, which the user accepted, was not installed.
 fn not_installed_message(app: &str, version: &ReleaseVersion) -> String {
     format!(
-        "{app} {version} could not be installed. Try again later. If it happens again, get the \
-         latest version from the site where you downloaded the app."
+        "The app will offer {app} {version} again. If this happens again, get the latest version \
+         from the site where you downloaded the app."
     )
 }

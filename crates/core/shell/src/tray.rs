@@ -12,6 +12,9 @@ use tauri::tray::{TrayIcon, TrayIconBuilder};
 use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_log::log::warn;
 
+#[cfg(test)]
+mod tests;
+
 const TRAY_ID: &str = "main-tray";
 
 /// Installs the tray in the idle state with the `show` and `quit` menu items.
@@ -21,15 +24,22 @@ const TRAY_ID: &str = "main-tray";
 /// Returns the Tauri error when the icon, the menu or the tray cannot be built.
 pub fn install_tray<R: Runtime>(app: &AppHandle<R>, icons: &TrayIcons) -> tauri::Result<()> {
     let state = TrayState::default();
-    let show = MenuItem::with_id(app, "show", "Show", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+    let name = &app.package_info().name;
+    let show = MenuItem::with_id(app, "show", menu_text("Show", name), true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", menu_text("Quit", name), true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
     let builder = TrayIconBuilder::with_id(TRAY_ID)
-        .tooltip(tooltip(&app.package_info().name, state))
+        .tooltip(tooltip(name, state))
         .menu(&menu);
     let builder = with_state_icon(builder, icons, state)?;
     left_click_focuses_window(builder).build(app)?;
     Ok(())
+}
+
+/// The text of the menu item that does `action` to `app`. In a menu a single `&` marks a mnemonic
+/// and is not drawn, so each one of the name is written twice.
+fn menu_text(action: &str, app: &str) -> String {
+    format!("{action} {}", app.replace('&', "&&"))
 }
 
 /// Windows: a left click shows and focuses `main`, the right click opens the menu.

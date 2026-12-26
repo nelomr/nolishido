@@ -49,8 +49,7 @@ const labelId = `${useId()}-label`;
     gap: var(--space-1) var(--space-3);
     container-type: inline-size;
     align-items: baseline;
-    padding: var(--space-2) 0;
-    border-bottom: var(--border-hair) solid var(--color-rule);
+    padding: var(--space-1) 0;
     overflow-wrap: anywhere;
   }
 

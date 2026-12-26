@@ -20,10 +20,8 @@ import type { AppInfo } from "../src/features/about/ports/app-info-port.ts";
 
 const SPANISH: AboutTexts = {
   title: "Acerca de",
-  product: "Producto",
   version: "Versión",
-  identifier: "Identificador",
-  unavailable: "La información de la aplicación no está disponible.",
+  unavailable: "No se ha podido leer la versión.",
 };
 
 const SPANISH_LOAD: LoadTexts = { loading: "Cargando…", retry: "Reintentar" };
@@ -52,19 +50,7 @@ test("Screen with other texts", async () => {
     withValues: await wordingOf({ status: "success", data: REPORTED }),
     afterFailedLoad: await wordingOf({ status: "error" }),
   }).toEqual({
-    withValues: [
-      "Acerca de",
-      "Producto",
-      "Nolishido Core",
-      "Versión",
-      "0.5.0",
-      "Identificador",
-      "com.nolishido.shell",
-    ],
-    afterFailedLoad: [
-      "Acerca de",
-      "La información de la aplicación no está disponible.",
-      "Reintentar",
-    ],
+    withValues: ["Acerca de", "Nolishido Core", "Versión", "0.5.0"],
+    afterFailedLoad: ["Acerca de", "No se ha podido leer la versión.", "Reintentar"],
   });
 });

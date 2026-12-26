@@ -98,6 +98,12 @@ const titlesIn = (window: MarkupElement): string[] => elementsByTag(window, "h1"
 const sidebarItemsIn = (window: MarkupElement): string[] =>
   sidebarsIn(window).flatMap((sidebar) => elementsByTag(sidebar, "a").map(textOf));
 
+/** The headings of the content under its title, each with its level. */
+const headingsIn = (window: MarkupElement): string[] =>
+  elementsByTag(window, "main")
+    .flatMap((main) => elementsByTag(main, "h2", "h3", "h4", "h5", "h6"))
+    .map((heading) => `${heading.tag} ${textOf(heading)}`);
+
 const currentItemsIn = (window: MarkupElement): string[] =>
   sidebarsIn(window)
     .flatMap(elementsIn)
@@ -155,6 +161,13 @@ const hiddenIn = (window: MarkupElement): Set<MarkupElement> =>
 const textsDirectlyIn = (element: MarkupElement): string[] =>
   element.children.filter((child) => typeof child === "string").map((text) => text.trim());
 
+/** Each text of the content, in order. */
+const textsOfContentIn = (window: MarkupElement): string[] =>
+  elementsByTag(window, "main")
+    .flatMap(elementsIn)
+    .flatMap(textsDirectlyIn)
+    .filter((text) => text !== "");
+
 afterEach(() => {
   vi.unstubAllGlobals();
 });
@@ -164,18 +177,15 @@ test("About screen", async () => {
 
   expect({
     titles: titlesIn(window),
+    headings: headingsIn(window),
     values: describedValuesIn(window),
+    texts: textsOfContentIn(window),
     current: currentItemsIn(window),
   }).toEqual({
     titles: ["About"],
-    values: [
-      "dt Product",
-      "dd Nolishido Core",
-      "dt Version",
-      "dd 0.5.0",
-      "dt Identifier",
-      "dd com.nolishido.shell",
-    ],
+    headings: ["h2 Nolishido Core"],
+    values: ["dt Version", "dd 0.5.0"],
+    texts: ["About", "Nolishido Core", "Version", "0.5.0"],
     current: ["About"],
   });
 });
@@ -193,7 +203,7 @@ test("Information is not available", async () => {
   }).toEqual({
     titles: ["About"],
     items: ["About"],
-    alerts: [expect.stringMatching(/information.*(unavailable|not available)/i)],
+    alerts: ["The version could not be read."],
     buttons: ["Try again"],
   });
 });

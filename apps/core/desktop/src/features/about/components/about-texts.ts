@@ -5,17 +5,13 @@
 /** The wording of the About screen. */
 export interface AboutTexts {
   readonly title: string;
-  readonly product: string;
   readonly version: string;
-  readonly identifier: string;
   readonly unavailable: string;
 }
 
 /** The English texts of the About screen. */
 export const ABOUT_TEXTS: AboutTexts = {
   title: "About",
-  product: "Product",
   version: "Version",
-  identifier: "Identifier",
-  unavailable: "App information is unavailable.",
+  unavailable: "The version could not be read.",
 };

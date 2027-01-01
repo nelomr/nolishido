@@ -19,15 +19,15 @@ catalog:
   eslint-plugin-security: ^4.2.1
   pinia: ^4.1.1
   typescript: 6.0.3
-  vite: npm:@voidzero-dev/vite-plus-core@8.4.4001
-  vite-plus: 1.11.1
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.5000
+  vite-plus: 1.12.0
   vue: ^3.5.48
   vue-tsc: 3.3.14
 overrides:
   vite@*: "catalog:"
   # Dev-only advisory fixes for transitive dependencies whose parent still pins a vulnerable range.
   # Remove each line once its parent ships a release that depends on the patched version.
-  # @stryker-mutator/core depends on minimatch ~10.2; patched from 11.0.8.
-  "@stryker-mutator/core>minimatch": 11.0.16
+  # @stryker-mutator/core depends on minimatch ~10.2; patched from 11.0.25.
+  "@stryker-mutator/core>minimatch": 11.0.25
   # typed-rest-client (through @stryker-mutator/core) pins qs 6.15.1; patched from 6.16.1.
   typed-rest-client>qs: 6.17.2

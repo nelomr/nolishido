@@ -200,7 +200,11 @@ const digitsOutOfSight = (host: HTMLElement, digits: string): string[] => {
     const range = document.createRange();
     range.setStart(node, at);
     range.setEnd(node, at + 1);
-    const box = range.getBoundingClientRect();
+    // Where the line wraps, an engine also gives an empty box, at the end of the line before.
+    const box = [...range.getClientRects()].find((each) => each.width > 0);
+    if (box === undefined) {
+      return true;
+    }
     const onTop = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
     return (
       box.left < -0.5 ||

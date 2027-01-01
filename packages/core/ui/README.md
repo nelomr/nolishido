@@ -407,8 +407,20 @@ mark a name in another language with its `lang` and its direction; the package p
 The string has to carry the same words, since it is what decides that something is said: with no `text`, the
 slot is not drawn and opens no notice.
 
-With no title and no text nothing is shown. Keep the component there and give it the text later, so that a
-screen reader announces it. `focus()` does nothing without a text; after giving one, wait for `nextTick`.
+The default slot is drawn after the words, for what words cannot say, such as a [block](#blocks). The first of
+title, text and slot names the box, and the others describe it. A slot that draws nothing is as no slot.
+
+```vue
+<AppNotice tone="warning" title="Stopped by your limit">
+  <TextBlock
+    :lines="[{ kind: 'sentence', pieces: [{ kind: 'words', text: '3 books are over your limit' }] }]"
+  />
+</AppNotice>
+```
+
+With no title, no text and nothing in the slot, nothing is shown. Keep the component there and give it the
+text later, so that a screen reader announces it. `focus()` does nothing with nothing shown; after giving
+something, wait for `nextTick`.
 An `error` notice is announced by itself, so an app does not also take the focus to it.
 
 ### `StatusBadge`

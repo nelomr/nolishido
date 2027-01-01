@@ -11,7 +11,7 @@ import type { TableRange } from "./table-columns.ts";
 import type { TableOrder } from "./table-order.ts";
 import { type RowSpaces, spacesAround } from "./table-window.ts";
 
-/** A row of one line, until it is measured. */
+/** What a row of one line is taken to be, until one is measured. */
 const ROW_HEIGHT = 37;
 /** The rows drawn out of sight on each side, so that a step of the scroll finds them there. */
 const OVERSCAN = 8;
@@ -43,6 +43,13 @@ const elementOf = (part: unknown): Element | null => {
   return node instanceof Element ? node : null;
 };
 
+/** The lowest of the rows that are drawn beside a row, itself among them: that of one line. */
+const lowestAround = (row: Element | null): number => {
+  const rows = row?.parentElement?.querySelectorAll<HTMLElement>(":scope > [data-index]") ?? [];
+  const heights = Array.from(rows, (drawn) => drawn.offsetHeight).filter((height) => height > 0);
+  return heights.length > 0 ? Math.min(...heights) : 0;
+};
+
 export interface TableWindowParts {
   /** What scrolls, once it is drawn. */
   readonly region: () => HTMLElement | null;
@@ -70,18 +77,32 @@ export interface TableWindow {
 /** The rows of a long table that are in sight, as its region is scrolled. */
 export function useTableWindow(parts: TableWindowParts): TableWindow {
   const headHeight = useHeightOf(parts.head);
+  // Of the first rows that are drawn, and kept: an engine, a font or a size of text can make a line of
+  // any height, and a row that is not as high as it was taken to be moves the scroll when it is measured.
+  let oneLine = 0;
   const virtualizer = useVirtualizer<HTMLElement, Element>(
     computed(() => ({
       enabled: parts.long(),
       count: parts.count(),
       getScrollElement: parts.region,
-      estimateSize: () => ROW_HEIGHT,
+      estimateSize: () => oneLine || ROW_HEIGHT,
       overscan: OVERSCAN,
       rangeExtractor: drawnRange,
       scrollMargin: headHeight.value,
     })),
   );
   const items = computed(() => virtualizer.value.getVirtualItems());
+
+  const learnOneLine = (row: Element | null): void => {
+    if (oneLine !== 0) {
+      return;
+    }
+    oneLine = lowestAround(row);
+    if (oneLine !== 0 && oneLine !== ROW_HEIGHT) {
+      // Once: the room of the rows that were never drawn is counted again with what was learnt.
+      virtualizer.value.measure({ keepMeasured: true });
+    }
+  };
 
   return {
     places: computed(() => items.value.map(({ index }) => index)),
@@ -92,7 +113,10 @@ export function useTableWindow(parts: TableWindowParts): TableWindow {
       const element = elementOf(part);
       // Once the rows and their room are all in place: a height read while they are drawn lays out
       // a table that is shorter for that moment.
-      void nextTick(() => virtualizer.value.measureElement(element));
+      void nextTick(() => {
+        learnOneLine(element);
+        virtualizer.value.measureElement(element);
+      });
     },
     inSight: () => {
       const { range, scrollOffset } = virtualizer.value;

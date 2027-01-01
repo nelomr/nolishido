@@ -5,7 +5,7 @@
 import { expect, test } from "vite-plus/test";
 import { h } from "vue";
 
-import { AppNotice } from "../src/index.ts";
+import { AppNotice, TextBlock } from "../src/index.ts";
 import {
   descriptionOf,
   drawnTexts,
@@ -125,5 +125,88 @@ test("Sentence of the app for a text that is not there", async () => {
   }).toEqual({
     silent: { alert: [""], status: [""], boxes: 0 },
     titled: { status: ["Loans"], descriptions: [""] },
+  });
+});
+
+const OVER = "3 books are over your limit";
+
+/** A block of text with one sentence, as an app puts it inside a notice. */
+const blockInside = () =>
+  h(TextBlock, {
+    lines: [
+      {
+        kind: "sentence",
+        pieces: [
+          { kind: "value", text: "3", form: "number" },
+          { kind: "words", text: " books are over your limit" },
+        ],
+      },
+    ],
+  });
+
+const noticeHolding = async (props: Record<string, unknown>) =>
+  readMarkup(await rendered({ render: () => h(AppNotice, props, { default: blockInside }) }));
+
+// Where two elements meet, the markup has no space between their texts and a browser reads one.
+const unspaced = (read: string): string => read.replaceAll(" ", "");
+
+/** What each place for the status says, in the order in which it is read. */
+const readInStatus = (notice: Awaited<ReturnType<typeof noticeHolding>>) =>
+  textsOfRole(notice, "status").map(unspaced);
+
+test("Part inside a notice", async () => {
+  const title = "Stopped by your limit";
+
+  const notice = await noticeHolding({ tone: "warning", title });
+
+  expect({
+    status: readInStatus(notice),
+    alert: textsOfRole(notice, "alert"),
+    boxes: elementsByRole(notice, "group").map((box) => ({
+      name: nameOfGroup(notice, box),
+      description: descriptionOf(notice, box),
+    })),
+  }).toEqual({
+    status: [unspaced(`${title} ${OVER}`)],
+    alert: [""],
+    boxes: [{ name: title, description: OVER }],
+  });
+});
+
+test("Notice with a part and no words", async () => {
+  const notice = await noticeHolding({ tone: "neutral" });
+
+  expect({
+    status: readInStatus(notice),
+    alert: textsOfRole(notice, "alert"),
+    names: elementsByRole(notice, "group").map((box) => nameOfGroup(notice, box)),
+  }).toEqual({
+    status: [unspaced(OVER)],
+    alert: [""],
+    names: [OVER],
+  });
+});
+
+test("Part after the words of a notice", async () => {
+  const title = "Stopped by your limit";
+  const text = "The loan was not made.";
+
+  const titled = await noticeHolding({ tone: "warning", title, text });
+  const untitled = await noticeHolding({ tone: "warning", text });
+
+  const boxesIn = (notice: typeof titled) =>
+    elementsByRole(notice, "group").map((box) => ({
+      name: nameOfGroup(notice, box),
+      description: unspaced(descriptionOf(notice, box)),
+    }));
+
+  expect({
+    status: readInStatus(titled),
+    titled: boxesIn(titled),
+    untitled: boxesIn(untitled),
+  }).toEqual({
+    status: [unspaced(`${title} ${text} ${OVER}`)],
+    titled: [{ name: title, description: unspaced(`${text} ${OVER}`) }],
+    untitled: [{ name: text, description: unspaced(OVER) }],
   });
 });

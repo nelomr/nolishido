@@ -17,8 +17,9 @@ export const placeOf = (
   tone: NoticeTone,
   title: string | undefined,
   text: string | undefined,
+  holds: boolean,
 ): "alert" | "status" | undefined => {
-  if ((title ?? "") === "" && (text ?? "") === "") {
+  if ((title ?? "") === "" && (text ?? "") === "" && !holds) {
     return undefined;
   }
   return tone === "error" ? "alert" : "status";

@@ -427,11 +427,10 @@ const eightValues = (text: Text): TextPiece[] =>
     value(text, `branchCount${index + 1}`, "number"),
   ]).flat();
 
+type Lines = (text: Text) => readonly TextLine[];
+
 /** The lines of each state of a block of text, by the name of the state. */
-export const TEXT_LINES: ReadonlyMap<string, (text: Text) => readonly TextLine[]> = new Map<
-  string,
-  (text: Text) => readonly TextLine[]
->([
+const BLOCK_LINES: readonly (readonly [name: string, lines: Lines])[] = [
   [
     "with one sentence",
     (text) => [line("sentence", words(text, "onLoan"), value(text, "loans", "number"))],
@@ -481,11 +480,41 @@ export const TEXT_LINES: ReadonlyMap<string, (text: Text) => readonly TextLine[]
     ],
   ],
   ["with no lines", () => []],
-]);
+];
 
-const textStates = [...TEXT_LINES].map(([name, lines]) =>
+const textStates = BLOCK_LINES.map(([name, lines]) =>
   state(name, TextBlock, (text) => ({ lines: lines(text) })),
 );
+
+/** The sentence of an answer that a limit stopped. */
+const overTheLimit: Lines = (text) => [
+  line("sentence", value(text, "overCount", "number"), words(text, "overWords")),
+];
+
+const ANSWERS_IN_NOTICES: readonly (readonly [name: string, tone: NoticeTone])[] = [
+  ["that holds an answer", "warning"],
+  ["neutral that holds an answer", "neutral"],
+  ["of something wrong that holds an answer", "error"],
+];
+
+/** A notice with a block of text inside it, one of each tone. */
+const noticeStatesWithAnswer = ANSWERS_IN_NOTICES.map(([name, tone]): ComponentState => ({
+  name,
+  drawing: (text) => {
+    const props = { tone, title: text("limitTitle") };
+    const slots = { default: () => h(TextBlock, { lines: overTheLimit(text) }) };
+    return { component: AppNotice, props, slots };
+  },
+}));
+
+/**
+ * The lines of each block of text that a state draws: by the name of the state for a block alone, and
+ * by its part and name for one inside another part.
+ */
+export const TEXT_LINES: ReadonlyMap<string, Lines> = new Map([
+  ...BLOCK_LINES,
+  ...ANSWERS_IN_NOTICES.map(([name]) => [`AppNotice, ${name}`, overTheLimit] as const),
+]);
 
 type FieldPlaces = readonly [label: string, value: string, form: ValueForm];
 
@@ -662,6 +691,7 @@ export const EXAMPLES: readonly ComponentExample[] = [
       appNotice("to be watched", "warning", ["title"]),
       appNotice("of something wrong", "error", ["text"]),
       noticeWithName,
+      ...noticeStatesWithAnswer,
     ],
   },
   { component: "TextBlock", states: textStates },

@@ -35,4 +35,7 @@ pub enum VaultError {
     /// The signing key could not be used: no public key or no signature could be made with it.
     #[error("the signing key could not be used")]
     SigningFailed,
+    /// The signing key was not made with a short seed, so it has none to export.
+    #[error("the signing key was not made with a short seed")]
+    NoShortSeed,
 }

@@ -28,8 +28,9 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-vault).
   id of the file. File keys are never stored.
 - **Cipher format.** The item also keeps, for each file, the version of the format that it is encrypted with.
 - **Signing keys.** `Vault` makes an Ed25519 key with the name that the caller gives, keeps it in a keychain item of its
-  own, gives its public key and signs with it. It gives the secret only with `export_signing_key`, and no function
-  brings one in.
+  own, gives its public key and signs with it. It can make the key with a short seed, of 16 bytes, for a program that
+  takes only those. It gives the secret only with `export_signing_key` and `export_short_seed`, and no function brings
+  one in.
 - **Ports.** `KeychainStore` is the keychain, and a caller may implement it. Write its `add` too
   when the storage can add without replacing: the one that comes with it looks first and then writes. `KeyProvider` is what the store asks for, and
   only `Vault` implements it.
@@ -88,6 +89,22 @@ To move a `SigningKeySeed` copies no secret, and it is wiped when it is dropped.
 that you make of the bytes, what is left in the registers of the processor, nor what the system writes to disk from
 memory.
 
+## Make a key with a short seed
+
+```rust
+use nolishido_vault::{ShortSigningKeySeed, SigningKeyName, Vault, VaultError};
+
+fn made_and_exported(vault: &Vault) -> Result<ShortSigningKeySeed, VaultError> {
+    let name = SigningKeyName::new("release-notes".to_owned())?;
+    vault.make_signing_key_with_short_seed(&name)?;
+    vault.export_short_seed(&name)
+}
+```
+
+Use it only when another program has to open the key from 16 bytes. The private key is the first half of their SHA-512,
+so there is no way back from it: `export_signing_key` gives the 32 bytes, and only `export_short_seed` the 16. For a key
+that `make_signing_key` made, the answer is `VaultError::NoShortSeed`. All that is said above of an export holds.
+
 ## The feature `os-keychain`
 
 It adds `OsKeychain`, on macOS (the login keychain) and on Windows (the Credential Manager). docs.rs builds the
@@ -117,21 +134,23 @@ each system.
   no function brings a key in again. Do not count on the copies of the system: iCloud does not take the login keychain of
   macOS, and a copy of its file
   [may not open on another Mac](https://developer.apple.com/documentation/technotes/tn3137-on-mac-keychains).
-- **After an error of `make_signing_key`, ask for the public key before trying again.** The key may be there.
-  `VaultError::SigningKeyExists` means that there is a signing key with this name, and that this call gave none.
+- **After an error of `make_signing_key` or `make_signing_key_with_short_seed`, ask for the public key before trying
+  again.** The key may be there. `VaultError::SigningKeyExists` means that there is a signing key with this name, of
+  either kind, and that this call gave none.
 - **macOS may ask the person, and the call waits.** It asks when the keychain is locked, also for an item that is not
   there, and when the app is not the one that made the item. For macOS an app signed with a certificate that is not of
   Apple, or with none, is another one **after each update**: it asks for each item. An app signed with Developer ID is
   the same while its team is the same. A refusal is `VaultError::KeychainUnavailable`, and nothing is lost. While
-  `make_signing_key` waits, a request for a file key of that `Vault` waits too.
+  `make_signing_key` or `make_signing_key_with_short_seed` waits, a request for a file key of that `Vault` waits too.
 - **Windows** limits an item to 2,560 bytes. It has room for at least 60 files in each trust domain. With one more than
   fit, the answer is `VaultError::KeychainUnavailable`. The items stay on the machine and do not roam.
 
 ## Stability
 
-Versions are 0.x: the public API may break in a minor release. The keychain item carries a version: one that this crate
-does not know is refused, and nothing is changed. The format of each file is only recorded here; `nolishido-store`
-refuses one that it does not know. See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md)
+Versions are 0.x: the public API may break in a minor release. The keychain item carries a version, and that of a signing
+key an algorithm: one that this crate does not know is refused, and nothing is changed. So an earlier version of this
+crate refuses a key with a short seed as a corrupt item. The format of each file is only recorded here;
+`nolishido-store` refuses one that it does not know. See the [semver policy](https://github.com/nelomr/nolishido/blob/main/docs/semver.md)
 and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
 
 ## Security notes
@@ -140,7 +159,7 @@ and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
   gives a master key, but a `KeychainStore` sees it, since it is in the document that it reads and writes. It sees the
   secret of the signing keys too.
 - `sign` signs any bytes. Whoever holds the `Vault` decides which, so never let a page or a file choose them.
-- `export_signing_key` gives the secret to whoever holds the `Vault`. Give the other parts of a program the port
+- `export_signing_key` and `export_short_seed` give the secret to whoever holds the `Vault`. Give the other parts of a program the port
   `KeyProvider`, which can neither sign nor export. The value is wiped when it is dropped; the copies that you make of it
   are yours to wipe.
 - No error, `Debug` or `Display` of this crate holds a key, and it writes none to the log. On Windows, at
@@ -150,7 +169,7 @@ and the [changelog](https://github.com/nelomr/nolishido/blob/main/CHANGELOG.md).
   one reads an item, but not before it deletes it, or writes over it without reading it.
 - Keys are zeroized when they are dropped. Copies can stay in memory that this crate does not hold: those of the system
   and of the keychain libraries, those left on the stack when a value moves, and those of the reader of an item that is
-  damaged.
+  damaged. The stack that the hash of a short seed used is overwritten, as far as the compiler lets it.
 - This crate has had no independent security audit.
 - How this crate is checked is in
   [testing.md](https://github.com/nelomr/nolishido/blob/main/docs/testing.md).

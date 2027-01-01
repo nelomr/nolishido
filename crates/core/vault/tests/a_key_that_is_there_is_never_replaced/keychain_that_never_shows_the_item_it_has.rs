@@ -16,8 +16,8 @@ use crate::memory_keychain::MemoryKeychain;
 use crate::notes_vault::{key_name, notes_vault};
 
 /// A keychain that says at every read that there is no item, and adds without replacing.
-struct HiddenKeychain {
-    kept: Arc<MemoryKeychain>,
+pub struct HiddenKeychain {
+    pub kept: Arc<MemoryKeychain>,
 }
 
 impl KeychainStore for HiddenKeychain {

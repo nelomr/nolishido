@@ -2,10 +2,12 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Scenario "Log at its most detailed level" (vault): with every log line kept, at every level, a key is
-//! made, its public key asked for, 11 bytes signed and the key exported, and then each corrupt item is
-//! read. No line has a seed, the bytes or the signature in any form; one says that the key `first` was
-//! made and another that it was exported, so the lines of the vault are among those kept.
+//! Scenario "Log at its most detailed level" (vault): with every log line kept, at every level, the key
+//! `first` is made, its public key asked for, 11 bytes signed and the key exported, and its short seed asked
+//! for and refused; the same is done with `second`, made with a short seed, whose export is that of the
+//! seed; and then each corrupt item is read.
+//! No line has a seed, the 32 bytes of the key of `second`, the bytes or a signature in any form; one says
+//! that each key was made and another that it was exported, so the lines of the vault are among those kept.
 
 use std::sync::Arc;
 
@@ -17,19 +19,19 @@ use crate::known_item::SEED;
 use crate::memory_keychain::MemoryKeychain;
 use crate::needles::labels_of_the_needles_in;
 use crate::notes_vault::{key_name, notes_vault};
-use crate::used_key::use_a_new_key;
+use crate::used_key::use_two_new_keys;
 
 #[test]
 fn log_at_its_most_detailed_level() {
     install().expect("the capturing logger is installed once");
 
-    let used = use_a_new_key();
+    let used = use_two_new_keys();
     let read = corrupt_items().into_iter().map(read_corrupt_item);
     let not_refused: Vec<_> = read.flatten().collect();
 
     assert!(
         used.is_ok(),
-        "the key must be made, given, used and exported, got {:?}",
+        "both keys must be made, given, used and exported, got {:?}",
         used.err()
     );
     assert!(
@@ -37,19 +39,20 @@ fn log_at_its_most_detailed_level() {
         "each corrupt item must be read and refused, but not {not_refused:?}"
     );
     let lines = lines();
-    assert!(
-        lines
-            .iter()
-            .any(|line| line.contains("signing key made") && line.contains("first")),
-        "a line must say that the key `first` was made, got {lines:?}"
-    );
-    assert!(
-        lines
-            .iter()
-            .any(|line| line.ends_with("signing key exported: first")),
-        "a line must say that the key `first` was exported, got {lines:?}"
-    );
-    let mut secrets = used.expect("the key was used");
+    for name in ["first", "second"] {
+        assert!(
+            lines
+                .iter()
+                .any(|line| line.contains("signing key made") && line.contains(name)),
+            "a line must say that the key `{name}` was made, got {lines:?}"
+        );
+        let exported = format!("signing key exported: {name}");
+        assert!(
+            lines.iter().any(|line| line.ends_with(&exported)),
+            "a line must say that the key `{name}` was exported, got {lines:?}"
+        );
+    }
+    let mut secrets = used.expect("the keys were used");
     secrets.extend([
         ("the seed of the corrupt items", SEED.to_vec()),
         ("the seed of 31 bytes", SEED[..31].to_vec()),

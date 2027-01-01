@@ -12,6 +12,7 @@ mod keychain_item_json;
 mod measured_document;
 #[cfg(all(feature = "os-keychain", any(target_os = "macos", windows)))]
 mod os_keychain;
+mod short_seed_key;
 mod signing_key_item_json;
 mod vault;
 mod vault_key_provider;

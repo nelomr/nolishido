@@ -28,18 +28,18 @@ fn whole_seed_is_random() {
         made.iter().all(Result::is_ok),
         "both keys must be made, got {made:?}"
     );
-    for (account, length) in [("signing-key.first", 32), ("signing-key.second", 16)] {
-        let text = keychain.text(account).unwrap_or_default();
+    for (item, length) in [("signing-key.first", 32), ("signing-key.second", 16)] {
+        let text = keychain.text(item).unwrap_or_default();
         let seed = stored_bytes(&text, "seed").unwrap_or_default();
         assert_eq!(
             seed.len(),
             length,
-            "{account}: the seed must have {length} bytes"
+            "{item}: the seed must have {length} bytes"
         );
         // Compared without `assert_ne!` so a failure never prints the seed.
         assert!(
             !seed.ends_with(&[0; 8]),
-            "{account}: the last 8 bytes of the seed must not be all zero"
+            "{item}: the last 8 bytes of the seed must not be all zero"
         );
     }
 }

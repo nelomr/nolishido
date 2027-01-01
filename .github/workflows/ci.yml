@@ -148,6 +148,8 @@ jobs:
       - run: node scripts/lint-suppressions.ts
       - run: node scripts/process-references.ts
       - run: pnpm exec vp test
+      # In the Google Chrome that the image of the runner brings.
+      - run: pnpm --filter @nolishido/ui test:page
       # The frontend builds here: the rust job's paths miss frontend-only changes.
       - run: pnpm --filter @nolishido/shell-desktop build
       # Packs the publishable packages: shows their publishConfig exports and the catalog: replacement.

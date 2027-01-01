@@ -28,9 +28,21 @@ CI runs them:
 - `cargo test --locked --doc -p nolishido-pack` (doctests; also `nolishido-trust`, `nolishido-engine`,
   `nolishido-https-client`, `nolishido-plan-executor`, `nolishido-vault`, `nolishido-store` and `nolishido-x402`)
 - `pnpm exec vp test`
+- `pnpm --filter @nolishido/ui test:page` ([tests in a page](#tests-in-a-page))
 
 The tests of the OS keychain and of the updater from end to end are started by hand, as GitHub workflows:
 `os-keychain-tests.yml` and `updater-e2e.yml`.
+
+## Tests in a page
+
+The components of `@nolishido/ui` are also tried in a real browser, by `packages/core/ui/tests/*.browser.ts`.
+`pnpm --filter @nolishido/ui test:page` starts a Google Chrome or Chromium with no window and a new profile,
+which it deletes, and fails if there is no browser, if the page is not ready in 60 seconds, if there is no
+test or if the browser ends. `CHROME_PATH` names a browser that is not in its usual place in Linux or macOS.
+
+CI has no WebKit of Apple, so what may differ there is tried by hand, in `packages/core/ui`, with
+`pnpm exec vp test run --config vite.browser.config.ts` and the page opened in Safari. That run leaves out the
+`*.input.browser.ts` tests, which send keys and presses through the protocol of Chrome.
 
 ## Golden files and signature vectors
 

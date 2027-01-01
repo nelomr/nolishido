@@ -78,6 +78,16 @@ const labelId = `${useId()}-label`;
     .field-row__value {
       grid-column: 1 / -1;
     }
+
+    /* With the padding of the row, --space-2 over and under each pair: more than from a name to its
+       value. */
+    .field-row__label {
+      padding-top: calc(var(--space-2) - var(--space-1));
+    }
+
+    .field-row__value {
+      padding-bottom: calc(var(--space-2) - var(--space-1));
+    }
   }
 }
 </style>

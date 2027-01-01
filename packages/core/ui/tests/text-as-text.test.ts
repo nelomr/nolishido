@@ -7,30 +7,30 @@ import { expect, test } from "vite-plus/test";
 import { EVERY_STATE, placesOf } from "./drawn-examples.ts";
 import { drawnTexts, elementsByTag, readMarkup } from "./rendered-markup.ts";
 
-const MARKUP = "<img src=x onerror=alert(1)>";
+/** Markup of its own for each place, so one draw of a state tells all its texts apart. */
+const markupFor = (place: string): string => `<img src=x alt=${place} onerror=alert(1)>`;
 
-/** What goes wrong when one text of a state is written as markup. */
-const problemsWith = async (
-  { id, draw, namesOnly }: (typeof EVERY_STATE)[number],
-  target: string,
-): Promise<string[]> => {
-  const root = readMarkup(await draw((place) => (place === target ? MARKUP : `plain ${place}`)));
-  const shown =
-    namesOnly.includes(target) || drawnTexts(root).some(({ text }) => text.includes(MARKUP));
+/** What goes wrong when the texts of a state are written as markup. */
+const problemsOf = async (state: (typeof EVERY_STATE)[number]): Promise<string[]> => {
+  const { id, draw, namesOnly } = state;
+  const places = await placesOf(state);
+  // One draw for them all: a draw for each would cost the rows of a table times its texts.
+  const root = readMarkup(await draw(markupFor));
+  const texts = drawnTexts(root);
+  const elements = elementsByTag(root, "img").length;
+  const hidden = places.filter(
+    (place) =>
+      !namesOnly.includes(place) && !texts.some(({ text }) => text.includes(markupFor(place))),
+  );
 
   return [
-    ...(elementsByTag(root, "img").length > 0 ? [`${id}: the ${target} becomes an element`] : []),
-    ...(shown ? [] : [`${id}: the ${target} is not shown`]),
+    ...(elements > 0 ? [`${id}: a text becomes an element`] : []),
+    ...hidden.map((place) => `${id}: the ${place} is not shown`),
   ];
 };
 
 test("Markup in a text", async () => {
-  const problems = await Promise.all(
-    EVERY_STATE.map(async (state) => {
-      const places = await placesOf(state);
-      return (await Promise.all(places.map((place) => problemsWith(state, place)))).flat();
-    }),
-  );
+  const problems = await Promise.all(EVERY_STATE.map(problemsOf));
 
   expect(problems.flat()).toEqual([]);
 });

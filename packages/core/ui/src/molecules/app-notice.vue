@@ -5,19 +5,22 @@
 -->
 
 <script setup lang="ts">
-import { computed, nextTick, useId, useTemplateRef, watch } from "vue";
+import { nextTick, useId, useTemplateRef, type VNode, watch } from "vue";
 
 import { NOTICE_SIGNS, type NoticeTone, placeOf } from "./notice-tone.ts";
+import { drawsSomething } from "./slot-content.ts";
 
 const props = defineProps<{
   /** How much it asks of who reads it; `error` is announced at once. */
   tone: NoticeTone;
   /** A short line that names what happened. */
   title?: string | undefined;
-  /** What happened, or what to do. With no title and no text, nothing is shown. */
+  /** What happened, or what to do. With no title, no text and nothing inside, nothing is shown. */
   text?: string | undefined;
 }>();
-defineSlots<{
+const slots = defineSlots<{
+  /** What the notice holds after its words, such as a block that draws data. */
+  default?: () => VNode[];
   /** What goes in the place of the words of `text`, such as with a name marked; drawn only with `text`. */
   text?: () => unknown;
 }>();
@@ -33,35 +36,55 @@ defineExpose({
 const id = useId();
 const titleId = `${id}-title`;
 const textId = `${id}-text`;
-const place = computed(() => placeOf(props.tone, props.title, props.text));
+const partId = `${id}-part`;
+
+/**
+ * The two regions, and what the box in one of them is drawn with. Read as the notice is drawn, since
+ * what a slot gives is not reactive.
+ */
+const regions = () => {
+  const holds = drawsSomething(slots.default?.() ?? []);
+  const place = placeOf(props.tone, props.title, props.text, holds);
+  // The first of these names the box, and those after it describe it.
+  const said = [props.title ? titleId : "", props.text ? textId : "", holds ? partId : ""];
+  const [name, ...rest] = said.filter((part) => part !== "");
+  const description = rest.join(" ") || undefined;
+  return (["alert", "status"] as const).map((role) => ({
+    role,
+    box: role === place ? { name, description, holds } : undefined,
+  }));
+};
 
 // In the other region the box is a new element: one that had the focus gives it to the new one. This
 // runs before the old one is taken out, which leaves the focus around the notice unless the app has
 // taken it elsewhere.
-watch(place, () => {
-  const box = boxNow();
-  if (box !== null && box === document.activeElement) {
-    void nextTick(() => {
-      if (document.activeElement?.contains(root.value) ?? true) {
-        boxNow()?.focus({ preventScroll: true });
-      }
-    });
-  }
-});
+watch(
+  () => props.tone === "error",
+  () => {
+    const box = boxNow();
+    if (box !== null && box === document.activeElement) {
+      void nextTick(() => {
+        if (document.activeElement?.contains(root.value) ?? true) {
+          boxNow()?.focus({ preventScroll: true });
+        }
+      });
+    }
+  },
+);
 </script>
 
 <template>
   <div ref="root" class="app-notice">
     <!-- Both are always there, so that a screen reader announces what arrives in them later. -->
-    <div v-for="region in ['alert', 'status']" :key="region" :role="region">
+    <div v-for="{ role, box } in regions()" :key="role" :role="role">
       <div
-        v-if="region === place"
+        v-if="box"
         class="app-notice__box"
         :class="`app-notice__box--${tone}`"
         role="group"
         tabindex="-1"
-        :aria-labelledby="title ? titleId : textId"
-        :aria-describedby="title && text ? textId : undefined"
+        :aria-labelledby="box.name"
+        :aria-describedby="box.description"
       >
         <svg class="app-notice__sign" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
           <path :d="NOTICE_SIGNS[tone]" />
@@ -71,6 +94,7 @@ watch(place, () => {
           <p v-if="text" :id="textId" class="app-notice__text">
             <slot name="text"><bdi>{{ text }}</bdi></slot>
           </p>
+          <div v-if="box.holds" :id="partId" class="app-notice__part"><slot /></div>
         </div>
       </div>
     </div>
@@ -144,6 +168,12 @@ watch(place, () => {
 
   .app-notice__text {
     margin: 0;
+  }
+
+  /* Only under words: alone, the part begins where the box does. */
+  .app-notice__title + .app-notice__part,
+  .app-notice__text + .app-notice__part {
+    margin-block-start: var(--space-1);
   }
 }
 </style>

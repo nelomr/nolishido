@@ -10,6 +10,8 @@ catalog:
   "@pinia/colada": ^2.0.3
   "@stryker-mutator/core": ^10.2.0
   "@stryker-mutator/vitest-runner": ^10.2.0
+  "@tanstack/vue-table": 9.3.7
+  "@tanstack/vue-virtual": 3.14.4
   "@tauri-apps/api": ^2.13.0
   "@tauri-apps/cli": ^2.13.1
   "@types/node": ^26.6.5

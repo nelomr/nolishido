@@ -3,7 +3,14 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 /** The icons that the package draws, by the names of Lucide. */
-export type IconName = "check" | "info" | "chevron-down" | "panel-left-close" | "panel-left-open";
+export type IconName =
+  | "check"
+  | "info"
+  | "chevron-down"
+  | "chevron-up"
+  | "chevrons-up-down"
+  | "panel-left-close"
+  | "panel-left-open";
 
 export type IconShape =
   | { readonly element: "path"; readonly d: string }
@@ -26,6 +33,11 @@ export const ICON_SHAPES: Readonly<Record<IconName, readonly IconShape[]>> = {
     { element: "path", d: "M12 8h.01" },
   ],
   "chevron-down": [{ element: "path", d: "m6 9 6 6 6-6" }],
+  "chevron-up": [{ element: "path", d: "m18 15-6-6-6 6" }],
+  "chevrons-up-down": [
+    { element: "path", d: "m7 15 5 5 5-5" },
+    { element: "path", d: "m7 9 5-5 5 5" },
+  ],
   "panel-left-close": [
     { element: "rect", x: 3, y: 3, width: 18, height: 18, rx: 2 },
     { element: "path", d: "M9 3v18" },

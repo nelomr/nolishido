@@ -1,6 +1,6 @@
 {
   "name": "@nolishido/ui",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Presentational Vue components and styles for Nolishido apps.",
   "keywords": [
     "design-system",

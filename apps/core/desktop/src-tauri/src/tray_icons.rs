@@ -4,6 +4,7 @@
 
 //! The neutral shell app's tray icon set.
 
+// #region icons
 use nolishido_shell::tray_icons::{StateIcons, TrayIcons};
 
 const TEMPLATE_ICONS: StateIcons = StateIcons {
@@ -29,3 +30,4 @@ pub const SHELL_TRAY_ICONS: TrayIcons = TrayIcons {
     template: TEMPLATE_ICONS,
     contrast: CONTRAST_ICONS,
 };
+// #endregion icons

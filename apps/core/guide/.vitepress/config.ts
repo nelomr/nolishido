@@ -4,7 +4,7 @@
 
 import { resolve } from "node:path";
 
-import { defineConfig } from "vitepress";
+import { defineConfig, postcssIsolateStyles } from "vitepress";
 
 import {
   hasFileIn,
@@ -24,6 +24,26 @@ export default defineConfig({
   appearance: false,
   themeConfig: {
     search: { provider: "local" },
+    sidebar: [
+      { text: "What it is", link: "/" },
+      { text: "Get started", link: "/start" },
+      { text: "Build an app", link: "/app" },
+      { text: "Use the components", link: "/components" },
+      { text: "Security", link: "/security" },
+    ],
+  },
+  // The rules of the theme stay out of the box of an example, which would lose its own without this.
+  vite: {
+    css: {
+      postcss: {
+        plugins: [
+          postcssIsolateStyles({
+            // The package has a `base.css` too, which its examples need.
+            includeFiles: [/theme-default[/\\]styles[/\\](?:base|components[/\\]vp-doc)\.css/],
+          }),
+        ],
+      },
+    },
   },
   // The built folder and its headers are whole here. A failed build leaves them behind.
   buildEnd: async ({ outDir }) => {

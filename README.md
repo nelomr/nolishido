@@ -50,6 +50,8 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 
 ## Contents
 
+<!-- #region packages -->
+
 | Item                      | Kind        | What it is                                                                                       |
 | ------------------------- | ----------- | ------------------------------------------------------------------------------------------------ |
 | `nolishido-shell`         | Rust crate  | The shell library: tray, window state, single instance, logging, `run_with`.                     |
@@ -65,6 +67,8 @@ once, as a Rust library crate, so an app only supplies its icons, its Tauri cont
 | Nolishido Core app        | Tauri app   | A thin runnable app over the library. Unpublished; it lives in this repository.                  |
 | `@nolishido/ui`           | npm package | Design system: tokens, base styles, fonts, Vue components and a window frame with its sidebar.   |
 | `@nolishido/pack-sdk`     | npm package | Pack contract: schema, signed-pack validator and signature policy.                               |
+
+<!-- #endregion packages -->
 
 ```mermaid
 flowchart LR

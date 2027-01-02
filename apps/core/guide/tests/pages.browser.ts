@@ -11,11 +11,11 @@ const PAGES = Object.keys(import.meta.glob("../pages/*.md", { query: "?raw" })).
 const addressOf = (name: string): string => (name === "index" ? "/" : `/${name}`);
 
 /** A word of one page alone, and the part of that page which has it. */
-const WORD = "Quillwort";
+const WORD = "rustup";
 const PART = "/start#get-started";
 
 /** What the button of each page that has one says after one press. */
-const PRESSED = new Map([["index", "Pressed 1 times"]]);
+const PRESSED = new Map([["components", "Book reserved"]]);
 
 /** How long after what breaks the policy its report can still come. */
 const REPORT_MS = 500;
@@ -158,8 +158,12 @@ test("Guide on a narrow window", async () => {
   }
   const longLines = [];
   for (const width of [320, 390, 1440]) {
-    const view = await openPage(addressOf("start"), width);
-    const box = view.document.querySelector("main pre") ?? view.document.body;
+    const view = await openPage(addressOf("app"), width);
+    // The configuration of the app: its content security policy is one line longer than any window.
+    const box =
+      Array.from(view.document.querySelectorAll("main pre")).find((code) =>
+        code.textContent.includes("default-src"),
+      ) ?? view.document.body;
     longLines.push({
       width,
       longerThanItsBox: box.scrollWidth > box.clientWidth,

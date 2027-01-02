@@ -10,8 +10,8 @@ the repository unless a section says otherwise. Start with `pnpm install` and
 ## Tests named after the behavior
 
 A test states what must hold, and fails when it no longer does. Rust tests live in `crates/core/*/tests/` and
-`apps/core/desktop/src-tauri/tests/`, TypeScript tests in `packages/core/*/tests/`, `apps/core/desktop/tests/`
-and `scripts/tests/`. For example:
+`apps/core/desktop/src-tauri/tests/`, TypeScript tests in `packages/core/*/tests/`, `apps/core/desktop/tests/`,
+`apps/core/guide/tests/` and `scripts/tests/`. For example:
 
 - [a value cannot change the route of a request](../crates/core/pack/tests/catalog_format/values_cannot_change_the_route.rs)
 - [the text of a response cannot add a line](../crates/core/pack/tests/catalog_format/response_text_cannot_add_a_line.rs)
@@ -29,6 +29,7 @@ CI runs them:
   `nolishido-https-client`, `nolishido-plan-executor`, `nolishido-vault`, `nolishido-store` and `nolishido-x402`)
 - `pnpm exec vp test`
 - `pnpm --filter @nolishido/ui test:page` ([tests in a page](#tests-in-a-page))
+- the checks of [the developer guide](#the-developer-guide)
 
 The tests of the OS keychain and of the updater from end to end are started by hand, as GitHub workflows:
 `os-keychain-tests.yml` and `updater-e2e.yml`.
@@ -43,6 +44,20 @@ test or if the browser ends. `CHROME_PATH` names a browser that is not in its us
 CI has no WebKit of Apple, so what may differ there is tried by hand, in `packages/core/ui`, with
 `pnpm exec vp test run --config vite.browser.config.ts` and the page opened in Safari. That run leaves out the
 `*.input.browser.ts` tests, which send keys and presses through the protocol of Chrome.
+
+## The developer guide
+
+The guide in `apps/core/guide` is built with VitePress. CI runs these, and deploys nothing:
+
+- `pnpm --filter @nolishido/guide check`: types
+- `pnpm --filter @nolishido/guide build`
+- `pnpm --filter @nolishido/guide test:page`: the built pages, with their headers, in a browser as in
+  [tests in a page](#tests-in-a-page). It does not build, so run it after `build`.
+
+The build fails, and names the page, if a link leads to a page, a part of a page or a file of the repository
+that is not there, or to its issues or pull requests, if the content policy lacks an inline script, or if a
+page or style sheet loads something from another host. A failed build still leaves its output behind, which
+must not be published.
 
 ## Golden files and signature vectors
 

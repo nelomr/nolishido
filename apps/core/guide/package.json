@@ -13,7 +13,9 @@
   "scripts": {
     "dev": "vitepress dev",
     "build": "vitepress build",
-    "preview": "vitepress preview"
+    "preview": "vitepress preview",
+    "check": "vue-tsc -p tsconfig.json",
+    "test:page": "node ../../../scripts/page-tests.ts"
   },
   "dependencies": {
     "@nolishido/ui": "workspace:*",

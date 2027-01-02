@@ -10,3 +10,5 @@ const presses = ref(0);
 A button of `@nolishido/ui`, drawn by this page.
 
 <AppButton :label="`Pressed ${presses} times`" @click="presses += 1" />
+
+[Get started](/start)

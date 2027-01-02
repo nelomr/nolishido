@@ -6,5 +6,11 @@
     "module": "esnext",
     "types": ["node", "vite-plus/client"]
   },
-  "include": [".vitepress/**/*.ts", "env.d.ts"]
+  "include": [
+    ".vitepress/**/*.ts",
+    "env.d.ts",
+    "page-check/**/*.ts",
+    "tests/**/*.ts",
+    "vite.browser.config.ts"
+  ]
 }

@@ -41,7 +41,7 @@ fn count_bundles_boxes_and_sections(catalog: &mut Value) {
 }
 
 /// Each fault of a list of units, with the code of its refusal and its place from the list.
-const FAULTS: [(&str, Edit, &str, &str); 9] = [
+const FAULTS: [(&str, Edit, &str, &str); 11] = [
     (
         "a list with no entry",
         |catalog| give_units(catalog, &json!([])),
@@ -81,6 +81,14 @@ const FAULTS: [(&str, Edit, &str, &str); 9] = [
         "/0/of",
     ),
     (
+        "a kind that the catalog lacks, in the second entry",
+        |catalog| {
+            catalog["types"][0]["inputs"][1]["units"][1]["of"] = json!("nothing-like-it");
+        },
+        "Catalog.Reference",
+        "/1/of",
+    ),
+    (
         "an empty name",
         |catalog| name_the_first_unit(catalog, ""),
         "Catalog.Text",
@@ -99,6 +107,14 @@ const FAULTS: [(&str, Edit, &str, &str); 9] = [
         "/0/name/en",
     ),
     (
+        "a name with a hidden character, in the second entry",
+        |catalog| {
+            catalog["types"][0]["inputs"][1]["units"][1]["name"]["en"] = json!("she\u{200D}ets");
+        },
+        "Catalog.Text",
+        "/1/name/en",
+    ),
+    (
         "a name of 41 characters",
         |catalog| name_the_first_unit(catalog, &"a".repeat(41)),
         "Catalog.Text",
@@ -114,6 +130,22 @@ const FAULTS: [(&str, Edit, &str, &str); 9] = [
         "/0/name",
     ),
 ];
+
+/// Names with a letter that do not begin with one, or that end with a space: beside `1`, the first reads as
+/// `1 000 sheets`. U+216B is the Roman numeral twelve, which is alphabetic and a number.
+const NAMES_THAT_BLUR_THE_NUMBER: [&str; 8] = [
+    "000 sheets",
+    ",000 sheets",
+    ".5 sheets",
+    "²x",
+    "\u{216B} sheets",
+    " sheets",
+    "sheets ",
+    "\u{301}sheets",
+];
+
+/// Names that begin with a letter, of any script and with or without a case.
+const NAMES_BESIDE_A_NUMBER: [&str; 5] = ["sheets", "loose sheets", "µm", "Blätter", "冊"];
 
 /// The catalog with the amount `copies`, in the units `units`.
 fn catalog_with_units(units: &Value) -> Result<String, serde_json::Error> {
@@ -156,7 +188,9 @@ fn name_the_first_unit(catalog: &mut Value, name: &str) {
 }
 
 /// The refusal of the catalog whose copies are in bundles, or in sheets for the rest, changed by `edit`.
-fn refusal_with(edit: Edit) -> Result<Option<(String, String)>, serde_json::Error> {
+fn refusal_with(
+    edit: impl FnOnce(&mut Value),
+) -> Result<Option<(String, String)>, serde_json::Error> {
     let catalog = minimal_catalog_with(|catalog| {
         count_bundles_boxes_and_sections(catalog);
         give_units(
@@ -245,6 +279,22 @@ fn each_fault_of_a_list_of_units() {
             Some(refused(code, &format!("{UNITS}{place}"))),
             "{case}"
         );
+    }
+    for name in NAMES_THAT_BLUR_THE_NUMBER {
+        let found = refusal_with(|catalog| name_the_first_unit(catalog, name))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(
+            found,
+            Some(refused("Catalog.Text", &format!("{UNITS}/0/name/en"))),
+            "the name {name:?}"
+        );
+    }
+    for name in NAMES_BESIDE_A_NUMBER {
+        let found = refusal_with(|catalog| name_the_first_unit(catalog, name))
+            .expect("the minimal catalog is JSON");
+
+        assert_eq!(found, None, "the name {name:?}");
     }
     // `é` takes two bytes, so a length in bytes gives another verdict.
     let longest_name = refusal_with(|catalog| name_the_first_unit(catalog, &"é".repeat(40)))

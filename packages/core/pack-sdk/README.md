@@ -207,7 +207,7 @@ neither, since they change no answer and no request.
 | `units` | An input with `counts` | When the number of an amount is not in the whole unit of what it counts               |
 
 ```json
-"help": { "en": "It is under the bar code on the back." }
+"help": { "en": "It is under the bar code on the back." },
 "units": [{ "of": "serial", "name": { "en": "volumes" } }]
 ```
 

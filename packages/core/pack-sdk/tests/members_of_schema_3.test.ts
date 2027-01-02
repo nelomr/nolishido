@@ -130,7 +130,26 @@ function helpCases(at: string, give: (catalog: JsonObject, help: unknown) => voi
   ];
 }
 
-/** Each fault of a list of units, and the longest name there can be. */
+/** Names of a unit that are empty, have no letter, hide a character, are too long or would blur the number
+ * they are beside: `000 sheets` beside `1` reads as `1 000 sheets`. */
+const REFUSED_NAMES = [
+  "",
+  "100",
+  "bun\u{200D}dles",
+  "a".repeat(41),
+  "000 sheets",
+  ",000 sheets",
+  ".5 sheets",
+  "²x",
+  "\u{216B} sheets",
+  " sheets",
+  "sheets ",
+  "\u{301}sheets",
+];
+
+const ACCEPTED_NAMES = ["é".repeat(40), "sheets", "loose sheets", "µm", "Blätter", "冊"];
+
+/** Each fault of a list of units, and the names there can be. */
 function unitsCases(): VerdictCase[] {
   const faults: readonly (readonly [string, Edit, string, string])[] = [
     ["no entry", (catalog) => giveUnits(catalog, []), "Catalog.Shape", UNITS],
@@ -156,7 +175,7 @@ function unitsCases(): VerdictCase[] {
       `${UNITS}/0/of`,
     ],
     ["a name in no language", changeBundles({ name: {} }), "Catalog.Language", `${UNITS}/0/name`],
-    ...["", "100", "bun\u{200D}dles", "a".repeat(41)].map(
+    ...REFUSED_NAMES.map(
       (name) =>
         [
           `the name ${JSON.stringify(name)}`,
@@ -173,11 +192,11 @@ function unitsCases(): VerdictCase[] {
       edit,
       refusal: [code, at],
     })),
-    {
-      name: "a name of 40 letters",
+    ...ACCEPTED_NAMES.map((name): VerdictCase => ({
+      name: `the name ${JSON.stringify(name)}`,
       schema: 3,
-      edit: changeBundles({ name: { en: "é".repeat(40) } }),
-    },
+      edit: changeBundles({ name: { en: name } }),
+    })),
   ];
 }
 

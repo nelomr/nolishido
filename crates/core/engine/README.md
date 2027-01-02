@@ -100,7 +100,10 @@ fn ask(
     let values = BTreeMap::from([("branch".to_owned(), "Main Desk".to_owned())]);
     let plan = engine.plan(pack, &PlanRequest::new("branch-loans", "en", &values))?;
     for input in plan.inputs() {
-        println!("{}: {}", input.description, input.given);
+        match &input.unit {
+            Some(unit) => println!("{}: {} {unit}", input.description, input.given),
+            None => println!("{}: {}", input.description, input.given),
+        }
     }
     for input in plan.left_out() {
         println!("{}: {}", input.description, input.effect.as_deref().unwrap_or("not said"));
@@ -150,7 +153,9 @@ A plan has limits too:
 - a value check can tell a mistyped code, not whether what it names exists;
 - a letter that looks like another one is seen only in the address, where it is encoded, unless a check refuses it;
 - a value with letters that go from right to left has to be isolated by the screen that shows it;
-- what is asked in place of an input that was left out is the word of the publisher of the pack.
+- what is asked in place of an input that was left out is the word of the publisher of the pack;
+- the unit of an amount is the word of the publisher too, and nothing checks it. Whoever draws an amount draws its
+  `PlannedInput::unit` beside it: without it, the number reads as whole units.
 
 A run and its receipt have others:
 

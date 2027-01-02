@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirements "Label of a value" and "Text of a label": the name of a value for people, only in a catalog
-//! of schema 2 and never inside a group, which changes no line of an answer.
+//! of schema 2 or 3 and never inside a group, which changes no line of an answer.
 
 use nolishido_pack::parse_catalog;
 use serde_json::{Value, json};
@@ -17,10 +17,10 @@ use crate::{refusal, refused};
 /// The value of the minimal catalog that takes the label.
 const VALUE: &str = "/types/0/answer/0/values/open";
 
-/// Makes the sample catalog one of schema 2 with a label in a value of a text block, in one of a `rows`
+/// Makes the sample catalog one of `schema` with a label in a value of a text block, in one of a `rows`
 /// block, in a group and in a value of a refusal rule.
-fn label_four_values(catalog: &mut Value) {
-    catalog["catalog_schema"] = json!(2);
+fn label_four_values(catalog: &mut Value, schema: u64) {
+    catalog["catalog_schema"] = json!(schema);
     let loans = &mut catalog["types"][0];
     loans["answer"][0]["values"]["reader"]["label"] = json!({ "en": "Name of the reader" });
     loans["answer"][1]["values"]["due"]["label"] = json!({ "en": "Day to return it" });
@@ -60,11 +60,18 @@ fn hold_the_most_keywords(catalog: &mut Value) {
 
 #[test]
 fn labels_where_they_have_a_meaning_are_accepted() {
-    let catalog = sample_catalog_with(label_four_values).expect("the sample catalog is JSON");
     let cases = sample_previews().expect("the previews are read").answers;
+    for schema in [2, 3] {
+        let catalog = sample_catalog_with(|catalog| label_four_values(catalog, schema))
+            .expect("the sample catalog is JSON");
 
-    let lines_without_labels = cases.iter().map(|case| Ok(case.lines())).collect();
-    assert_eq!(answers_to(&catalog, &cases), Ok(lines_without_labels));
+        let lines_without_labels = cases.iter().map(|case| Ok(case.lines())).collect();
+        assert_eq!(
+            answers_to(&catalog, &cases),
+            Ok(lines_without_labels),
+            "schema {schema}"
+        );
+    }
 }
 
 #[test]

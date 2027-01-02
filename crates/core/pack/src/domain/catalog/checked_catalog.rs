@@ -114,6 +114,10 @@ impl Catalog {
     /// The name, in `language`, of the unit that the amount `input`, one of this catalog, is given in when what
     /// it counts is sent as `counted`. Nothing when the catalog gives no unit for that text: the amount is then
     /// in the whole unit of what it counts.
+    ///
+    /// `counted` is the text that [`Catalog::value_text`] gives for the value of what is counted, not a name
+    /// that stands for it, and `language` is one that the catalog declares, spelled as it spells it. With any
+    /// other text or language, `None` says nothing about the unit.
     #[must_use]
     pub fn unit<'c>(
         &'c self,

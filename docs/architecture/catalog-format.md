@@ -62,7 +62,8 @@ number with a fraction or an exponent is `Catalog.Shape`. A change of member or 
 Accepted on purpose: a topic, profile, scope, kind, table or word that nothing uses, a repeated keyword
 or example, and the same route twice in a listed-only type. In the reading aids also: a word in upper
 case, with a space at an end or twice in a list, a mark shared by two inputs or two types, and
-`only_marked` without `marks`.
+`only_marked` without `marks`. And in [`units`](#help-and-units), an `of` that fits no value of what is
+counted: nothing tells the publisher, and the number then reads as whole units.
 
 ### Languages and words
 
@@ -322,6 +323,9 @@ is the first of the list whose `of` takes the counted value as it is sent, or th
 last entry may lack `of`. A name from `aliases` is looked at by the value it stands for. With no such entry,
 or no `units`, the number is in the whole unit of what is counted. Nothing is converted: the format does not
 say how many of one unit are in another, and the number sent is the number given.
+
+The name of a unit begins with a letter, but not with one that is also a number, such as `Ⅷ`, and does not
+end with a space: beside `1`, the name `000 sheets` would read as `1 000 sheets`.
 
 Here a library asks for copies of a book, counted whole, or volumes of a journal:
 
@@ -677,7 +681,7 @@ values given is up to the program that reads them.
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
 | A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a keyword, an example question or a word of a reading aid with no letter               | `Catalog.Text`          |
 | A `label` or a `when_left_out` over its [limit](#limits), or with no letter                                                                                         | `Catalog.Text`          |
-| A `help` or the name of a unit over its [limit](#limits), or with no letter                                                                                         | `Catalog.Text`          |
+| A `help` over its [limit](#limits) or with no letter; the name of a unit over its own, that does not begin with a letter or that ends with a space                  | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
 | Repeated: an id in its list, a profile, an input name or a name of `by_order` in a type, a wire name, an alias name in a kind                                       | `Catalog.Id`            |

@@ -8,6 +8,7 @@ import { h, nextTick, shallowRef } from "vue";
 
 import { type RadioOption, RadioList, SelectField } from "../src/index.ts";
 import {
+  appStyleFirst,
   every,
   inPage,
   linesOf,
@@ -18,6 +19,7 @@ import {
   usePage,
   wordsOf,
 } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
 
 usePage();
 
@@ -53,17 +55,23 @@ test("Radio that the app refuses", async () => {
 });
 
 /** A list of an app that keeps what it is told. */
-const listIn = async (options: readonly RadioOption[], width: string): Promise<HTMLElement> => {
+const listIn = async (
+  options: readonly RadioOption[],
+  width: string,
+  box: Readonly<Record<string, string>> = {},
+  attributes: Readonly<Record<string, string>> = {},
+): Promise<HTMLElement> => {
   const chosen = shallowRef(options[0]?.id ?? "");
   return inPage(
     () =>
       h(RadioList, {
+        ...attributes,
         modelValue: chosen.value,
         legend: "Pick one",
         groups: [{ options }],
         "onUpdate:modelValue": (id: string) => (chosen.value = id),
       }),
-    { width },
+    { ...box, width },
   );
 };
 
@@ -233,4 +241,107 @@ test("Chosen and not chosen", async () => {
   const after = { select: await openedAndMeasured(control), radio: inTheList() };
 
   expect(after).toEqual(before);
+});
+
+/** Where the words of each second line are with respect to those of their title. */
+const secondLinesOf = (host: HTMLElement) => {
+  const end = one("fieldset", HTMLFieldSetElement, host).getBoundingClientRect().right;
+  return linesOfOptions(host).map(({ title, note }) => {
+    const [name, second] = [wordsOf(title), wordsOf(note)];
+    return {
+      titleLines: linesOf(title),
+      beside: second.left >= name.right - 0.5 && second.top < name.bottom - 0.5,
+      under: second.top >= name.bottom - 0.5 && Math.abs(second.left - name.left) <= 0.5,
+      fromTheTitle: second.left - name.left,
+      left: second.left,
+      cut: Math.max(name.right, second.right) > end + 0.5 || scrollsSideways(),
+    };
+  });
+};
+
+test("Short second lines in a list as wide as its content", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 700);
+  const options = [
+    { id: "atlases", label: "Atlases", note: "Of every land" },
+    { id: "poems", label: "Poems", note: "From every century" },
+  ];
+  /** A list that takes the width of its content, in a place of a width. */
+  const placedIn = async (width: string) => {
+    const column = { display: "flex", "flex-direction": "column", "align-items": "flex-start" };
+    const placed = secondLinesOf(await listIn(options, width, column));
+    const [first] = placed;
+    return {
+      beside: placed.map(({ beside }) => beside),
+      under: placed.map(({ under }) => under),
+      atOnePlace: placed.every(({ left }) => Math.abs(left - (first?.left ?? 0)) <= 0.5),
+      cut: placed.some(({ cut }) => cut),
+    };
+  };
+
+  const wide = await placedIn("620px");
+  const narrow = await placedIn("480px");
+
+  const whole = { atOnePlace: true, cut: false };
+  expect({ wide, narrow }).toEqual({
+    wide: { ...whole, beside: [true, true], under: [false, false] },
+    narrow: { ...whole, beside: [false, false], under: [true, true] },
+  });
+});
+
+/** A title of 54 letters: longer than the column of the titles, and shorter than a row of 480 px. */
+const LONG_TITLE = "Newspapers and journals of the town and the old county";
+
+test("Long title over its second line", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+  const options = [{ id: "papers", label: LONG_TITLE, note: "Those of last month" }];
+
+  const placed = secondLinesOf(await listIn(options, "480px"));
+
+  expect(placed.map(({ titleLines, under, cut }) => ({ titleLines, under, cut }))).toEqual([
+    { titleLines: 1, under: true, cut: false },
+  ]);
+});
+
+test("Column of titles of the app", async () => {
+  await loadPackageFonts();
+  await page.viewport(1200, 700);
+  appStyleFirst(".library-titles { --radio-list-title-width: 25rem; }");
+  const options = [
+    { id: "papers", label: LONG_TITLE, note: "Those of last month" },
+    { id: "atlases", label: "Atlases and maps", note: "Of every land" },
+    { id: "poems", label: "Poems", note: "From every century" },
+  ];
+
+  const host = await listIn(options, "1100px", {}, { class: "library-titles" });
+
+  const placed = secondLinesOf(host);
+  const root = getComputedStyle(document.documentElement);
+  // The second lines begin after the column that the app says and the room between the two.
+  const after =
+    25 * Number.parseFloat(root.fontSize) + Number.parseFloat(root.getPropertyValue("--space-4"));
+  expect({
+    titleLines: placed.map(({ titleLines }) => titleLines),
+    beside: placed.map(({ beside }) => beside),
+    beginningElsewhere: placed
+      .map(({ fromTheTitle }) => Math.round(fromTheTitle * 10) / 10)
+      .filter((from) => Math.abs(from - after) > 0.5),
+    cut: placed.some(({ cut }) => cut),
+  }).toEqual({
+    titleLines: [1, 1, 1],
+    beside: [true, true, true],
+    beginningElsewhere: [],
+    cut: false,
+  });
+});
+
+test("List narrower than a second line asks for", async () => {
+  await loadPackageFonts();
+  await page.viewport(400, 600);
+  const note = "Of every land and every sea, read at the long tables";
+
+  const placed = secondLinesOf(await listIn([{ id: "atlases", label: "Atlases", note }], "200px"));
+
+  expect(placed.map(({ under, cut }) => ({ under, cut }))).toEqual([{ under: true, cut: false }]);
 });

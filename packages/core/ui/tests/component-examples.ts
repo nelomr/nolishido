@@ -479,6 +479,21 @@ const BLOCK_LINES: readonly (readonly [name: string, lines: Lines])[] = [
       ),
     ],
   ],
+  // The signs are of the state: a text that is given for a place has none that touches a value.
+  [
+    "with signs at both sides of its values",
+    (text) => [
+      line(
+        "sentence",
+        { kind: "words", text: `${text("keptAtTheDesk")} (“` },
+        value(text, "keptBook"),
+        { kind: "words", text: `”), ${text("keptWith")} (` },
+        value(text, "keptMaps", "number"),
+        { kind: "words", text: `), ${text("keptUntil")}` },
+      ),
+    ],
+  ],
+  ["with a code", (text) => [line("sentence", words(text, "loanState"), value(text, "stateCode"))]],
   ["with no lines", () => []],
 ];
 

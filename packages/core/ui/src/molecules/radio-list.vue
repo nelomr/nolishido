@@ -72,6 +72,9 @@ const choose = (id: string): void => {
 
 @layer nolishido.components {
   .radio-list {
+    /* The column of the titles that have a second line. */
+    --radio-list-title-width: 18rem;
+
     min-width: 0;
     margin: 0;
     padding: 0;

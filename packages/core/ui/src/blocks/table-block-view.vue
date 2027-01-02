@@ -125,6 +125,11 @@ defineExpose({ region, head });
     /* The words that are read and not seen are placed inside, and scroll with their rows. */
     position: relative;
     min-width: 0;
+    /* Room for the ring of the focus, which what scrolls would cut, out of the place of the table so
+       that its words and lines begin where the text around it does. At its beginning alone: at its end
+       it would make a page with no margins scroll sideways. */
+    padding-inline-start: var(--space-1);
+    margin-inline-start: calc(var(--space-1) * -1);
     overflow-x: auto;
     overflow-wrap: anywhere;
   }
@@ -156,7 +161,7 @@ defineExpose({ region, head });
 
   .table-block__empty {
     padding-block: var(--space-2);
-    padding-inline: var(--space-1);
+    padding-inline: 0 var(--space-1);
     border-bottom: var(--border-hair) solid var(--color-rule);
     color: var(--color-ink-3);
   }

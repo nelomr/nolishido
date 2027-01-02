@@ -90,6 +90,8 @@
     --border-hair: 1px;
     --target-min: 24px;
     --control-height: 32px;
+    /* The least width of a select beside its name: with less room, the name goes over it. */
+    --select-beside-min: 10rem;
     --icon-16: 16px;
     --icon-20: 20px;
     --icon-24: 24px;

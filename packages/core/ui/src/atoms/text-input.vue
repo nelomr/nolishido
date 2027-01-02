@@ -80,23 +80,24 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
       class="text-input__name"
       :class="{ 'text-input__name--helped': helpLabel }"
     >
-      <label :id="labelId" class="text-input__label" :for="id">
+      <label
+        :id="labelId"
+        class="text-input__label"
+        :class="{ 'text-input__label--helped': helpLabel }"
+        :for="id"
+      >
         <bdi :lang="labelLang || undefined">{{ label }}</bdi>
         <template v-if="labelAfter">
           {{ " " }}<bdi class="text-input__label-after">{{ labelAfter }}</bdi>
         </template>
       </label>
-      <HintPopover
-        v-if="helpLabel"
-        class="text-input__help"
-        :box-id="hintId"
-        :label="helpLabel"
-        :described-by="labelId"
-      >
-        <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
-          <template v-if="$slots.hint" #default><slot name="hint" /></template>
-        </HintWords>
-      </HintPopover>
+      <span v-if="helpLabel" class="text-input__help">
+        <HintPopover :box-id="hintId" :label="helpLabel" :described-by="labelId">
+          <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
+            <template v-if="$slots.hint" #default><slot name="hint" /></template>
+          </HintWords>
+        </HintPopover>
+      </span>
     </div>
     <!-- One element under the name, so that a grid of fields can line up names and boxes. -->
     <div class="text-input__body">
@@ -175,19 +176,29 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     font-weight: var(--weight-medium);
   }
 
-  /* It holds the place of the help that opens from it. */
+  /* The name and its button are one line of text. What the button takes is kept at the end of the
+     row, and it holds the place of the help that opens from it. */
   .text-input__name--helped {
-    display: flex;
+    --text-input-help-room: calc(var(--target-min) + var(--space-1));
+
     position: relative;
-    gap: var(--space-1);
-    align-items: center;
+    padding-inline-end: var(--text-input-help-room);
     font-size: var(--text-xs);
   }
 
-  /* The button is higher than a line of the name, and takes no more room than one, so that names with
-     and without a button are in line. */
+  .text-input__label--helped {
+    display: inline;
+  }
+
+  /* After the last word of the name, with no width of its own, so that it never begins a line. The
+     button is higher than a line, and takes no more room than one, so that names with and without a
+     button are in line. */
   .text-input__help {
+    display: inline-block;
+    padding-inline-start: var(--space-1);
     margin-block: calc((1lh - var(--target-min)) / 2);
+    margin-inline-end: calc(var(--text-input-help-room) * -1);
+    vertical-align: top;
   }
 
   .text-input__label-after {

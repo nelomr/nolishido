@@ -3,14 +3,20 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // The lines of a block of text, as a browser shows them.
-import { expect, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
 import { TextBlock, type TextPiece } from "../src/index.ts";
-import { every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
+import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
+import { appStyleFirst, every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
+import { cutBoxOf, MARKS, piled, withoutMarks } from "./piled-marks.ts";
+import { linesWritten, rightSidesOf } from "./written-lines.ts";
 
 usePage();
+
+beforeAll(loadPackageFonts);
 
 const words = (text: string): TextPiece => ({ kind: "words", text });
 
@@ -297,4 +303,480 @@ test("Mark after a number", async () => {
     parted: [],
     wraps: true,
   });
+});
+
+/** What `look` finds as the package is, and then in an app that makes each isolate a box that is cut. */
+const inBothWays = <Found>(look: () => Found): { asItIs: Found; cut: Found } => {
+  const asItIs = look();
+  appStyleFirst(EACH_ISOLATE_CUT);
+  return { asItIs, cut: look() };
+};
+
+/** What `look` finds at any width from 150 to 600 px, once each. */
+const atEachWidth = (host: HTMLElement, look: () => readonly string[]): string[] => {
+  const found = new Set<string>();
+  for (let width = 150; width <= 600; width += 1) {
+    host.style.setProperty("width", `${width}px`);
+    for (const each of look()) {
+      found.add(each);
+    }
+  }
+  return [...found];
+};
+
+/** A character that is seen, and where it is in the page. */
+interface Place {
+  readonly character: string;
+  readonly range: Range;
+}
+
+/** Each character that is seen, in the order in which it is read. */
+const placesIn = (root: Node): Place[] =>
+  textNodes(root).flatMap((node) =>
+    charactersOf(node.textContent ?? "").flatMap((character, at) => {
+      if (character.trim() === "") {
+        return [];
+      }
+      const range = document.createRange();
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      return [{ character, range }];
+    }),
+  );
+
+/** Where the line wraps, an engine also gives an empty box, at the end of the line before. */
+const boxAt = (place: Place | undefined): DOMRect | undefined =>
+  [...(place?.range.getClientRects() ?? [])].find(({ width }) => width > 0);
+
+const inOneLine = (one: Place | undefined, other: Place | undefined): boolean => {
+  const [box, next] = [boxAt(one), boxAt(other)];
+  return box !== undefined && next !== undefined && Math.abs(box.top - next.top) < box.height / 2;
+};
+
+/** The signs of these sentences that close or end, and those that open. */
+const [CLOSES, OPENS] = [",.:;)”", "(“"];
+
+/** A sign and the character that it has to be in one line with, in the order in which they are read. */
+interface Pair {
+  readonly one: Place | undefined;
+  readonly other: Place | undefined;
+  /** What is wrong when they are in two lines. */
+  readonly says: string;
+}
+
+/**
+ * Finds the signs that begin a line and should not, and those that end one. What is beside each sign
+ * is looked for once, so that each width only asks where the signs and their neighbours are.
+ */
+const signsAloneIn = (host: HTMLElement): (() => string[]) => {
+  const places = placesIn(host);
+  const pairs = places.flatMap((place, index): Pair[] => {
+    const { character } = place;
+    if (CLOSES.includes(character)) {
+      return [{ one: places[index - 1], other: place, says: `${character} begins a line` }];
+    }
+    return OPENS.includes(character)
+      ? [{ one: place, other: places[index + 1], says: `${character} ends a line` }]
+      : [];
+  });
+  return () => pairs.filter(({ one, other }) => !inOneLine(one, other)).map(({ says }) => says);
+};
+
+const wider = (host: HTMLElement): string[] =>
+  host.scrollWidth > host.clientWidth ? ["wider than its place"] : [];
+
+test("Comma after a value, at every width", async () => {
+  const host = await sentence(
+    words("The atlas is at "),
+    value("Harbour"),
+    words(", with "),
+    number("12 books"),
+    words(", and the desk has "),
+    number("300"),
+    words("; ask for it at the next branch ("),
+    value("North gate"),
+    words(")."),
+  );
+
+  const signsAlone = signsAloneIn(host);
+
+  expect(inBothWays(() => atEachWidth(host, () => [...signsAlone(), ...wider(host)]))).toEqual({
+    asItIs: [],
+    cut: [],
+  });
+});
+
+/** What holds a value with the signs next to it: the isolate around the one text that it is. */
+const heldWith = (host: HTMLElement, text: string): string | undefined =>
+  textNodes(host)
+    .find((node) => node.textContent === text)
+    ?.parentElement?.closest("bdi")?.textContent;
+
+/** It takes three lines or more in a place of 600 px. */
+const LONG_NAME =
+  "A journey around the world told day by day with the trains and the ships that the travellers " +
+  "took and the places where they had to wait and the money that was spent on the way and the bet " +
+  "that they had made before they left the city";
+
+test("Bracket and quote before a value, at every width", async () => {
+  const host = await sentence(
+    words("The desk lent "),
+    number("12 books"),
+    words(" ("),
+    number("300"),
+    words(") from the shelf “"),
+    value("North gate"),
+    words("” and found one (“"),
+    value(LONG_NAME),
+    words("”), which is here."),
+  );
+
+  const alone = inBothWays(() => atEachWidth(host, signsAloneIn(host)));
+
+  expect({ alone, held: ["12 books", "300"].map((text) => heldWith(host, text)) }).toEqual({
+    alone: { asItIs: [], cut: [] },
+    held: ["12 books", "(300)"],
+  });
+});
+
+test("Comma after a value of several lines", async () => {
+  appStyleFirst(EACH_ISOLATE_CUT);
+  const host = await sentence(words("The desk found "), value(LONG_NAME), words(", and kept it."));
+  const places = placesIn(host);
+  const at = places.findIndex(({ character }) => character === ",");
+  const [last, comma] = [places[at - 1], places[at]];
+
+  expect({
+    severalLines: linesOf(every("bdi", host)[0] ?? host) >= 3,
+    afterTheLastWord: inOneLine(last, comma),
+    apart: Math.round((boxAt(comma)?.left ?? Number.NaN) - (boxAt(last)?.right ?? Number.NaN)),
+  }).toEqual({ severalLines: true, afterTheLastWord: true, apart: 0 });
+});
+
+const linesIn = (node: Node): DOMRect[] => {
+  const range = document.createRange();
+  range.selectNodeContents(node);
+  return [...range.getClientRects()].filter(({ width }) => width > 0);
+};
+
+/** Two texts side by side in a line can share this much, in px: an engine rounds each by itself. */
+const A_PART = 0.5;
+
+/**
+ * The box that is cut around the text with marks, and how far they can go, in px, into the lines of
+ * the texts out of it.
+ */
+const marksIn = (host: HTMLElement): { readonly heldBy: string; readonly into: number } => {
+  const nodes = textNodes(host);
+  const marked = nodes.find((node) => node.textContent?.includes(MARKS) === true);
+  const box = cutBoxOf(marked?.parentElement ?? null);
+  const { top, bottom } = box?.getBoundingClientRect() ?? { top: -Infinity, bottom: Infinity };
+  const columns = marked === undefined ? [] : linesIn(marked);
+  const depths = nodes
+    .filter((node) => box?.contains(node) !== true && node !== marked)
+    .flatMap(linesIn)
+    .filter((line) =>
+      columns.some(
+        ({ left, right }) => Math.min(right, line.right) - Math.max(left, line.left) > A_PART,
+      ),
+    )
+    .map((line) => Math.min(bottom, line.bottom) - Math.max(top, line.top));
+  return {
+    heldBy: withoutMarks(box?.textContent ?? "nothing"),
+    into: Math.round(Math.max(0, ...depths) * 10) / 10,
+  };
+};
+
+/** Takes one line at 600 px and several at 120. */
+const PILED_WIDTHS = [600, 120];
+
+test("Marks piled on the letters of a value", async () => {
+  appStyleFirst(EACH_ISOLATE_CUT);
+  await page.viewport(800, 900);
+  const [before, name, after] = [
+    "The desk has looked for the book on every shelf of the library and it was found at last",
+    "Atlas of the coast",
+    "so a reader who comes before the end of the day can take it home from any of the branches",
+  ];
+  const under = [words("The next one is looked for tomorrow, and a letter says so to who waits.")];
+  const drawnWith = async (opens: string, closes: string) => {
+    const pieces = [words(`${before} ${opens}`), value(piled(name)), words(`${closes} ${after}`)];
+    const lines = [pieces, under].map((each) => ({ kind: "sentence" as const, pieces: each }));
+    const host = await inPage(() => h(TextBlock, { lines }));
+    return PILED_WIDTHS.map((width) => {
+      host.style.setProperty("width", `${width}px`);
+      return marksIn(host);
+    });
+  };
+
+  const withNoSigns = await drawnWith("", "");
+
+  expect(await drawnWith("(", "),")).toEqual(
+    withNoSigns.map(({ into }) => ({ heldBy: `(${name}),`, into })),
+  );
+});
+
+test("What follows is not a sign", async () => {
+  const followed = [
+    ["12", "%"],
+    ["12", " books"],
+    ["12", "th"],
+    ["12", "’s"],
+    ["12", "'s"],
+    ["12", ".50 each"],
+    ["10", ":30"],
+    ["library", ".example.com"],
+  ] as const;
+  await page.viewport(800, 600);
+  const lines = followed.map(([shown, after]) => ({
+    kind: "sentence" as const,
+    pieces: [words("At the desk: "), value(shown), words(after)],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "600px" });
+
+  expect(
+    every("p", host).map((each) => ({
+      reads: each.innerText,
+      held: every("bdi", each).map(({ textContent }) => textContent),
+    })),
+  ).toEqual(
+    followed.map(([shown, after]) => ({ reads: `At the desk: ${shown}${after}`, held: [shown] })),
+  );
+});
+
+test("Signs in a line from right to left", async () => {
+  const [before, after] = ["الكتب في", "مفتوحة اليوم"];
+  const name = "Harbour";
+  const host = await sentence(words(`${before} (`), value(name), words(`)، ${after}`));
+  const parts = [before, "(", name, ")", "،", after];
+
+  expect(
+    inBothWays(() => ({ across: fromTheLeft(host, parts), lines: linesUsed(host, parts) })),
+  ).toEqual({
+    asItIs: { across: parts.toReversed(), lines: 1 },
+    cut: { across: parts.toReversed(), lines: 1 },
+  });
+});
+
+test("Values with no sign, and in their line", async () => {
+  // Its first word has room after the words before it at every width.
+  const before = "It is ";
+  const host = await sentence(words(before), value(LONG_NAME), words(", at "), value("Harbour"));
+  const places = placesIn(host);
+  const first = before.replaceAll(" ", "").length;
+  const begins = atEachWidth(host, () =>
+    inOneLine(places[first - 1], places[first]) ? [] : ["under the words before it"],
+  );
+
+  const [long, plain] = every("bdi", host);
+  expect({
+    begins,
+    severalLines: linesOf(long ?? host) >= 3,
+    textsOfTheOneWithNoSign: plain?.childNodes.length,
+  }).toEqual({ begins: [], severalLines: true, textsOfTheOneWithNoSign: 1 });
+});
+
+test("Bigger sentences", async () => {
+  appStyleFirst(".bigger { --text-block-sentence-size: var(--text-xl); }");
+  await page.viewport(800, 600);
+  const lines = [
+    { kind: "sentence" as const, pieces: [words("Books on loan: "), value("12")] },
+    { kind: "item" as const, pieces: [words("Atlases: "), value("3")] },
+    { kind: "note" as const, text: "Only the first shelves are listed." },
+  ];
+  const host = await inPage(() => [
+    h(TextBlock, { lines, class: "bigger" }),
+    h(TextBlock, { lines }),
+  ]);
+
+  const sizes = every("p, li", host).map((each) => getComputedStyle(each).fontSize);
+
+  // Of each block, its sentence, its item and its note; the first block is the one of the bigger size.
+  expect(sizes).toEqual(["23px", "14px", "14px", "19px", "14px", "14px"]);
+});
+
+/** The lines that break a code somewhere other than after a low line. */
+const endingOtherwise = (lines: readonly string[]): string[] =>
+  lines.slice(0, -1).filter((line) => !line.endsWith("_"));
+
+const CODE = "RETURN_TO_ANOTHER_BRANCH_PENDING";
+
+test("Code that fits in a line", async () => {
+  const code = "RETURN_TO_BRANCH";
+  const host = await sentence(words("The desk has marked the loan as "), value(code));
+  const held = every("bdi", host)[0] ?? host;
+  const written = held.getBoundingClientRect();
+  const before = written.left - host.getBoundingClientRect().left;
+
+  // Room after the words for a part of the code, and not for all of it.
+  const width = Math.ceil(before + written.width * 0.75);
+  host.style.setProperty("width", `${width}px`);
+  const [first] = placesIn(host);
+  const [start] = placesIn(held);
+
+  expect({
+    fitsInALine: written.width <= width,
+    lines: linesWritten(held),
+    underTheWords: !inOneLine(first, start),
+  }).toEqual({ fitsInALine: true, lines: [code], underTheWords: true });
+});
+
+test("Code that does not fit in a line", async () => {
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words("Marked as "), value(CODE)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px" });
+  const held = every("bdi", host)[0] ?? host;
+  const written = linesWritten(held);
+
+  expect({
+    severalLines: written.length > 1,
+    endingOtherwise: endingOtherwise(written),
+    reads: host.innerText.trim(),
+    holds: held.textContent,
+    outside: wider(host),
+    sideways: scrollsSideways(),
+  }).toEqual({
+    severalLines: true,
+    endingOtherwise: [],
+    reads: `Marked as ${CODE}`,
+    holds: CODE,
+    outside: [],
+    sideways: false,
+  });
+});
+
+test("Code of several lines in a sentence, from right to left", async () => {
+  const before = "حالة هذه الإعارة:";
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words(`${before} `), value(CODE)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px", direction: "rtl" });
+  const side = boxOf(host, before)?.right ?? Number.NaN;
+  const sides = rightSidesOf(every("bdi", host)[0] ?? host);
+
+  expect({
+    severalLines: sides.length > 1,
+    awayFromTheSide: sides.map((right) => Math.round(side - right)).filter((away) => away !== 0),
+  }).toEqual({ severalLines: true, awayFromTheSide: [] });
+});
+
+test("Code with signs beside it", async () => {
+  // The second one ends with a low line, so nothing but its sign follows that low line.
+  const codes = [CODE, `${CODE}_`];
+  await page.viewport(800, 600);
+  const lines = codes.map((code) => ({
+    kind: "sentence" as const,
+    pieces: [
+      words("The desk marked the loan ("),
+      value(code),
+      words("), and wrote to the reader."),
+    ],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "600px" });
+  const held = every("bdi", host);
+  const signsAlone = signsAloneIn(host);
+
+  const found = inBothWays(() => {
+    const signs = atEachWidth(host, () => [...signsAlone(), ...wider(host)]);
+    host.style.setProperty("width", "288px");
+    const codesRead = held.map((each) => {
+      const written = linesWritten(each);
+      return {
+        severalLines: written.length > 1,
+        endingOtherwise: endingOtherwise(written),
+        holds: each.textContent,
+      };
+    });
+    return { signs, codesRead };
+  });
+
+  const kept = {
+    signs: [],
+    codesRead: codes.map((code) => ({
+      severalLines: true,
+      endingOtherwise: [],
+      holds: `(${code}),`,
+    })),
+  };
+  expect(found).toEqual({ asItIs: kept, cut: kept });
+});
+
+test("Code with a part longer than its line", async () => {
+  const code = `SHELF_${"ABCDEFGHIJ".repeat(5)}`;
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words("Marked as "), value(code)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px" });
+
+  expect({
+    reads: host.innerText.trim(),
+    outside: wider(host),
+    sideways: scrollsSideways(),
+  }).toEqual({ reads: `Marked as ${code}`, outside: [], sideways: false });
+});
+
+test("Value that is no code", async () => {
+  // One word with no low line, and several words with them; both longer than a line.
+  const values = [
+    "RETURNTOANOTHERBRANCHPENDING",
+    "RETURN_TO_BRANCH or RENEW_BY_POST or ASK_AT_THE_DESK",
+  ];
+  await page.viewport(320, 600);
+  const lines = values.map((each) => ({
+    kind: "sentence" as const,
+    pieces: [words("Marked as "), value(each)],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px" });
+
+  // A box of its own has one rectangle; a value in its line has one for each line.
+  expect(
+    every("bdi", host).map((held) => ({
+      texts: held.childNodes.length,
+      inItsLine: held.getClientRects().length > 1,
+    })),
+  ).toEqual(values.map(() => ({ texts: 1, inItsLine: true })));
+});
+
+test("Word with low lines of more than 200 characters", async () => {
+  const longest = "BAY_".repeat(50);
+  await page.viewport(320, 900);
+  const lines = [longest, `${longest}S`].map((each) => ({
+    kind: "sentence" as const,
+    pieces: [words("Marked as "), value(each)],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px" });
+
+  // A line can break between two texts of a code. The low line that ends it has nothing after it.
+  expect(
+    every("bdi", host).map((held) => ({
+      characters: held.textContent.length,
+      texts: textNodes(held).filter(({ textContent }) => textContent !== "").length,
+      inItsLine: held.getClientRects().length > 1,
+    })),
+  ).toEqual([
+    { characters: 200, texts: 50, inItsLine: false },
+    { characters: 201, texts: 1, inItsLine: true },
+  ]);
+});
+
+test("Number with low lines in a sentence", async () => {
+  const given = "1_200_books_on_loan";
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words("Today: "), number(given)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "120px" });
+  const held = every("bdi", host)[0] ?? host;
+  const places = placesIn(held);
+  const end = host.getBoundingClientRect().right;
+
+  // What begins a line had no room in the line before it.
+  const beforeTheEnd = places.slice(1).flatMap((place, index) => {
+    const last = places[index];
+    const room = end - (boxAt(last)?.right ?? Number.NaN);
+    const isFull = (boxAt(place)?.width ?? Number.NaN) > room - 0.5;
+    return inOneLine(last, place) || isFull ? [] : [`${last?.character} / ${place.character}`];
+  });
+
+  expect({
+    texts: held.childNodes.length,
+    severalLines: linesWritten(held).length > 1,
+    beforeTheEnd,
+  }).toEqual({ texts: 1, severalLines: true, beforeTheEnd: [] });
 });

@@ -17,7 +17,7 @@
 ![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?style=flat-square)
 ![Last commit](https://img.shields.io/github/last-commit/nelomr/nolishido?style=flat-square)
 
-[What it solves](#what-it-solves) | [Contents](#contents) | [Quick start](#quick-start) | [Extending](#extending) | [Signed formats](#signed-formats) | [Status](#status) | [Licence](#licence)
+[Developer guide](https://docs.nolishido.com) | [What it solves](#what-it-solves) | [Contents](#contents) | [Quick start](#quick-start) | [Extending](#extending) | [Signed formats](#signed-formats) | [Status](#status) | [Licence](#licence)
 
 </div>
 

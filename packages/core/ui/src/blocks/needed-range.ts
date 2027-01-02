@@ -74,8 +74,3 @@ const touches = (range: TableRange, other: TableRange): boolean =>
 export function rangesToAsk(wanted: RowsWanted): readonly TableRange[] {
   return runsNotAsked(wanted).filter((range) => wanted.atRest || touches(range, wanted.here));
 }
-
-/** The first of those ranges, if there is one. */
-export function rangeToAsk(wanted: RowsWanted): TableRange | undefined {
-  return rangesToAsk(wanted)[0];
-}

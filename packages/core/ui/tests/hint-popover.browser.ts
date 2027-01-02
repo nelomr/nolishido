@@ -8,7 +8,9 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { h, nextTick } from "vue";
 
 import { AppIcon, FieldGrid, FieldRow, TextInput } from "../src/index.ts";
+import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
 import {
+  appStyleFirst,
   every,
   inPage,
   isInside,
@@ -20,6 +22,7 @@ import {
   windowBox,
   wordsOf,
 } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
 
 usePage();
 
@@ -419,4 +422,36 @@ test("Help beside a field with no help", async () => {
     apart: (second?.top ?? Number.NaN) - (first?.top ?? Number.NaN),
     namesApart: Math.round((plainName ?? Number.NaN) - (name ?? Number.NaN)),
   }).toEqual({ buttons: 1, beside: true, apart: 0, namesApart: 0 });
+});
+
+test("Name of two lines", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+  const rest = { label: "How many copies to borrow from this branch", labelAfter: "(optional)" };
+  const { host, button } = await helped(rest, { width: "120px" });
+  const name = one("label", HTMLLabelElement, host);
+  const last = every("bdi", name).find((held) => held.textContent === rest.labelAfter) ?? name;
+  const severalLines = linesOf(name) > 1;
+  /** At how many widths from 120 to 420 px the button is not in its place. */
+  const atEachWidth = () => {
+    const wrong = { offItsLine: 0, notFourPxAfterIt: 0, outOfTheField: 0 };
+    for (let width = 120; width <= 420; width += 1) {
+      host.style.setProperty("width", `${width}px`);
+      const box = button.getBoundingClientRect();
+      const words = wordsOf(last);
+      const field = host.getBoundingClientRect();
+      const middle = box.top + box.height / 2;
+      wrong.offItsLine += Number(middle <= words.top || middle >= words.bottom);
+      wrong.notFourPxAfterIt += Number(Math.abs(box.left - words.right - 4) > 0.5);
+      wrong.outOfTheField += Number(box.left < field.left - 0.5 || box.right > field.right + 0.5);
+    }
+    return wrong;
+  };
+
+  const asItIs = atEachWidth();
+  appStyleFirst(EACH_ISOLATE_CUT);
+  const cut = atEachWidth();
+
+  const none = { offItsLine: 0, notFourPxAfterIt: 0, outOfTheField: 0 };
+  expect({ severalLines, asItIs, cut }).toEqual({ severalLines: true, asItIs: none, cut: none });
 });

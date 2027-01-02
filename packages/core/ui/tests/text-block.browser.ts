@@ -8,15 +8,14 @@ import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
 import { TextBlock, type TextPiece } from "../src/index.ts";
+import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
 import { appStyleFirst, every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
 import { linesWritten } from "./written-lines.ts";
 
 usePage();
 
-// An engine can begin to load a font only once a text needs it, and say before that that all are ready.
-beforeAll(async () => {
-  await Promise.all([...document.fonts].map((font) => font.load()));
-});
+beforeAll(loadPackageFonts);
 
 const words = (text: string): TextPiece => ({ kind: "words", text });
 
@@ -304,24 +303,6 @@ test("Mark after a number", async () => {
     wraps: true,
   });
 });
-
-/** An app that makes each isolated text a box that is cut, with the room that its tall letters need. */
-const EACH_ISOLATE_CUT = `
-  @layer nolishido.tokens, nolishido.base, nolishido.components;
-  @layer nolishido.base {
-    :where(bdi) {
-      --room-over: 0.14em;
-      display: inline-block;
-      max-width: 100%;
-      padding-block-start: var(--room-over);
-      margin-block-start: calc(var(--room-over) * -1);
-      overflow-y: clip;
-      text-align: -webkit-match-parent;
-      text-align: match-parent;
-      vertical-align: top;
-    }
-  }
-`;
 
 /** What `look` finds as the package is, and then in an app that makes each isolate a box that is cut. */
 const inBothWays = <Found>(look: () => Found): { asItIs: Found; cut: Found } => {

@@ -54,8 +54,6 @@ defineEmits<{ choose: [] }>();
   /* No box of its own: the radio is in line with the text around the list, and the ground of the row
      goes a little out at each side. The edge is what forced colours show. */
   .radio-option {
-    --option-title-width: 18rem;
-
     display: flex;
     gap: var(--space-3);
     align-items: flex-start;
@@ -116,10 +114,11 @@ defineEmits<{ choose: [] }>();
     min-width: 0;
   }
 
-  /* One column for the titles that have a second line, so that those lines begin at one place. */
+  /* One column for the titles that have a second line, so that those lines begin at one place. It
+     takes the whole row when its second line is under it. */
   .radio-option__heading--before {
-    flex: none;
-    width: var(--option-title-width);
+    flex: 1 0 auto;
+    width: var(--radio-list-title-width);
     max-width: 100%;
   }
 
@@ -134,10 +133,23 @@ defineEmits<{ choose: [] }>();
   }
 
   .radio-option__note {
-    flex: 1 1 14rem;
+    /* The least room of the second line beside its title. */
+    --radio-option-note-min: 14rem;
+
+    /* It grows so much more than the title that, beside it, the column keeps its width. */
+    flex: 9999 1 var(--radio-option-note-min);
     min-width: 0;
     color: var(--color-ink-3);
     font-size: var(--text-xs);
+  }
+
+  /* A list as wide as its content asks for that room too: not every engine counts the basis. */
+  .radio-option__note::after {
+    display: block;
+    width: var(--radio-option-note-min);
+    max-width: 100%;
+    height: 0;
+    content: "";
   }
 }
 </style>

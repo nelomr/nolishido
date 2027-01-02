@@ -19,7 +19,9 @@ import {
   settledList,
   usePage,
   windowBox,
+  wordsOf,
 } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
 
 usePage();
 
@@ -328,4 +330,70 @@ test("Options of a long text in a wide window", async () => {
     lines: every('[role="option"] bdi').map(linesOf),
     inWindow: isInside(list.getBoundingClientRect(), windowBox()),
   }).toEqual({ lines: [1, 1, 1], inWindow: true });
+});
+
+/** Where the name of a select is with respect to its control. */
+const placeOfName = (name: DOMRect, control: DOMRect): string => {
+  if (name.bottom <= control.top + 0.5) {
+    return "over";
+  }
+  return name.right <= control.left + 0.5 ? "before" : "elsewhere";
+};
+
+/**
+ * A select named `Show`, with its longest option chosen, in a holder with the properties given:
+ * where its name is, how far from the control, and whether the chosen option is whole.
+ */
+const namedSelectIn = async (
+  holder: Readonly<Record<string, string>>,
+  labelBeside: boolean = true,
+) => {
+  const options = [
+    { id: "short", label: "Short response" },
+    { id: "full", label: "With full response" },
+  ];
+  const host = await inPage(
+    () => h(SelectField, { modelValue: "full", label: "Show", options, labelBeside }),
+    holder,
+  );
+  const control = one('[role="combobox"]', HTMLElement, host);
+  const named = control.getAttribute("aria-labelledby") ?? "";
+  const name = one(`#${CSS.escape(named)}`, HTMLElement, host).getBoundingClientRect();
+  const box = control.getBoundingClientRect();
+  const chosen = one("bdi", HTMLElement, control);
+  const room = (chosen.parentElement ?? control).getBoundingClientRect().width;
+  const place = placeOfName(name, box);
+  return {
+    name: place,
+    gap: Math.round((place === "over" ? box.top - name.bottom : box.left - name.right) * 2) / 2,
+    whole: wordsOf(chosen).width <= room + 0.5,
+  };
+};
+
+test("Least width that the app says", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+  const asks = { "--select-beside-min": "13rem" };
+
+  const wide = await namedSelectIn({ ...asks, width: "248px" });
+  const narrow = await namedSelectIn({ ...asks, width: "208px" });
+
+  expect({
+    wide: { name: wide.name, whole: wide.whole },
+    narrow: { name: narrow.name, whole: narrow.whole },
+  }).toEqual({ wide: { name: "before", whole: true }, narrow: { name: "over", whole: true } });
+});
+
+test("Name over the control when nothing is said", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+
+  const wide = await namedSelectIn({ width: "208px" });
+  const byItself = await namedSelectIn({ width: "180px" });
+  const always = await namedSelectIn({ width: "180px" }, false);
+
+  expect({
+    wide: wide.name,
+    byItself: { name: byItself.name, gap: byItself.gap },
+  }).toEqual({ wide: "before", byItself: { name: "over", gap: always.gap } });
 });

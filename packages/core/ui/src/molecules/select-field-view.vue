@@ -152,7 +152,8 @@ const keyed = (event: KeyboardEvent): void => {
   .select-field--beside {
     flex-direction: row;
     flex-wrap: wrap;
-    gap: var(--space-2);
+    /* A name that goes over by itself is as near its control as one that is always over. */
+    gap: var(--space-1) var(--space-2);
     align-items: center;
   }
 
@@ -169,7 +170,7 @@ const keyed = (event: KeyboardEvent): void => {
   }
 
   .select-field__box--beside {
-    flex: 1 1 10rem;
+    flex: 1 1 var(--select-beside-min);
   }
 
   .select-field__control {

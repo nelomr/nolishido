@@ -56,11 +56,7 @@ defineProps<{
     vertical-align: baseline;
   }
 
-  /* The values stay under their names, which leave room for the focus ring at both ends. */
-  .table-body-row__cell:first-child {
-    padding-inline-start: var(--space-1);
-  }
-
+  /* The values stay under their names, which leave room for the focus ring at the end. */
   .table-body-row__cell:last-child {
     padding-inline-end: var(--space-1);
   }

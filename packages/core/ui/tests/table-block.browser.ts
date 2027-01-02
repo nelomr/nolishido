@@ -8,7 +8,8 @@ import { page } from "vite-plus/test/browser";
 import { h, nextTick, shallowRef } from "vue";
 
 import { TableBlock, type TableColumn, type TableRow } from "../src/index.ts";
-import { every, inPage, scrollsSideways, usePage } from "./in-page.ts";
+import { every, inPage, isInside, one, scrollsSideways, usePage, wordsOf } from "./in-page.ts";
+import { loadPackageFonts } from "./package-fonts.ts";
 import { linesWritten } from "./written-lines.ts";
 
 usePage();
@@ -241,4 +242,100 @@ test("Code that does not fit in a line", async () => {
     holds: code,
     sideways: false,
   });
+});
+
+/** What cuts what goes out of it around an element, as what scrolls does. */
+const cutAround = (element: Element): Element => {
+  const parent = element.parentElement ?? document.documentElement;
+  return getComputedStyle(parent).overflowX === "visible" ? cutAround(parent) : parent;
+};
+
+/** Whether the ring of the focus of a button is inside what would cut it. */
+const ringIsWhole = (button: Element): boolean => {
+  // A window that is not in use shows no ring in WebKit, so its room is taken from its tokens.
+  const style = getComputedStyle(button);
+  const room =
+    Number.parseFloat(style.getPropertyValue("--focus-ring-width")) +
+    Number.parseFloat(style.getPropertyValue("--focus-ring-offset"));
+  const { x, y, width, height } = button.getBoundingClientRect();
+  const ring = new DOMRect(x - room, y - room, width + 2 * room, height + 2 * room);
+  return isInside(ring, cutAround(button).getBoundingClientRect());
+};
+
+/** Where the words of the first column of a table and the lines of the table begin. */
+const beginningsOf = (table: HTMLElement): [string, number][] => {
+  const name = one("thead th", HTMLTableCellElement, table);
+  const first = one("tbody tr > :first-child", HTMLTableCellElement, table);
+  const of = table.getAttribute("aria-label") ?? "";
+  return [
+    [`words of the name of ${of}`, wordsOf(one("bdi", HTMLElement, name)).left],
+    [`line under the name of ${of}`, name.getBoundingClientRect().left],
+    [`first words under the names of ${of}`, wordsOf(first).left],
+    [`line under those words of ${of}`, first.getBoundingClientRect().left],
+  ];
+};
+
+test("Text over a table", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+  const columns: TableColumn[] = [
+    { id: "title", label: "Title", kind: "text", canOrder: true },
+    { id: "author", label: "Author", kind: "text", canOrder: true },
+  ];
+  const lent: TableRow[] = [{ id: "one", cells: { title: text("Atlas"), author: text("Reyes") } }];
+  const host = await inPage(
+    () => [
+      h("p", "Loans of this month"),
+      h(TableBlock, { name: "Loans", columns, rows: lent, texts: WORDS }),
+      h(TableBlock, { name: "Returns", columns, rows: [], texts: WORDS }),
+    ],
+    { width: "600px", "margin-left": "48px" },
+  );
+  const side = wordsOf(one("p", HTMLParagraphElement, host)).left;
+
+  const beginnings = every("table", host).flatMap(beginningsOf);
+  const rings = every("thead th:first-child button", host).map((button) => {
+    button.focus();
+    return { focused: document.activeElement === button, whole: ringIsWhole(button) };
+  });
+
+  const ring = { focused: true, whole: true };
+  expect({
+    measured: beginnings.length,
+    elsewhere: beginnings
+      .filter(([, left]) => Math.abs(left - side) > 0.5)
+      .map(([what, left]) => `${what}: ${Math.round((left - side) * 10) / 10} px`),
+    rings,
+  }).toEqual({ measured: 8, elsewhere: [], rings: [ring, ring] });
+});
+
+test("End of the last column", async () => {
+  await loadPackageFonts();
+  await page.viewport(800, 600);
+  // The words of a column of numbers end where their column ends, and so does the button of its name.
+  const columns: TableColumn[] = [
+    { id: "title", label: "Title", kind: "text" },
+    { id: "copies", label: "Copies", kind: "number", canOrder: true },
+  ];
+  const rows: TableRow[] = [
+    { id: "one", cells: { title: text("Atlas"), copies: { text: "12", form: "number" } } },
+  ];
+  const host = await inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), {
+    width: "600px",
+    "margin-left": "48px",
+  });
+  const name = one("thead th:last-child", HTMLTableCellElement, host);
+  const button = one("button", HTMLButtonElement, name);
+  const first = one("tbody td:last-child", HTMLTableCellElement, host);
+
+  button.focus();
+
+  expect({
+    beforeTheEndOfTheLines: [
+      name.getBoundingClientRect().right - wordsOf(one("bdi", HTMLElement, name)).right,
+      first.getBoundingClientRect().right - wordsOf(first).right,
+    ].map((room) => Math.round(room * 2) / 2),
+    focused: document.activeElement === button,
+    whole: ringIsWhole(button),
+  }).toEqual({ beforeTheEndOfTheLines: [4, 4], focused: true, whole: true });
 });

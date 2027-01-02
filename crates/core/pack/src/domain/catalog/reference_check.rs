@@ -80,8 +80,8 @@ impl<'a> DeclaredIds<'a> {
     }
 }
 
-/// The kinds of the inputs of a question type, and the inputs that others of them, its order and its refusal
-/// rules name.
+/// The kinds of the inputs of a question type and of their units, and the inputs that others of them, its order
+/// and its refusal rules name.
 fn require_type_inputs(
     at: &MemberPointer<'_>,
     question_type: &QuestionType,
@@ -96,6 +96,11 @@ fn require_type_inputs(
             input.counts().is_none_or(|counted| names.contains(counted)),
             &at.member("counts"),
         )?;
+        let units = at.member("units");
+        for (index, unit) in input.units.iter().enumerate() {
+            let at = units.entry(index);
+            require_key(unit.of.as_ref(), &catalog.kinds, &at.member("of"))?;
+        }
     }
     require_each_declared(&at.member("by_order"), &question_type.by_order, &names)?;
     let refusals = at.member("refusals");

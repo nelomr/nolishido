@@ -63,7 +63,7 @@ fn pack_with_an_empty_catalog_is_refused() {
 fn pack_with_an_unknown_catalog_schema_is_refused() {
     let mut catalog: Value =
         serde_json::from_str(SAMPLE_CATALOG).expect("the sample catalog is JSON");
-    catalog["catalog_schema"] = json!(3);
+    catalog["catalog_schema"] = json!(4);
     let envelope = signed_sample_pack_with(|manifest| {
         manifest.insert("catalog".to_owned(), catalog);
     })
@@ -170,7 +170,7 @@ fn catalog_that_cannot_be_read_is_refused_by_its_own_format() {
 #[test]
 fn unknown_schema_wins_over_a_catalog_that_cannot_be_read() {
     let manifest = manifest_with_an_unreadable_catalog(|manifest| {
-        manifest["catalog"]["catalog_schema"] = json!(3);
+        manifest["catalog"]["catalog_schema"] = json!(4);
     })
     .expect("the sample manifest is a JSON object");
 

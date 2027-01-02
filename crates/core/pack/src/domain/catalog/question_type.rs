@@ -3,7 +3,7 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 use super::language_check::texts_by_language;
-use super::{AnswerBlock, LanguageText, LanguageTexts, RefusalRule};
+use super::{AmountUnit, AnswerBlock, LanguageText, LanguageTexts, RefusalRule};
 
 /// A question type: what a question gives, the routes that answer it and the template of its answer.
 #[derive(Debug)]
@@ -116,6 +116,10 @@ pub struct TypeInput {
     pub(crate) when_left_out: Option<LanguageText>,
     /// The name of the input whose value this one is an amount of.
     pub(crate) counts: Option<String>,
+    /// More about its value, for who asks to read it, in place of the help of its kind.
+    pub(crate) help: Option<LanguageText>,
+    /// The units its number can be in, by what is counted; none when the catalog names none.
+    pub(crate) units: Vec<AmountUnit>,
 }
 
 impl TypeInput {

@@ -4,6 +4,7 @@
 
 //! The catalog of a pack: its question types and the rules a catalog must keep.
 
+mod amount_unit;
 mod answer_fields;
 mod answer_rendering;
 mod answer_template;
@@ -36,6 +37,7 @@ mod topic;
 mod type_form_check;
 mod value_text;
 
+pub(crate) use amount_unit::AmountUnit;
 pub use answer_fields::answer_fields;
 pub(crate) use answer_rendering::answer_from;
 pub use answer_rendering::{Answer, AnswerLine, AnswerRequest};

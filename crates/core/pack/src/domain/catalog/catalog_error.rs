@@ -72,7 +72,8 @@ pub(crate) enum CatalogFault {
     /// The declared languages are not a list of distinct tags, or a text does not hold exactly them.
     Language,
     /// A text is empty, too long or holds a character that is not allowed, or is a keyword, an example
-    /// question, a word of a reading aid, a label of a value or a text of an input left out with no letter.
+    /// question, a word of a reading aid, a label of a value, a text of an input left out or a help with no
+    /// letter, or the name of a unit that does not begin with a letter or that ends with a space.
     Text,
     /// The placeholders of a template differ from the names of its values.
     Placeholder,

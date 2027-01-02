@@ -32,7 +32,7 @@ use crate::domain::{
 };
 
 /// Each `catalog_schema` this build knows.
-const KNOWN_CATALOG_SCHEMAS: RangeInclusive<u64> = 1..=2;
+const KNOWN_CATALOG_SCHEMAS: RangeInclusive<u64> = 1..=3;
 
 /// The non-strict probe: only `catalog_schema`, every other member ignored.
 #[derive(Deserialize)]
@@ -108,6 +108,8 @@ pub(super) struct KindDto {
     pub(super) max: Option<u64>,
     pub(super) hint: LanguageTextDto,
     #[serde(default, deserialize_with = "present")]
+    pub(super) help: Option<LanguageTextDto>,
+    #[serde(default, deserialize_with = "present")]
     pub(super) example: Option<String>,
     #[serde(default, deserialize_with = "present")]
     pub(super) aliases: Option<UniqueNameMap<String>>,
@@ -157,6 +159,18 @@ pub(super) struct InputDto {
     pub(super) when_left_out: Option<LanguageTextDto>,
     #[serde(default, deserialize_with = "present")]
     pub(super) counts: Option<String>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) help: Option<LanguageTextDto>,
+    #[serde(default, deserialize_with = "present")]
+    pub(super) units: Option<Vec<JsonObject<UnitDto>>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(super) struct UnitDto {
+    #[serde(default, deserialize_with = "present")]
+    pub(super) of: Option<String>,
+    pub(super) name: LanguageTextDto,
 }
 
 #[derive(Deserialize)]

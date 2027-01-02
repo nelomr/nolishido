@@ -98,7 +98,7 @@ impl Plan {
                 .to_owned(),
             inputs: values
                 .iter()
-                .map(|value| PlannedInput::new(catalog, language, value))
+                .map(|value| PlannedInput::new(catalog, language, value, values))
                 .collect(),
             left_out: question_type
                 .inputs()

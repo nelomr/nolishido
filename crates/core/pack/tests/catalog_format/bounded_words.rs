@@ -12,7 +12,7 @@ use crate::{refusal, refused};
 
 /// The places of the words in schema 2 and how many words each holds: 2,048 of 512 characters, which are
 /// 1,048,576.
-const PLACES_IN_SCHEMA_2: [(&str, usize); 5] = [
+pub const PLACES_IN_SCHEMA_2: [(&str, usize); 5] = [
     ("/scopes/0/keywords/en", 448),
     ("/types/0/keywords/en", 400),
     ("/types/0/inputs/0/marks/en", 400),
@@ -43,7 +43,12 @@ fn add_word(words: &mut Value, word: String) {
 
 /// Makes the minimal catalog one of `schema` whose only words are those of `places`, and one of a single
 /// character more in the place `longer`, when there is one.
-fn hold_words(catalog: &mut Value, schema: u64, places: &[(&str, usize)], longer: Option<&str>) {
+pub fn hold_words(
+    catalog: &mut Value,
+    schema: u64,
+    places: &[(&str, usize)],
+    longer: Option<&str>,
+) {
     catalog["catalog_schema"] = json!(schema);
     catalog["scopes"] = json!([
         { "id": "coast", "title": { "en": "The coast" }, "keywords": { "en": [] } }

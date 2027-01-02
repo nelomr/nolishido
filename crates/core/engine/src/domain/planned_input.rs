@@ -21,11 +21,19 @@ pub struct PlannedInput {
     /// The name that stands for that text in the catalog, when it has one; a list has it only when it holds
     /// one item.
     pub known_as: Option<String>,
+    /// The unit that the number is in, in the language of the plan; nothing when the catalog gives none for
+    /// what is counted, and when the value counts nothing.
+    pub unit: Option<String>,
 }
 
 impl PlannedInput {
-    /// What a plan in `language` shows of `value`, whose input is one of `catalog`.
-    pub(super) fn new(catalog: &Catalog, language: &str, value: &GivenValue<'_>) -> Self {
+    /// What a plan in `language` shows of `value`, one of its `values`, whose inputs are of `catalog`.
+    pub(super) fn new(
+        catalog: &Catalog,
+        language: &str,
+        value: &GivenValue<'_>,
+        values: &[GivenValue<'_>],
+    ) -> Self {
         let input = value.input;
         // The text of several items could be the one that a name stands for, and is still not that value.
         let known_as = match value.items().as_slice() {
@@ -38,8 +46,20 @@ impl PlannedInput {
             given: value.given.to_owned(),
             sent: input.is_sent().then(|| value.text.clone()),
             known_as: known_as.map(str::to_owned),
+            unit: counted_text(input, values)
+                .and_then(|counted| catalog.unit(input, counted, language))
+                .map(str::to_owned),
         }
     }
+}
+
+/// The text that is sent for what `input` counts, one of `values`; nothing when it counts nothing.
+fn counted_text<'v>(input: &TypeInput, values: &'v [GivenValue<'_>]) -> Option<&'v str> {
+    let counted = input.counts()?;
+    values
+        .iter()
+        .find(|value| value.input.name() == counted)
+        .map(|value| value.text.as_str())
 }
 
 /// The description of `input` in `language`, one that its catalog declares, so there is always one.

@@ -3,6 +3,10 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 import "@nolishido/ui/styles.css";
-import DefaultTheme from "vitepress/theme";
+// Without the fonts of the theme: those of the components are the only ones that are served.
+import DefaultTheme from "vitepress/theme-without-fonts";
+
+import "./guide.css";
+import "./example-box.css";
 
 export default DefaultTheme;

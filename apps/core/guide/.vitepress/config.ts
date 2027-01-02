@@ -12,18 +12,24 @@ import {
   readHeadersFile,
 } from "../../../../scripts/guide-pages/read-built-pages.ts";
 import { findFaults } from "../page-check/find-faults.ts";
+import { codeTheme } from "./code-theme.ts";
 
 const repository = resolve(import.meta.dirname, "../../../..");
 
 export default defineConfig({
   title: "Nolishido Core",
+  description: "Developer guide of the Nolishido core.",
+  head: [["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }]],
+  markdown: { theme: codeTheme },
   lang: "en",
   srcDir: "pages",
   cleanUrls: true,
   // The components have light values only.
   appearance: false,
   themeConfig: {
-    search: { provider: "local" },
+    // The name is written beside the mark, which says nothing by itself.
+    logo: { src: "/mark.svg", alt: "" },
+    search: { provider: "local", options: { detailedView: false } },
     sidebar: [
       { text: "What it is", link: "/" },
       { text: "Get started", link: "/start" },
@@ -31,15 +37,30 @@ export default defineConfig({
       { text: "Use the components", link: "/components" },
       { text: "Security", link: "/security" },
     ],
+    docFooter: { prev: "Previous", next: "Next" },
+    footer: {
+      message:
+        '<a href="/licences">Licences</a> <a href="https://github.com/nelomr/nolishido">Source</a> <a href="https://github.com/nelomr/nolishido/blob/main/SECURITY.md">Security policy</a>',
+    },
+    notFound: {
+      code: "",
+      title: "Page not found",
+      quote: "The address may have a mistake, or the page may have moved.",
+      linkText: "Go to the first page",
+      linkLabel: "Go to the first page",
+    },
   },
-  // The rules of the theme stay out of the box of an example, which would lose its own without this.
+  // The rules of the theme and of the guide stay out of the box of an example, which would lose its own without this.
   vite: {
     css: {
       postcss: {
         plugins: [
           postcssIsolateStyles({
             // The package has a `base.css` too, which its examples need.
-            includeFiles: [/theme-default[/\\]styles[/\\](?:base|components[/\\]vp-doc)\.css/],
+            includeFiles: [
+              /theme-default[/\\]styles[/\\](?:base|components[/\\]vp-doc)\.css/,
+              /\.vitepress[/\\]theme[/\\]guide\.css/,
+            ],
           }),
         ],
       },

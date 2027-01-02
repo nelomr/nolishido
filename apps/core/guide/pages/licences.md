@@ -1,6 +1,13 @@
+---
+prev: false
+next: false
+---
+
 # Licences
 
 The code of the core and of this guide is under the [MPL-2.0](https://github.com/nelomr/nolishido/blob/main/LICENSE). The works below keep their own licences.
+
+The name Nolishido and its logos are not licensed with the code ([trademark rules](https://github.com/nelomr/nolishido/blob/main/TRADEMARK.md)).
 
 The fonts and icons come with `@nolishido/ui`. The full text of the licence of each font is here: [Atkinson Hyperlegible Next](https://github.com/nelomr/nolishido/blob/main/packages/core/ui/fonts/atkinson-hyperlegible-next-OFL.txt) and [Atkinson Hyperlegible Mono](https://github.com/nelomr/nolishido/blob/main/packages/core/ui/fonts/atkinson-hyperlegible-mono-OFL.txt).
 

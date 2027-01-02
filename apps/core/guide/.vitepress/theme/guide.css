@@ -1,0 +1,770 @@
+/* SPDX-License-Identifier: MPL-2.0
+   This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+   If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The look of the guide. Every colour, letter, size and radius comes from a token of @nolishido/ui.
+   What is of the guide alone is a --guide-* property. The rules of this file stay out of the box of an
+   example, so the box itself is drawn in example-box.css. */
+
+:root {
+  /* text, grounds and lines */
+  --vp-c-text-1: var(--color-ink);
+  --vp-c-text-2: var(--color-ink-2);
+  --vp-c-text-3: var(--color-ink-3);
+  --vp-c-bg: var(--color-surface);
+  --vp-c-bg-alt: var(--color-ground);
+  --vp-c-bg-soft: var(--color-ground);
+  --vp-c-bg-elv: var(--color-surface);
+  --vp-c-border: var(--color-rule-strong);
+  --vp-c-divider: var(--color-rule);
+  --vp-c-gutter: var(--color-rule);
+  --vp-c-default-soft: var(--color-shell);
+
+  /* links, the current part and what is pressed */
+  --vp-c-brand-1: var(--color-accent);
+  --vp-c-brand-2: var(--color-accent-strong);
+  --vp-c-brand-3: var(--color-accent);
+  --vp-c-brand-soft: var(--color-accent-tint);
+
+  --vp-font-family-base: var(--font-sans);
+  --vp-font-family-mono: var(--font-mono);
+  --vp-shadow-3: var(--elevation-2);
+
+  /* code */
+  --vp-code-font-size: var(--text-sm);
+  --vp-code-line-height: var(--leading-prose);
+  --vp-code-color: var(--color-ink);
+  --vp-code-bg: var(--color-ground);
+  --vp-code-block-bg: var(--guide-code-ground);
+  --vp-code-block-color: var(--guide-code-ink);
+  --vp-code-copy-code-border-color: transparent;
+  --vp-code-copy-code-bg: var(--guide-code-ground);
+  --vp-code-copy-code-hover-bg: var(--guide-code-press);
+  --vp-code-copy-code-active-text: var(--guide-code-ink);
+  --vp-code-copy-code-hover-border-color: transparent;
+
+  /* bar and menu: the sidebar of the app */
+  --vp-nav-height: 3.5rem;
+  --vp-nav-logo-height: 2rem;
+  --vp-nav-divider-color: var(--color-rule);
+  --vp-local-nav-bg-color: var(--color-surface);
+  --vp-sidebar-width: 16rem;
+  --vp-sidebar-bg-color: var(--color-sidebar);
+  --vp-backdrop-bg-color: color-mix(in srgb, var(--color-ink) 50%, transparent);
+
+  /* search */
+  --vp-local-search-result-border: transparent;
+  --vp-local-search-result-selected-bg: var(--color-accent-tint);
+  --vp-local-search-result-selected-border: var(--color-accent);
+  --vp-local-search-highlight-bg: transparent;
+  --vp-local-search-highlight-text: inherit;
+
+  /* from the edge of the menu, or of the window, to the text */
+  --guide-gutter: 1.5rem;
+  --guide-width: 48rem;
+  --guide-measure: 36rem;
+  --guide-title-weight: var(--weight-strong);
+  --guide-example-frame: var(--color-ground);
+
+  /* a block of code: its ground, the button under the pointer, the ring, the shade of what goes on, and its words */
+  --guide-code-ground: var(--color-ground);
+  --guide-code-press: var(--color-shell);
+  --guide-code-focus: var(--color-accent);
+  --guide-code-shade: var(--color-rule);
+  --guide-code-ink: var(--color-ink);
+  --guide-code-name: var(--color-ink);
+  --guide-code-value: var(--color-accent);
+  --guide-code-sign: var(--color-ink-2);
+  --guide-code-note: var(--color-ink-3);
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --guide-gutter: 2rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  :root {
+    --guide-gutter: 4rem;
+  }
+}
+
+body {
+  line-height: var(--leading-prose);
+}
+
+/* The components set the letter of an app; what is read at length is one step larger. */
+.vp-doc,
+body .VPLocalSearchBox {
+  font-size: var(--text-md);
+}
+
+/* focus: one ring, white where the ground is dark */
+.Layout :focus-visible,
+body .VPLocalSearchBox :focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.VPSidebar :focus-visible,
+.VPNavBarTitle :focus-visible,
+.VPNavBar:not(.has-sidebar) :focus-visible {
+  outline-color: var(--color-sidebar-ink);
+}
+
+.Layout .VPSkipLink:focus-visible {
+  outline-color: var(--color-sidebar-ink);
+}
+
+.vp-doc [class*="language-"] :focus-visible {
+  outline-color: var(--guide-code-focus);
+}
+
+/* Inside what would cut it. */
+.vp-doc :is(pre, table):focus-visible,
+.VPDocAsideOutline .outline-link:focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* ---- bar ---- */
+
+.VPNavBar .title {
+  color: var(--color-sidebar-ink);
+  font-weight: var(--weight-strong);
+}
+
+/* The mark of 24 px on its white tile, as in the sidebar of the app. */
+.VPNavBar .logo {
+  width: var(--vp-nav-logo-height);
+  margin-inline-end: var(--space-3);
+  padding: var(--space-1);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+}
+
+/* The line between the name and the menu is not needed on one ground. */
+.VPNavBar.has-sidebar .divider::before {
+  display: none;
+}
+
+/* Without the menu at its side, the bar carries the ground of the menu. */
+.VPNavBar:not(.has-sidebar) {
+  --vp-nav-bg-color: var(--color-sidebar);
+  --vp-nav-divider-color: var(--color-sidebar);
+  --vp-c-text-2: var(--color-sidebar-ink);
+  --vp-c-border: var(--color-sidebar-tick);
+  --vp-c-bg-alt: transparent;
+  color: var(--color-sidebar-ink);
+}
+
+@media (width < 60rem) {
+  .VPNavBar.has-sidebar {
+    --vp-nav-bg-color: var(--color-sidebar);
+    --vp-nav-divider-color: var(--color-sidebar);
+    --vp-c-text-2: var(--color-sidebar-ink);
+    --vp-c-border: var(--color-sidebar-tick);
+    --vp-c-bg-alt: transparent;
+    color: var(--color-sidebar-ink);
+  }
+
+  .VPNavBar.has-sidebar .search :focus-visible {
+    outline-color: var(--color-sidebar-ink);
+  }
+}
+
+/* It opens an empty screen: "Menu", in the line under the bar, has the pages. */
+.VPNavBar .hamburger {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .VPNavBarSearch .VPNavBarSearchButton {
+    gap: var(--space-2);
+    width: 15rem;
+    height: 2.25rem;
+    padding: 0 var(--space-2) 0 var(--space-3);
+    border: var(--border-hair) solid var(--vp-c-border);
+    border-radius: var(--radius-control);
+    background: none;
+  }
+
+  .VPNavBarSearchButton .text {
+    font-size: var(--text-sm);
+  }
+
+  .VPNavBarSearchButton .keys {
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .VPNavBarSearchButton:hover {
+    border-color: currentColor;
+  }
+}
+
+@media (min-width: 60rem) {
+  .VPNavBar.has-sidebar .search {
+    /* The bar has 2rem of its own before it. */
+    margin-inline-start: calc(var(--guide-gutter) - 2rem);
+  }
+}
+
+/* ---- menu ---- */
+
+.VPSidebar .item > .link {
+  min-height: var(--sidebar-item-height);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-panel);
+}
+
+.VPSidebar .items > li {
+  display: grid;
+  gap: var(--space-0-5);
+}
+
+.VPSidebar .VPSidebarItem.is-link > .item > .link > .text,
+.VPSidebar .VPSidebarItem.is-link > .item > .link:hover > .text {
+  color: var(--color-sidebar-ink);
+}
+
+.VPSidebar .item > .link:hover {
+  background: var(--color-sidebar-hover);
+}
+
+.VPSidebar .VPSidebarItem.is-active > .item > .link {
+  background: var(--color-surface);
+}
+
+.VPSidebar .VPSidebarItem.is-active.is-link > .item > .link > .text,
+.VPSidebar .VPSidebarItem.is-active.is-link > .item > .link:hover > .text {
+  color: var(--color-sidebar-active-ink);
+}
+
+@media (min-width: 60rem) {
+  .Layout .VPSidebar {
+    padding-bottom: var(--space-6);
+  }
+
+  .VPSidebar .nav {
+    padding-top: var(--space-3);
+  }
+}
+
+@media (width < 60rem) {
+  .Layout .VPSidebar {
+    padding: var(--space-4);
+  }
+
+  /* A finger needs a taller row. */
+  .VPSidebar .item > .link {
+    min-height: 2.75rem;
+  }
+}
+
+/* ---- the line under the bar, in a narrow window ---- */
+
+.VPLocalNav .menu,
+.VPLocalNav .VPLocalNavOutlineDropdown > button {
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  line-height: 1.5rem;
+}
+
+@media (min-width: 60rem) {
+  .VPLocalNav .VPLocalNavOutlineDropdown > button {
+    padding-inline-start: var(--guide-gutter);
+  }
+
+  .VPLocalNav .VPLocalNavOutlineDropdown .items {
+    inset-inline-start: calc(var(--vp-sidebar-width) + var(--guide-gutter));
+  }
+}
+
+/* ---- text ---- */
+
+/* Code, tables and lines take all of it. What is read in sentences stops at some 80 letters. */
+.VPContent .VPDoc.has-aside .content-container {
+  margin-inline: 0;
+  max-width: var(--guide-width);
+}
+
+.vp-doc :is(p, ul, ol):not(.vp-raw *) {
+  max-width: var(--guide-measure);
+}
+
+@media (min-width: 60rem) {
+  .VPContent .VPDoc .content {
+    padding-bottom: 0;
+  }
+}
+
+@media (width < 60rem) {
+  .VPContent .VPDoc {
+    padding-bottom: 0;
+  }
+}
+
+.vp-doc :is(h1, h2, h3) {
+  color: var(--color-ink);
+  font-weight: var(--weight-strong);
+  letter-spacing: 0;
+  line-height: var(--leading-tight);
+}
+
+.vp-doc :is(h1, h2) {
+  font-weight: var(--guide-title-weight);
+}
+
+/* Its line is a whole number of pixels, so that the one under it stays sharp. */
+.vp-doc h1 {
+  margin-bottom: var(--space-5);
+  line-height: 2.125rem;
+  font-size: var(--text-2xl);
+}
+
+/* The title is closed by the line of the screens of an app, which the same token draws. */
+.vp-doc h1::after,
+.VPContent .NotFound .title::after {
+  content: "";
+  display: block;
+  height: calc(var(--border-hair) * 2);
+  margin-top: calc(var(--space-4) - var(--border-hair));
+  background: var(--color-ink-3);
+  clip-path: var(--screen-rule-clip);
+}
+
+.vp-doc h2 {
+  --vp-extra-scroll-margin: 1.5rem;
+
+  margin: var(--space-7) 0 var(--space-3);
+  padding-top: 0;
+  border-top: 0;
+  font-size: var(--text-xl);
+}
+
+.vp-doc h2 .header-anchor {
+  top: 0;
+}
+
+.vp-doc h3 {
+  margin: var(--space-6) 0 var(--space-2);
+  font-size: var(--text-lg);
+}
+
+.vp-doc p:not(.vp-raw *) {
+  line-height: inherit;
+}
+
+.vp-doc li::marker {
+  color: var(--color-ink-3);
+}
+
+.vp-doc a {
+  font-weight: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* A name goes whole to the next line, and breaks only when it is longer than a line. */
+.vp-doc :not(pre) > code {
+  display: inline-block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 0.0625rem 0.25rem;
+  border-radius: var(--radius-control);
+}
+
+/* ---- tables ---- */
+
+/* The shade at the end says that the table, or the line of code, goes on. It goes when its end is reached. */
+.vp-doc table,
+.vp-doc [class*="language-"] pre {
+  background-image:
+    linear-gradient(to left, var(--guide-scroll-ground) 40%, transparent),
+    linear-gradient(to left, var(--guide-scroll-shade), transparent);
+  background-position: right;
+  background-repeat: no-repeat;
+  background-size:
+    3rem 100%,
+    0.5rem 100%;
+  background-attachment: local, scroll;
+}
+
+.vp-doc table {
+  --guide-scroll-ground: var(--color-surface);
+  --guide-scroll-shade: var(--color-rule);
+}
+
+.vp-doc tr,
+.vp-doc tr:nth-child(2n),
+.vp-doc th {
+  background: none;
+}
+
+.vp-doc tr {
+  border: 0;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: var(--space-2) var(--space-5) var(--space-2) 0;
+  border: 0;
+  border-bottom: var(--border-hair) solid var(--color-rule);
+  line-height: var(--leading-ui);
+  text-align: start;
+  vertical-align: baseline;
+}
+
+.vp-doc th {
+  border-bottom-color: var(--color-ink-3);
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.vp-doc :is(th, td):last-child {
+  min-width: 15rem;
+  padding-inline-end: 0;
+}
+
+.vp-doc td:not(:last-child),
+.vp-doc td code {
+  white-space: nowrap;
+}
+
+.vp-doc td > code {
+  padding-inline: 0;
+  background: none;
+}
+
+/* On a phone each row is read whole, with its name and its kind over what it is. */
+@media (width < 40rem) {
+  .vp-doc thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .vp-doc tbody,
+  .vp-doc tr {
+    display: block;
+  }
+
+  .vp-doc tbody tr {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-4);
+    padding-block: var(--space-3);
+    border-bottom: var(--border-hair) solid var(--color-rule);
+  }
+
+  .vp-doc td,
+  .vp-doc td:not(:last-child) {
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+
+  .vp-doc td:first-child {
+    font-weight: var(--weight-strong);
+  }
+
+  .vp-doc td:nth-child(2):not(:last-child) {
+    color: var(--color-ink-3);
+  }
+
+  .vp-doc td:last-child {
+    flex: 1 0 100%;
+    min-width: 0;
+  }
+}
+
+/* ---- code ---- */
+
+.vp-doc div[class*="language-"] {
+  margin-block: var(--space-4);
+}
+
+@media (min-width: 40rem) {
+  .vp-doc div[class*="language-"] {
+    border-radius: var(--radius-panel);
+  }
+}
+
+.vp-doc [class*="language-"] pre {
+  --guide-scroll-ground: var(--guide-code-ground);
+  --guide-scroll-shade: var(--guide-code-shade);
+
+  padding-block: var(--space-4);
+}
+
+.vp-doc [class*="language-"] code {
+  padding-inline: var(--space-4);
+  font-size: var(--text-xs);
+}
+
+/* The button has a column of its own, so that no line of code goes under it. */
+@media (width >= 40rem) {
+  .vp-doc [class*="language-"] pre {
+    margin-inline-end: 3.25rem;
+  }
+}
+
+/* On a phone the button never lies over the code: one line ends beside it, and more begin under it. */
+@media (width < 40rem) {
+  .vp-doc [class*="language-"] code {
+    padding-inline-start: 1.5rem;
+  }
+
+  .vp-doc [class*="language-"] pre {
+    margin-inline-end: 3.25rem;
+  }
+
+  .vp-doc [class*="language-"] pre:has(.line + .line) {
+    margin-block-start: 2.5rem;
+    margin-inline-end: 0;
+    padding-block-start: var(--space-1);
+  }
+
+  .vp-doc [class*="language-"] > button.copy {
+    inset-inline-end: var(--space-3);
+  }
+}
+
+/* The sentence above each code says what it is. */
+.vp-doc [class*="language-"] > span.lang {
+  display: none;
+}
+
+/* In sight without a pointer over it, and in the middle of one line of code. */
+.vp-doc [class*="language-"] > button.copy {
+  top: var(--space-2);
+  inset-inline-end: var(--space-2);
+  width: 2.25rem;
+  height: 2.25rem;
+  opacity: 1;
+}
+
+/* ---- outline at the right ---- */
+
+.VPDoc .VPDocAsideOutline .content {
+  border: 0;
+}
+
+.VPDoc .VPDocAsideOutline .outline-title {
+  color: var(--color-ink-2);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.VPDoc .VPDocAsideOutline .outline-link {
+  margin-inline-start: calc(var(--space-1) * -1);
+  padding-inline-start: var(--space-1);
+}
+
+.VPDoc .VPDocAsideOutline .outline-link.active {
+  color: var(--color-accent);
+}
+
+/* ---- to the next page ---- */
+
+.VPDoc .VPDocFooter {
+  margin-top: var(--space-7);
+}
+
+.VPDoc .VPDocFooter .prev-next {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-5);
+  padding-top: 0;
+  border-top: 0;
+}
+
+.VPDoc .VPDocFooter .pager-link {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  padding: var(--space-2) 0;
+  border: 0;
+}
+
+.VPDoc .VPDocFooter .pager-link :is(.desc, .title) {
+  font-size: var(--text-md);
+  font-weight: inherit;
+  line-height: inherit;
+}
+
+.VPDocFooter .pager-link .title {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* ---- foot: the theme hides it beside a menu ---- */
+
+.Layout .VPFooter,
+.Layout .VPFooter.has-sidebar {
+  display: block;
+  margin-top: var(--space-6);
+  padding: 0 var(--guide-gutter) var(--space-6);
+  border-top: 0;
+}
+
+.Layout .VPFooter .container {
+  margin-inline: 0;
+  padding-top: var(--space-4);
+  max-width: var(--guide-width);
+  border-top: var(--border-hair) solid var(--color-rule);
+  text-align: start;
+}
+
+.VPFooter .message > bdi {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+}
+
+.Layout .VPFooter .message {
+  font-weight: inherit;
+}
+
+@media (min-width: 60rem) {
+  .Layout .VPFooter.has-sidebar {
+    padding-inline-start: calc(var(--vp-sidebar-width) + var(--guide-gutter));
+  }
+}
+
+@media (min-width: 90rem) {
+  .Layout .VPFooter.has-sidebar {
+    padding-inline-start: calc(
+      (100% - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width) + var(--guide-gutter)
+    );
+  }
+}
+
+/* ---- search ---- */
+
+/* The theme loads the styles of the search after these, so each selector of it names the body too. */
+
+body .VPLocalSearchBox .shell {
+  gap: var(--space-3);
+  width: min(100vw - 3.75rem, 40rem);
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--elevation-2);
+}
+
+@media (width < 48rem) {
+  body .VPLocalSearchBox .shell {
+    width: 100vw;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+body .VPLocalSearchBox .search-bar {
+  border-color: var(--color-rule-strong);
+  border-radius: var(--radius-control);
+}
+
+body .VPLocalSearchBox .search-bar:focus-within {
+  outline: var(--focus-ring-width) solid var(--color-accent);
+}
+
+body .VPLocalSearchBox .search-input:focus-visible {
+  outline: none;
+}
+
+body .VPLocalSearchBox .search-input::placeholder {
+  color: var(--color-ink-3);
+}
+
+body .VPLocalSearchBox .result {
+  line-height: var(--leading-ui);
+}
+
+body .VPLocalSearchBox .result > div {
+  margin: var(--space-2) var(--space-3);
+}
+
+body .VPLocalSearchBox .result.selected {
+  background: var(--color-accent-tint);
+}
+
+body .VPLocalSearchBox .result.selected .titles {
+  color: var(--color-ink) !important;
+}
+
+/* The page and its part are told apart by weight and room, with no sign between them. */
+body .VPLocalSearchBox .titles {
+  column-gap: var(--space-3);
+}
+
+body .VPLocalSearchBox .title:not(.main) {
+  color: var(--color-ink-2);
+}
+
+body .VPLocalSearchBox .title .vpi-chevron-right,
+body .VPLocalSearchBox .title-icon,
+body .VPLocalSearchBox .search-keyboard-shortcuts {
+  display: none;
+}
+
+body .VPLocalSearchBox .result mark {
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--color-accent);
+  text-underline-offset: 3px;
+}
+
+body .VPLocalSearchBox .no-results {
+  padding: var(--space-3);
+  font-size: var(--text-md);
+  text-align: start;
+}
+
+/* ---- an address that is not found ---- */
+
+.VPContent .NotFound {
+  padding: var(--space-7) var(--guide-gutter);
+  text-align: start;
+}
+
+.VPContent .NotFound .code:empty,
+.VPContent .NotFound .divider {
+  display: none;
+}
+
+.VPContent .NotFound .title {
+  padding: 0;
+  max-width: var(--guide-width);
+  font-size: var(--text-2xl);
+  font-weight: var(--guide-title-weight);
+  letter-spacing: 0;
+  line-height: 2.125rem;
+}
+
+.VPContent .NotFound .quote {
+  margin: var(--space-5) 0 0;
+  max-width: none;
+  color: var(--color-ink);
+  font-size: var(--text-md);
+  font-weight: inherit;
+}
+
+.VPContent .NotFound .link {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  font-size: var(--text-md);
+  font-weight: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}

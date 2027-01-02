@@ -8,7 +8,16 @@ import { page } from "vite-plus/test/browser";
 import { h, nextTick, shallowRef } from "vue";
 
 import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
-import { appStyleFirst, every, inPage, linesOf, one, usePage, wordsOf } from "./in-page.ts";
+import {
+  appStyleFirst,
+  every,
+  inPage,
+  linesOf,
+  one,
+  scrollsSideways,
+  usePage,
+  wordsOf,
+} from "./in-page.ts";
 
 usePage();
 
@@ -26,6 +35,45 @@ test("Narrow row", async () => {
     sidesApart: value.left - label.left,
     width: value.width,
   }).toEqual({ under: true, sidesApart: 0, width: 350 });
+});
+
+/** The words of a text of an element that are drawn in more than one line. */
+const brokenWords = (element: Element): string[] => {
+  const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode();
+  const words = text?.textContent?.split(" ") ?? [];
+  let from = 0;
+  return words.filter((word) => {
+    const range = document.createRange();
+    range.setStart(text ?? element, from);
+    range.setEnd(text ?? element, from + word.length);
+    from += word.length + 1;
+    // Where a line wraps, an engine also gives an empty box, at the end of the line before.
+    const boxes = [...range.getClientRects()].filter(({ width }) => width > 0);
+    return new Set(boxes.map(({ top }) => Math.round(top))).size > 1;
+  });
+};
+
+test("Unit with its words whole", async () => {
+  await page.viewport(320, 600);
+  appStyleFirst(":root { font-size: 200%; }");
+  const unit = "copies for every thousand living readers";
+  const host = await inPage(
+    () => h(TextInput, { modelValue: "", label: "Copies", size: "short", unit }),
+    { width: "288px" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  const described = field.getAttribute("aria-describedby")?.split(" ")[0] ?? "";
+  const drawn = one(`#${CSS.escape(described)}`, HTMLElement, host);
+  const end = host.getBoundingClientRect().right;
+
+  expect({
+    unit: drawn.textContent,
+    broken: brokenWords(drawn),
+    sideways: scrollsSideways(),
+    outOfTheColumn: every("*", host).filter(
+      (element) => element.getBoundingClientRect().right > end + 0.5,
+    ),
+  }).toEqual({ unit, broken: [], sideways: false, outOfTheColumn: [] });
 });
 
 test("Unit longer than its place", async () => {

@@ -77,7 +77,15 @@ const copy = async (): Promise<void> => {
           >
         </bdi>
         <bdi v-if="$slots.default" class="named-value__line"><slot /></bdi>
-        <AppButton :label="copied ? copiedLabel : copyLabel" @click="copy" />
+        <!-- It holds the room of both of its words, so that it keeps its box when it says one or
+             the other. -->
+        <AppButton
+          class="named-value__copy"
+          :data-other="copied ? copyLabel : copiedLabel"
+          :label="copied ? copiedLabel : copyLabel"
+          :aria-label="copied ? copiedLabel : copyLabel"
+          @click="copy"
+        />
         <span class="named-value__said" role="status">
           <bdi v-if="copied">{{ copiedLabel }}</bdi>
         </span>
@@ -103,6 +111,28 @@ const copy = async (): Promise<void> => {
 
   .named-value__line {
     color: var(--color-ink-2);
+  }
+
+  /* Both words are in one cell, and the one not said is not seen nor read. The button takes the
+     whole width, and so does each word: an engine can give a wrong height to a grid, or to a word,
+     that is as narrow as its words. */
+  .named-value__open .named-value__copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-self: stretch;
+    width: 100%;
+    text-align: center;
+  }
+
+  .named-value__copy > :deep(bdi),
+  .named-value__copy::after {
+    grid-area: 1 / 1;
+  }
+
+  .named-value__copy::after {
+    content: attr(data-other);
+    visibility: hidden;
+    unicode-bidi: isolate;
   }
 
   /* Said to a screen reader only: the button shows it. */

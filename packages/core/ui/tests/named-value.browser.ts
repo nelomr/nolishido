@@ -190,6 +190,50 @@ const afterCopying = async (box: HTMLElement, press: (copy: HTMLElement) => unkn
   };
 };
 
+/** The words of an app for the button, before and after it copies, in several languages. */
+const COPY_WORDS = [
+  ["Copy", "Copied"],
+  ["Copiar", "Copiado al portapapeles"],
+  ["In die Zwischenablage kopieren", "Kopiert"],
+  ["نسخ", "تم النسخ إلى الحافظة"],
+] as const;
+
+test("Button that keeps its box", async () => {
+  await page.viewport(800, 600);
+
+  const seen = [];
+  for (const [copyLabel, copiedLabel] of COPY_WORDS) {
+    const props = { ...propsOf("Atlas", VALUE), copyLabel, copiedLabel };
+    const host = await inPage(() => h(NamedValue, props), { width: "600px" });
+    const { button, box } = partsIn(host);
+    await userEvent.click(button);
+    await passes(0);
+    // Set once the page has been used, since what drives it can put a clipboard of its own.
+    vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    const copy = copyIn(box);
+
+    const whenCopied = await boxesAfter([copy], async () => {
+      await userEvent.click(copy);
+      await passes(0);
+    });
+    const said = copy.innerText.trim();
+    await expect.element(copy).toHaveAccessibleName(copiedLabel);
+    const afterwards = await boxesAfter([copy], () => passes(2000));
+
+    seen.push({ said, whenCopied, afterwards, saysAgain: copy.innerText.trim() });
+    await userEvent.click(button);
+  }
+
+  expect(seen).toEqual(
+    COPY_WORDS.map(([copyLabel, copiedLabel]) => ({
+      said: copiedLabel,
+      whenCopied: [],
+      afterwards: [],
+      saysAgain: copyLabel,
+    })),
+  );
+});
+
 test("Value that cannot be copied", async () => {
   await page.viewport(800, 600);
   const first = await opened();

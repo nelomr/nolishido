@@ -143,7 +143,9 @@ defineExpose({
     --hint-left: 0px;
     --hint-width: max-content;
     --hint-most: 20rem;
-    --hint-column: 100%;
+    /* Not a share of what holds it, which can be a word: WebKit keeps the heights of the first
+       layout of what is in the box. */
+    --hint-column: 100vw;
     --hint-room: 100vh;
     --hint-shift: 0px;
 

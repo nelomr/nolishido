@@ -32,10 +32,16 @@ const NARROW = 28;
 
 const WRITTEN = ["top", "left", "column", "width", "most", "room", "shift"];
 
-/** In a row with a step, a box reaches further than what holds it, and no help goes over it. */
-const withItsBox = (anchor: Element, held: DOMRect): DOMRect => {
+/**
+ * What the box goes under or over: under its anchor, and over the outer one when there is one, such
+ * as the row of a field, whose name and buttons it must not cover. In a row with a step, a box of
+ * text reaches further than its anchor.
+ */
+const aroundOf = (anchor: Element, held: DOMRect): DOMRect => {
   const field = anchor.querySelector("input")?.getBoundingClientRect() ?? held;
-  const top = Math.min(held.top, field.top);
+  const outer =
+    anchor.parentElement?.closest("[data-hint-anchor]")?.getBoundingClientRect() ?? held;
+  const top = Math.min(held.top, field.top, outer.top);
   return new DOMRect(held.x, top, held.width, Math.max(held.bottom, field.bottom) - top);
 };
 
@@ -51,7 +57,7 @@ const surroundingsOf = (button: HTMLElement): Surroundings => {
     return { near, around: near, column: new DOMRect(WINDOW_EDGE, 0, width, 0) };
   }
   const held = anchor.getBoundingClientRect();
-  return { near, around: withItsBox(anchor, held), column: held };
+  return { near, around: aroundOf(anchor, held), column: held };
 };
 
 /** Where what is seen of the page ends: at the top of the foot of the page, when it is further on. */
@@ -77,6 +83,7 @@ const decided = (
   write(box, "column", `${column.width}px`);
   if (narrow) {
     write(box, "width", `${column.width}px`);
+    write(box, "most", `${column.width}px`);
   }
   if (beside) {
     write(box, "most", "30rem");

@@ -128,6 +128,9 @@ const labelId = `${useId()}-label`;
     }
 
     .field-row__value {
+      /* Under its name a box takes all its height, or it would be over the name. */
+      --field-row-bleed: 0px;
+
       padding-bottom: calc(var(--space-2) - var(--space-1));
     }
 

@@ -19,6 +19,7 @@ New in `@nolishido/ui`:
 Some parts look different, with nothing to change in an app:
 
 - The field of a `TextInput` is 28rem wide at most. Its unit and the button of its help are beside it.
+  A long unit in a narrow place keeps its words whole.
 - A help also opens when the pointer rests on its button. It opens under its field, or over it when there
   is no room under. With `labelledBy`, it opens beside the button when there is room.
 - A list of `TextBlock` has letters of 16 px and a dot of its own, lighter and in another place than the dot

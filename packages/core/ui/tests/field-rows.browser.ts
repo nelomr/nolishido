@@ -205,6 +205,29 @@ test("Button of a narrow row", async () => {
   });
 });
 
+test("Field in a narrow row under its name", async () => {
+  await page.viewport(800, 600);
+  appStyleFirst(SMALL_BUTTON);
+  appStyleFirst(".stepped { --field-row-step: 2.5rem; }");
+  const field = ({ labelId }: { labelId: string }) =>
+    h(TextInput, { modelValue: "", labelledBy: labelId });
+  const host = await inPage(
+    () =>
+      h("dl", { class: "stepped" }, [
+        h(FieldRow, { label: "Room" }, { default: field, action: actionOf("Cancel") }),
+        h(FieldRow, { label: "Due back by" }, { default: field }),
+      ]),
+    { width: "300px" },
+  );
+
+  const apart = every(".field-row", host).map((held) => {
+    const between = boxOf("input", held).top - boxOf("dt", held).bottom;
+    return Math.round(between) >= 4 ? "4 px or more" : `${between.toFixed(1)} px`;
+  });
+
+  expect(apart).toEqual(["4 px or more", "4 px or more"]);
+});
+
 /** Whether two boxes share some of the page, with half a pixel for the rounding of a browser. */
 const meets = (one: DOMRect, other: DOMRect): boolean =>
   one.left < other.right - 0.5 &&

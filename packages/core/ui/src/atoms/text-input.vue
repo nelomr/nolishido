@@ -282,10 +282,11 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     cursor: not-allowed;
   }
 
-  /* A short unit has its whole width; a long one breaks into lines within its part. */
+  /* A short unit has its whole width; a long one breaks into lines within its part, which is never
+     so narrow that it breaks a common word. */
   .text-input__unit {
     flex: none;
-    max-width: 40%;
+    max-width: max(40%, 5.5em);
     overflow-wrap: anywhere;
     color: var(--color-ink);
     font-size: var(--text-sm);

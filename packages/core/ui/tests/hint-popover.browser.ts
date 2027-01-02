@@ -500,6 +500,42 @@ test("Help under its field or beside its button, as wide as its words", async ()
   });
 });
 
+test("Help that covers nothing of its row", async () => {
+  await page.viewport(320, 600);
+  appStyleFirst(".stepped { --field-row-step: 2.5rem; }");
+  const value = ({ labelId }: { labelId: string }) =>
+    h(TextInput, fieldProps({ label: undefined, labelledBy: labelId, size: "short" }));
+  const action = () => h(AppButton, { label: "Cancel", variant: "quiet" });
+  const row = () => h(FieldRow, { label: "Room" }, { default: value, action });
+  // A narrow row at the foot of the window, where no help fits under it.
+  const host = await inPage(() => h("dl", { class: "stepped" }, row()), {
+    position: "absolute",
+    bottom: "0px",
+    left: "16px",
+    width: "288px",
+  });
+  const button = one("input ~ * button, input ~ button", HTMLButtonElement, host);
+  const help = one(`#${CSS.escape(button.getAttribute("aria-controls") ?? "")}`, HTMLElement, host);
+  await userEvent.click(button);
+  await settled(help);
+  const cancel = every("button", host).filter((other) => other.textContent.trim() === "Cancel");
+  const ofTheRow = {
+    name: one("dt", HTMLElement, host),
+    cancel: cancel[0] ?? host,
+    box: one("input", HTMLInputElement, host),
+    helpButton: button,
+    row: one(".field-row", HTMLElement, host),
+  };
+
+  expect({
+    buttonsOfTheRow: cancel.length,
+    covers: Object.entries(ofTheRow)
+      .filter(([, part]) => overlaps(help, part))
+      .map(([name]) => name),
+    inWindow: isInWindow(help),
+  }).toEqual({ buttonsOfTheRow: 1, covers: [], inWindow: true });
+});
+
 test("Help of a field named by its row", async () => {
   await page.viewport(800, 600);
   const rest = { label: undefined };

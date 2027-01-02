@@ -72,8 +72,8 @@ export interface Workflow {
  * an indent of two or less ends that job, a comment too, so what cannot be placed is refused.
  */
 export const secretReferences = ({ fileName, text }: Workflow): string[] => {
-  let topLevelLine = "";
-  let jobLine = "";
+  let topLevelLine: string | undefined;
+  let jobLine: string | undefined;
   return text.split(/[\r\n]/).flatMap((line) => {
     if (/^\S/.test(line)) topLevelLine = line;
     if (/^\s{0,2}\S/.test(line)) jobLine = line;

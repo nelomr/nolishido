@@ -853,11 +853,13 @@ body .VPLocalSearchBox .no-results {
     max-width: none;
   }
 
-  /* What holds the search is narrower than the window by the name and the sides of the bar. */
+  /* What holds the search is narrower than the window by the name and the sides of the bar. The half
+     is not kept from going below zero: a scroll bar can leave the page narrower than the width of the
+     theme, and the text and the foot then move left by that much. */
   .Layout .VPNavBar.has-sidebar .search {
     margin-inline-start: calc(
       var(--guide-gutter) - 2rem +
-        max(0px, (100% + var(--vp-sidebar-width) + 2rem - var(--vp-layout-max-width)) / 2)
+        (100% + var(--vp-sidebar-width) + 2rem - var(--vp-layout-max-width)) / 2
     );
   }
 }

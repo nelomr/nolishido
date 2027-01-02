@@ -3,7 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "What an input takes can be asked": the text an input would send for a value, beside the
-//! request that sends it, and whether an input takes numbers.
+//! request that sends it, and whether an input takes numbers. Requirement "Whether an input takes a choice can
+//! be asked".
 
 use nolishido_pack::{Catalog, QuestionType, TypeInput};
 use serde_json::{Value, json};
@@ -147,4 +148,33 @@ fn example_that_stands_for_a_number_is_one() {
     .expect("the catalog is accepted");
 
     assert_eq!(names_that_take_numbers(&catalog), ["copies", "shelf"]);
+}
+
+#[test]
+fn inputs_that_take_a_choice() {
+    let catalog = catalog_with(|catalog| {
+        let kinds = &mut catalog["kinds"];
+        kinds["branch"]["values"] = json!(["CENTRAL", "NORTH"]);
+        kinds["floor"] = json!({
+            "is": "choice", "values": ["1", "2"], "hint": { "en": "A floor" }
+        });
+        // It takes two values, as a choice does, and it is none.
+        kinds["section"] = pattern_kind("LAW|ART", Some("LAW"));
+        kinds["height"] = json!({ "is": "decimal", "hint": { "en": "A height" } });
+        kinds["seats"] = json!({
+            "is": "integer", "min": 10, "max": 400, "hint": { "en": "A number of seats" }
+        });
+        take_only_query_inputs(
+            catalog,
+            &["branch", "floor", "section", "height", "seats"].map(|name| (name, name)),
+        );
+    })
+    .expect("the catalog is accepted");
+
+    let names_that_take_a_choice: Vec<&str> = inputs_of(&catalog)
+        .filter(|input| catalog.takes_a_choice(input))
+        .map(TypeInput::name)
+        .collect();
+
+    assert_eq!(names_that_take_a_choice, ["branch", "floor"]);
 }

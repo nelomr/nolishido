@@ -205,7 +205,7 @@ fn every_invisible_character_and_every_other_white_space_is_refused() {
 
 #[test]
 fn no_kind_of_text_is_an_exception() {
-    for schema in [1, 2] {
+    for schema in [1, 2, 3] {
         for (kind_of_text, edit, place) in KINDS_OF_TEXT {
             let catalog = minimal_catalog_with(|catalog| {
                 catalog["catalog_schema"] = json!(schema);

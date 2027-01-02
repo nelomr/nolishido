@@ -103,7 +103,7 @@ fn require_bounded_kind(at: &MemberPointer<'_>, kind: &InputKind) -> Result<(), 
     require_at_most(MOST_ENTRIES, kind.aliases.len(), &at.member("aliases"))
 }
 
-/// The lists of a question type and of its refusal rules.
+/// The lists of a question type, of its inputs and of its refusal rules.
 fn require_bounded_type(
     at: &MemberPointer<'_>,
     question_type: &QuestionType,
@@ -116,6 +116,11 @@ fn require_bounded_type(
         ("refusals", question_type.refusals.len()),
     ] {
         require_at_most(MOST_ENTRIES, entries, &at.member(name))?;
+    }
+    let inputs = at.member("inputs");
+    for (index, input) in question_type.inputs.iter().enumerate() {
+        let at = inputs.entry(index);
+        require_at_most(MOST_ENTRIES, input.units.len(), &at.member("units"))?;
     }
     require_bounded_answer(at, question_type.answer.as_deref().unwrap_or_default())?;
     let refusals = at.member("refusals");
@@ -142,7 +147,9 @@ fn require_bounded_text(
         ReadableText::Plain(text)
         | ReadableText::Template(text)
         | ReadableText::Label(text)
-        | ReadableText::WhenLeftOut(text) => require_at_most(MOST_ENTRIES, text.len(), at),
+        | ReadableText::WhenLeftOut(text)
+        | ReadableText::Help(text)
+        | ReadableText::UnitName(text) => require_at_most(MOST_ENTRIES, text.len(), at),
         ReadableText::List(texts) => {
             require_at_most(MOST_ENTRIES, texts.len(), at)?;
             texts.iter().try_for_each(|(language, texts)| {

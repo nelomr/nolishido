@@ -92,6 +92,22 @@ function catalogOfSchema2(): Manifest {
   return { ...catalog, catalog_schema: 2 };
 }
 
+/** The sample catalog in `schema`, with a help in the kind `branch` and, in the first type, the units of an
+ * amount that counts the branch. */
+function catalogWithHelpAndUnits(schema: number): Manifest {
+  const catalog = objectValue(JSON.parse(SAMPLE_CATALOG_TEXT));
+  const [type] = arrayValue(catalog.types);
+  const [, amount] = arrayValue(objectValue(type).inputs);
+  Object.assign(objectValue(objectValue(catalog.kinds).branch), {
+    help: { en: "The name over the door." },
+  });
+  Object.assign(objectValue(amount), {
+    counts: "branch",
+    units: [{ of: "branch", name: { en: "bundles" } }, { name: { en: "sheets" } }],
+  });
+  return { ...catalog, catalog_schema: schema };
+}
+
 /** The envelope of `manifest` signed by the SDK with `publisher`'s key. */
 function signedEnvelope(manifest: Manifest, publisher: TestPublisher): Uint8Array {
   return signPack(new TextEncoder().encode(JSON.stringify(manifest)), [publisher.signingKey]);
@@ -285,7 +301,7 @@ describe("Pack SDK validates packs without registry metadata", () => {
     // of the manifest nor where it is in the catalog alone.
     const manifest = JSON.stringify({ ...sampleManifest(), catalog: {} }, null, 2);
     const emptyCatalog = signPack(bytes(manifest), [publisher.signingKey]);
-    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 3 };
+    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 4 };
     const unknownSchema = signedEnvelope({ ...sampleManifest(), catalog }, publisher);
 
     expect({
@@ -305,6 +321,19 @@ describe("Pack SDK validates packs without registry metadata", () => {
     );
 
     expect(codeAndPlace(envelope, publisher)).toStrictEqual({ code: "accepted", at: undefined });
+  });
+
+  it("Catalog of schema 3 is accepted by the SDK", () => {
+    const publisher = testPublisher();
+    const verdictInSchema = (schema: number) => {
+      const manifest = { ...sampleManifest(), catalog: catalogWithHelpAndUnits(schema) };
+      return codeAndPlace(signedEnvelope(manifest, publisher), publisher);
+    };
+
+    expect({ schema3: verdictInSchema(3), schema2: verdictInSchema(2) }).toStrictEqual({
+      schema3: { code: "accepted", at: undefined },
+      schema2: { code: "Catalog.Shape", at: "/kinds/branch/help" },
+    });
   });
 
   it("Required module is not judged by the SDK", () => {

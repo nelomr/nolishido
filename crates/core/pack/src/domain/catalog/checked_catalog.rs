@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use super::amount_unit::unit_of_counted;
 use super::input_check::input_text;
 use super::input_use_check::{require_counted_inputs, require_input_uses};
 use super::kind_check::require_consistent_kinds;
@@ -17,8 +18,8 @@ use super::route_check::require_routes;
 use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
-    AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
-    Profile, QuestionType, Template, Topic, TypeInput, ValueFormat,
+    AnswerBlock, CatalogError, InputKind, KindForm, LanguageText, LanguageTexts, MemberPointer,
+    PreviewError, Profile, QuestionType, Template, Topic, TypeInput, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -97,6 +98,39 @@ impl Catalog {
             .map(String::as_str)
     }
 
+    /// The help of `input`, one of this catalog, for who asks to read more about its value, in `language`, one
+    /// that the catalog declares, spelled as it spells it: its own, else that of its kind; nothing when neither
+    /// has one.
+    #[must_use]
+    pub fn help<'c>(&'c self, input: &'c TypeInput, language: &str) -> Option<&'c str> {
+        input
+            .help
+            .as_ref()
+            .or_else(|| self.kind_of(input)?.help.as_ref())?
+            .get(language)
+            .map(String::as_str)
+    }
+
+    /// The name, in `language`, of the unit that the amount `input`, one of this catalog, is given in when what
+    /// it counts is sent as `counted`. Nothing when the catalog gives no unit for that text: the amount is then
+    /// in the whole unit of what it counts.
+    ///
+    /// `counted` is the text that [`Catalog::value_text`] gives for the value of what is counted, not a name
+    /// that stands for it, and `language` is one that the catalog declares, spelled as it spells it. With any
+    /// other text or language, `None` says nothing about the unit.
+    #[must_use]
+    pub fn unit<'c>(
+        &'c self,
+        input: &'c TypeInput,
+        counted: &str,
+        language: &str,
+    ) -> Option<&'c str> {
+        unit_of_counted(&input.units, &self.parts.kinds, counted)?
+            .name
+            .get(language)
+            .map(String::as_str)
+    }
+
     /// The example of the kind of `input`, one of this catalog; nothing when the kind has none.
     #[must_use]
     pub fn example(&self, input: &TypeInput) -> Option<&str> {
@@ -142,6 +176,13 @@ impl Catalog {
     #[must_use]
     pub fn takes_numbers(&self, input: &TypeInput) -> bool {
         self.kind_of(input).is_some_and(|kind| kind.takes_numbers)
+    }
+
+    /// Whether `input`, one of this catalog, takes a choice: its kind is a list of values, whatever they are.
+    #[must_use]
+    pub fn takes_a_choice(&self, input: &TypeInput) -> bool {
+        self.kind_of(input)
+            .is_some_and(|kind| matches!(kind.form, KindForm::Choice(_)))
     }
 
     /// The names that stand for a value of `input`, one of this catalog, as the catalog writes them; none
@@ -229,6 +270,10 @@ pub(crate) enum ReadableText<'a> {
     Label(&'a LanguageText),
     /// What is asked when an input gets no value.
     WhenLeftOut(&'a LanguageText),
+    /// More about a value, for who asks to read it.
+    Help(&'a LanguageText),
+    /// The name of a unit, which is beside a number.
+    UnitName(&'a LanguageText),
     /// Keywords, example questions or the words of a reading aid, which a language may have none of.
     List(&'a LanguageTexts),
 }
@@ -285,10 +330,11 @@ impl CatalogParts {
         }
         let kinds = root.member("kinds");
         for (id, kind) in &self.kinds {
-            visit(
-                &kinds.member(id).member("hint"),
-                ReadableText::Plain(&kind.hint),
-            )?;
+            let at = kinds.member(id);
+            visit(&at.member("hint"), ReadableText::Plain(&kind.hint))?;
+            if let Some(help) = &kind.help {
+                visit(&at.member("help"), ReadableText::Help(help))?;
+            }
         }
         Ok(())
     }
@@ -387,10 +433,23 @@ fn try_each_input_text<'a>(
             visit(&at.member(name), ReadableText::List(words))?;
         }
     }
+    if let Some(text) = &input.when_left_out {
+        visit(&at.member("when_left_out"), ReadableText::WhenLeftOut(text))?;
+    }
+    if let Some(help) = &input.help {
+        visit(&at.member("help"), ReadableText::Help(help))?;
+    }
+    let units = at.member("units");
     input
-        .when_left_out
+        .units
         .iter()
-        .try_for_each(|text| visit(&at.member("when_left_out"), ReadableText::WhenLeftOut(text)))
+        .enumerate()
+        .try_for_each(|(index, unit)| {
+            visit(
+                &units.entry(index).member("name"),
+                ReadableText::UnitName(&unit.name),
+            )
+        })
 }
 
 fn try_each_block_of<'a>(

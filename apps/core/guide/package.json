@@ -1,0 +1,29 @@
+{
+  "name": "@nolishido/guide",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Developer guide of the Nolishido core.",
+  "license": "MPL-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nelomr/nolishido.git",
+    "directory": "apps/core/guide"
+  },
+  "type": "module",
+  "scripts": {
+    "dev": "vitepress dev",
+    "build": "vitepress build",
+    "preview": "vitepress preview"
+  },
+  "dependencies": {
+    "@nolishido/ui": "workspace:*",
+    "@tauri-apps/api": "catalog:",
+    "vue": "catalog:"
+  },
+  "devDependencies": {
+    "typescript": "catalog:",
+    "vite-plus": "catalog:",
+    "vitepress": "catalog:",
+    "vue-tsc": "catalog:"
+  }
+}

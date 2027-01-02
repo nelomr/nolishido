@@ -1,0 +1,10 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "types": ["node", "vite-plus/client"]
+  },
+  "include": [".vitepress/**/*.ts", "env.d.ts"]
+}

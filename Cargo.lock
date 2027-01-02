@@ -3443,6 +3443,7 @@ name = "shell-extension-fixture"
 version = "0.0.0"
 dependencies = [
  "nolishido-shell",
+ "serde",
  "serde_json",
  "tauri",
  "tauri-build",

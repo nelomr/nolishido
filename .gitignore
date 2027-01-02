@@ -19,6 +19,9 @@ dist
 .idea
 .DS_Store
 
+# Cache of the guide
+apps/core/guide/.vitepress/cache/
+
 # Rust build output
 target/
 

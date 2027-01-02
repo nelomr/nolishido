@@ -4,6 +4,7 @@
 
 //! The neutral shell app's tray icon set.
 
+// #region icons
 use nolishido_shell::tray_icons::{StateIcons, TrayIcons};
 
 const TEMPLATE_ICONS: StateIcons = StateIcons {
@@ -24,8 +25,9 @@ const CONTRAST_ICONS: StateIcons = StateIcons {
     awaiting_signature: include_bytes!("../icons/tray/contrast/awaiting-signature.png"),
 };
 
-/// The neutral shell's own tray icon set.
+/// The tray icon set of the app.
 pub const SHELL_TRAY_ICONS: TrayIcons = TrayIcons {
     template: TEMPLATE_ICONS,
     contrast: CONTRAST_ICONS,
 };
+// #endregion icons

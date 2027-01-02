@@ -2,31 +2,36 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Fixture app for the shell extension tests: one plugin, one managed state, one tray icon set.
+//! Fixture app for the shell extension tests: two plugins, one managed state, one tray icon set.
 
 use nolishido_shell::ShellExtension;
-use nolishido_shell::tray_icons::{StateIcons, TrayIcons};
 use tauri_plugin_fixture::FixtureState;
 
-const ICON: StateIcons = StateIcons {
-    idle: include_bytes!("../icons/32x32.png"),
-    thinking: include_bytes!("../icons/32x32.png"),
-    success: include_bytes!("../icons/32x32.png"),
-    warning: include_bytes!("../icons/32x32.png"),
-    error: include_bytes!("../icons/32x32.png"),
-    awaiting_signature: include_bytes!("../icons/32x32.png"),
-};
+// #region app
+pub mod tray_icons;
+mod words;
 
-/// The fixture app's tray icon set: one icon for every state and variant.
-pub const FIXTURE_TRAY_ICONS: TrayIcons = TrayIcons {
-    template: ICON,
-    contrast: ICON,
-};
-
-/// Registers the fixture plugin and its managed state on the shell extension.
+// #endregion app
+/// Registers the plugins and the managed state of the fixture on the shell extension.
 #[must_use]
 pub fn extend<R: tauri::Runtime>(extension: ShellExtension<R>) -> ShellExtension<R> {
     extension
         .manage(FixtureState(42))
         .plugin(tauri_plugin_fixture::init())
+        .plugin(words::init())
 }
+
+/// Runs the fixture app with the plugin of its own command.
+///
+/// # Errors
+///
+/// Returns the Tauri error when the application fails to start.
+// #region app
+pub fn run() -> Result<(), tauri::Error> {
+    nolishido_shell::run_with_extension(
+        tauri::generate_context!(),
+        tray_icons::SHELL_TRAY_ICONS,
+        |extension| extension.plugin(words::init()),
+    )
+}
+// #endregion app

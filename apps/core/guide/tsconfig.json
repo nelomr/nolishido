@@ -1,0 +1,21 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["esnext", "dom", "dom.iterable"],
+    "moduleResolution": "bundler",
+    "module": "esnext",
+    "types": ["node", "vite-plus/client"],
+    // The declarations that npm gives, so that the examples are checked as a reader's app is.
+    "paths": { "@nolishido/ui": ["../../../packages/core/ui/dist/index.d.ts"] }
+  },
+  "vueCompilerOptions": { "strictTemplates": true },
+  "include": [
+    ".vitepress/**/*.ts",
+    "env.d.ts",
+    "examples/**/*.ts",
+    "examples/**/*.vue",
+    "page-check/**/*.ts",
+    "tests/**/*.ts",
+    "vite.browser.config.ts"
+  ]
+}

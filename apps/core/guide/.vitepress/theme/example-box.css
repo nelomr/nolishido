@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: MPL-2.0
+   This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
+   If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/. */
+
+/* The box of a live example, with its code under it in the same panel. It is a file of its own because
+   what guide.css says is kept out of the box. */
+
+.vp-doc .vp-raw {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-5);
+  border: var(--space-2) solid var(--guide-example-frame);
+  border-bottom: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  line-height: var(--leading-ui);
+}
+
+/* As in the rest of the page, what takes the focus stops below the bars that stay at the top. */
+.vp-doc .vp-raw :is(a, button, input, pre, table, [tabindex="0"]) {
+  scroll-margin-top: 8rem;
+}
+
+.vp-doc .vp-raw + div[class*="language-"] {
+  margin-top: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
+@media (width < 40rem) {
+  .vp-doc .vp-raw {
+    margin-inline: -1.5rem;
+    padding: var(--space-4);
+    border-radius: 0;
+  }
+}

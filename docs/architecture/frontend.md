@@ -12,6 +12,11 @@ apps/core/desktop/src/    neutral shell: the frontend of the desktop app
                   components/ (with about-texts.ts)
 packages/core/ui/src/     @nolishido/ui: presentational components and styles (no Tauri, no stores)
   blocks/         the blocks that draw data: text, fields, table
+apps/core/guide/          developer guide of the core, a VitePress site that draws @nolishido/ui
+  pages/          the pages, in Markdown
+  examples/       the samples that the pages show, and draw
+  page-check/     what stops its build, as pure functions
+  tests/          of those functions, and of the built pages in a browser
 the closed-source official Nolishido app builds on this core
 ```
 

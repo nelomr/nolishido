@@ -240,6 +240,12 @@ const pageFoot: ComponentState = {
 const row = (name: string, machine: boolean): ComponentState =>
   state(name, FieldRow, (text) => ({ label: text("label"), value: text("value"), machine }));
 
+const rowWithWordsAfter: ComponentState = state(
+  "with words of the app after its name",
+  FieldRow,
+  (text) => ({ label: text("label"), labelAfter: text("labelAfter"), value: text("value") }),
+);
+
 const rowWithSlot: ComponentState = {
   name: "with what the app puts in the place of its value",
   drawing: (text) => {
@@ -732,6 +738,7 @@ export const EXAMPLES: readonly ComponentExample[] = [
     states: [
       row("of words", false),
       row("of a machine value", true),
+      rowWithWordsAfter,
       rowWithSlot,
       rowOverRow,
       ...LONG_ROW_STATES,

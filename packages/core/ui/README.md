@@ -134,10 +134,12 @@ describes the field also while it is closed. A press, Enter or Space opens and c
 pointer that rests on the button or leaves it, unless it was pressed. Escape, which then goes no further, a
 press elsewhere and a focus that leaves close it. One help is open at a time. It opens under the field, or
 over it when there is no room under, as wide as its words, 20rem and the width of the field at most, and
-scrolls inside itself when the window is short. In a narrow place it takes the whole width. With
-`labelledBy` the button is after the field, and the help opens beside it when there is room.
+scrolls inside itself when the window is short. In a narrow place, under the field, it takes the whole
+width. In no field or row, it keeps 16 px from the sides of the window. With `labelledBy` the button is after
+the field, and the help opens beside it when there is room. The sign of the button grows with the text.
 
-The field is as wide as its place, up to 28rem, or 10rem with `size="short"`.
+The field is as wide as its place, up to 28rem, or 10rem with `size="short"`. A value longer than its
+field ends with an ellipsis while it is not being written in.
 
 ```vue
 <TextInput
@@ -470,13 +472,14 @@ A state in a few words, to show beside what has it. It is plain text, with no ro
 A label and its value, as a `dt` and a `dd`. Write the `dl` around the rows yourself. A long value breaks
 into more lines.
 
-| Prop        | Type      | Default  | Holds                              |
-| ----------- | --------- | -------- | ---------------------------------- |
-| `label`     | `string`  | required | The term of the row                |
-| `labelLang` | `string`  | none     | The language of the label          |
-| `value`     | `string`  | none     | The value as text                  |
-| `machine`   | `boolean` | `false`  | The value is in the monospace font |
-| `labelFor`  | `string`  | none     | The `id` of the field of the row   |
+| Prop         | Type      | Default  | Holds                              |
+| ------------ | --------- | -------- | ---------------------------------- |
+| `label`      | `string`  | required | The term of the row                |
+| `labelLang`  | `string`  | none     | The language of the label          |
+| `labelAfter` | `string`  | none     | Words of the app after the label   |
+| `value`      | `string`  | none     | The value as text                  |
+| `machine`    | `boolean` | `false`  | The value is in the monospace font |
+| `labelFor`   | `string`  | none     | The `id` of the field of the row   |
 
 With `machine`, the value is in a `code`: for addresses, ids and paths.
 
@@ -489,6 +492,9 @@ The default slot takes the place of the value, and then `value` and `machine` ar
   <AppButton label="Copy" :aria-describedby="labelId" />
 </FieldRow>
 ```
+
+`labelAfter` is words of the app after the name, such as that the field can be left empty. As in
+`TextInput`, it is part of the name and has no `lang` of the label.
 
 With `labelFor`, the label is a `label` of that field: it names it, and a press on it gives it the focus.
 The `action` slot holds a button at the end of the row, and gets `labelId` too.
@@ -520,7 +526,8 @@ the label. A row takes its width from its place, so the
 ### `NamedValue`
 
 A value that is known by a name, such as a long identifier. The name is a button that opens the whole value,
-a line of the app and a button that copies the value. It opens and closes as a help does.
+a line of the app and a button that copies the value. It opens and closes as a help does. In no row or
+field, what it opens keeps 16 px from the sides of the window.
 
 | Prop          | Type     | Default  | Holds                                          |
 | ------------- | -------- | -------- | ---------------------------------------------- |

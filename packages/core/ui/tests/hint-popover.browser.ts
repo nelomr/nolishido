@@ -691,3 +691,57 @@ test("Name of two lines", async () => {
   const none = { offItsLine: 0, notFourPxAfterIt: 0, outOfTheField: 0 };
   expect({ severalLines, asItIs, cut }).toEqual({ severalLines: true, asItIs: none, cut: none });
 });
+
+test("Help over its field, as wide as its words", async () => {
+  await page.viewport(800, 600);
+  /** A help opened at the foot of the window, in a column 20rem wide. */
+  const openedWith = async (hint: string) => {
+    const atTheFoot = { position: "absolute", bottom: "0px", left: "16px", width: "20rem" };
+    const { button, field, help } = await helped({ hint }, atTheFoot);
+    await userEvent.click(button);
+    await settled(help);
+    const box = help.getBoundingClientRect();
+    return {
+      over: box.bottom <= field.getBoundingClientRect().top + 0.5,
+      inWindow: isInWindow(help),
+      lines: linesOf(help),
+      // No wider than its words and what it keeps at their sides.
+      hugs: box.width <= wordsOf(help).width + 26,
+      width: Math.round(box.width),
+    };
+  };
+
+  const few = await openedWith("Three short words");
+  const many = await openedWith(LONG_HINT);
+
+  expect({
+    few: { over: few.over, inWindow: few.inWindow, lines: few.lines, hugs: few.hugs },
+    many: { over: many.over, inWindow: many.inWindow, width: many.width },
+  }).toEqual({
+    few: { over: true, inWindow: true, lines: 1, hugs: true },
+    // Its words ask for more than the column, and it takes no more than the column.
+    many: { over: true, inWindow: true, width: 320 },
+  });
+});
+
+test("Sign of a help with larger text", async () => {
+  await page.viewport(800, 600);
+  const { button } = await helped({}, { width: "20rem" });
+  const sign = one("svg", SVGSVGElement, button);
+  const measured = () => {
+    const drawn = sign.getBoundingClientRect();
+    return {
+      sign: [drawn.width, drawn.height].map((side) => Math.round(side)),
+      inItsButton: isInside(drawn, button.getBoundingClientRect()),
+    };
+  };
+
+  const asItIs = measured();
+  appStyleFirst(":root { font-size: 200%; }");
+  const larger = measured();
+
+  expect({ asItIs, larger }).toEqual({
+    asItIs: { sign: [16, 16], inItsButton: true },
+    larger: { sign: [32, 32], inItsButton: true },
+  });
+});

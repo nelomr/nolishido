@@ -12,6 +12,8 @@ defineProps<{
   label: string;
   /** The language of the label, when it is data in another one. */
   labelLang?: string | undefined;
+  /** Words of the app after the label, such as that the field can be left empty; part of its name. */
+  labelAfter?: string | undefined;
   /** The value as text; not used when the slot is given. */
   value?: string | undefined;
   /** True for a value for machines, such as an identifier, shown in the mono family. */
@@ -34,8 +36,16 @@ const labelId = `${useId()}-label`;
     <dt :id="labelId" class="field-row__label">
       <label v-if="labelFor" :for="labelFor">
         <bdi :lang="labelLang || undefined">{{ label }}</bdi>
+        <template v-if="labelAfter">
+          {{ " " }}<bdi class="field-row__label-after">{{ labelAfter }}</bdi>
+        </template>
       </label>
-      <bdi v-else :lang="labelLang || undefined">{{ label }}</bdi>
+      <template v-else>
+        <bdi :lang="labelLang || undefined">{{ label }}</bdi>
+        <template v-if="labelAfter">
+          {{ " " }}<bdi class="field-row__label-after">{{ labelAfter }}</bdi>
+        </template>
+      </template>
     </dt>
     <dd class="field-row__value">
       <slot :label-id="labelId">
@@ -93,6 +103,11 @@ const labelId = `${useId()}-label`;
 
   .field-row__label {
     color: var(--color-ink-3);
+  }
+
+  .field-row__label-after {
+    color: var(--color-ink-3);
+    font-weight: var(--weight-regular);
   }
 
   .field-row__value {

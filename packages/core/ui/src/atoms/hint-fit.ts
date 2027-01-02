@@ -25,7 +25,7 @@ interface Surroundings {
 /** From what it goes by to the box, from the button to a box beside it, and from the window. */
 const GAP = 4;
 const BESIDE_GAP = 8;
-const WINDOW_EDGE = 8;
+const WINDOW_EDGE = 16;
 
 /** Under this width, in rem, a column is narrow. */
 const NARROW = 28;
@@ -127,6 +127,10 @@ export const fitHint = (box: HTMLElement, button: HTMLElement, kind: HintKind): 
   if (side === "beside") {
     // The middle of the first line is that of the button.
     write(box, "shift", "calc(-0.5lh - var(--space-2))");
+  }
+  if (side === "over") {
+    // At the whole width of its column it would seem to be of what is over it.
+    box.style.removeProperty("--hint-width");
   }
   const { x, y } = cornerOf(box, surroundings, side);
   const origin = parent.getBoundingClientRect();

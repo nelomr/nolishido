@@ -4,16 +4,24 @@
 
 // Parts in a place narrower, or wider, than what they hold.
 import { expect, test } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
+import { page, userEvent } from "vite-plus/test/browser";
 import { h, nextTick, shallowRef } from "vue";
 
-import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
+import {
+  AppButton,
+  AppNotice,
+  FieldRow,
+  NamedValue,
+  ScreenHeader,
+  TextInput,
+} from "../src/index.ts";
 import {
   appStyleFirst,
   every,
   inPage,
   linesOf,
   one,
+  passes,
   scrollsSideways,
   usePage,
   wordsOf,
@@ -296,4 +304,74 @@ test("Field with no error", async () => {
     grownBy: Math.round((withOne ?? Number.NaN) - (without ?? Number.NaN)),
     errorUnderTheBox: Math.round(told.top - field.getBoundingClientRect().bottom),
   }).toEqual({ without: box, grownBy: Math.round(taken), errorUnderTheBox: 4 });
+});
+
+/** A value of 75 characters with no space. */
+const LONG_VALUE = "catalogue.9f2c4e8a1b7d3f60a5c8e2d4b6f901837a2c4e6b8d0f1a3c5e7b9d2f4a6c8e015";
+
+test("Card and help in a narrow window", async () => {
+  await page.viewport(320, 600);
+  const name = "Illustrated Atlas of the Northern Coasts";
+  const value = {
+    name,
+    value: LONG_VALUE,
+    label: `${name}, show its whole value`,
+    copyLabel: "Copy",
+    copiedLabel: "Copied",
+  };
+  const field = {
+    modelValue: "",
+    label: "Shelf mark",
+    hint: "Three letters and then four figures. ".repeat(5),
+    hintLabel: "What to write",
+  };
+  const host = await inPage(
+    () => [
+      h("p", h(NamedValue, value, { default: () => `The library calls it “${name}”.` })),
+      h(TextInput, field),
+    ],
+    { "padding-inline": "16px" },
+  );
+  /** What a button opens: how much it keeps of 16 px at each side, and how far before its name. */
+  const openedBy = async (label: string, begins: () => number) => {
+    const button = one(`button[aria-label="${label}"]`, HTMLButtonElement, host);
+    await userEvent.click(button);
+    await passes(0);
+    const opens = button.getAttribute("aria-controls") ?? "";
+    const box = one(`#${CSS.escape(opens)}`, HTMLElement, host).getBoundingClientRect();
+    const right = document.documentElement.clientWidth - box.right;
+    return {
+      seen: box.width > 0,
+      atTheLeft: Math.min(16, Math.round(box.left)),
+      atTheRight: Math.min(16, Math.round(right)),
+      beforeItsName: Math.max(0, Math.round(begins() - box.left)),
+    };
+  };
+
+  const card = await openedBy(
+    value.label,
+    () => one("p button", HTMLElement, host).getBoundingClientRect().left,
+  );
+  const help = await openedBy(field.hintLabel, () => wordsOf(one("label", HTMLElement, host)).left);
+
+  const kept = { seen: true, atTheLeft: 16, atTheRight: 16, beforeItsName: 0 };
+  expect({ card, help }).toEqual({ card: kept, help: kept });
+});
+
+test("Long value in a field", async () => {
+  await page.viewport(800, 600);
+  const host = await inPage(
+    () => h(TextInput, { modelValue: LONG_VALUE, label: "Catalogue entry" }),
+    { width: "40rem" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  // No box of the page tells where an input draws its ellipsis, so what the engine is told to draw
+  // at the end of a value that does not fit is what can be read. The engine leaves it out by itself
+  // while the field has the focus.
+  expect({
+    focused: document.activeElement === field,
+    fits: field.scrollWidth <= field.clientWidth,
+    endsWith: getComputedStyle(field).textOverflow,
+    value: field.value,
+  }).toEqual({ focused: false, fits: false, endsWith: "ellipsis", value: LONG_VALUE });
 });

@@ -83,9 +83,11 @@ defineExpose({
   /* Its edge is what forced colours show. */
   .hint-popover__button {
     display: grid;
+    /* The sign stays in the middle also when it takes all of the button, over its edge. */
+    place-content: center;
     place-items: center;
-    width: var(--target-min);
-    height: var(--target-min);
+    width: max(var(--target-min), 1rem);
+    height: max(var(--target-min), 1rem);
     padding: 0;
     border: var(--border-hair) solid transparent;
     border-radius: var(--radius-control);
@@ -97,6 +99,12 @@ defineExpose({
     transition:
       background-color var(--duration-state) var(--ease-state),
       color var(--duration-state) var(--ease-state);
+  }
+
+  /* The sign of a help grows with the text. */
+  .hint-popover__button > .app-icon {
+    width: 1rem;
+    height: 1rem;
   }
 
   .hint-popover__button:hover {

@@ -298,3 +298,25 @@ test("Press on the name", async () => {
     named: [...(field.labels ?? [])].map((label) => label.textContent.trim()),
   }).toEqual({ focused: true, named: ["Shelf"] });
 });
+
+test("Words of the app after the name of a row", async () => {
+  await page.viewport(800, 600);
+  const named = { label: "Étagère", labelLang: "fr", labelAfter: "(optional)" };
+  const field = () => h(TextInput, { modelValue: "", id: "shelf-with-words" });
+  const host = await inPage(() => [
+    h("dl", h(FieldRow, { ...named, labelFor: "shelf-with-words" }, { default: field })),
+    h("dl", h(FieldRow, { ...named, value: "Not set" })),
+  ]);
+  const terms = every("dt", host);
+
+  expect({
+    names: terms.map((term) => term.innerText.trim()),
+    french: every('[lang="fr"]', host).map((marked) => marked.textContent.trim()),
+  }).toEqual({
+    names: ["Étagère (optional)", "Étagère (optional)"],
+    french: ["Étagère", "Étagère"],
+  });
+  await expect
+    .element(one("input", HTMLInputElement, host))
+    .toHaveAccessibleName(named.label + " (optional)");
+});

@@ -195,7 +195,9 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
   /* The name and its button are one line of text. What the button takes is kept at the end of the
      row, and it holds the place of the help that opens from it. */
   .text-input__name--helped {
-    --text-input-help-room: calc(var(--target-min) + var(--space-1));
+    /* As large as the button of the help, which grows with the text. */
+    --text-input-help-size: max(var(--target-min), 1rem);
+    --text-input-help-room: calc(var(--text-input-help-size) + var(--space-1));
 
     position: relative;
     padding-inline-end: var(--text-input-help-room);
@@ -212,7 +214,7 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
   .text-input__help {
     display: inline-block;
     padding-inline-start: var(--space-1);
-    margin-block: calc((1lh - var(--target-min)) / 2);
+    margin-block: calc((1lh - var(--text-input-help-size)) / 2);
     margin-inline-end: calc(var(--text-input-help-room) * -1);
     vertical-align: top;
   }
@@ -251,6 +253,8 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     color: var(--color-ink);
     font: inherit;
     font-size: var(--text-md);
+    /* A value that does not fit says that it goes on. */
+    text-overflow: ellipsis;
     transition: border-color var(--duration-state) var(--ease-state);
   }
 

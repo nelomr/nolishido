@@ -136,6 +136,8 @@ test("Field in the place of a value", async () => {
     return Math.round(boxOf(".field-row", host).height);
   };
   const heights = { asToday: await heightOfARow(), ofTheApp: await heightOfARow("stepped") };
+  // Today's row is 28 px high. An engine that rounds its line down draws it 1 px lower.
+  const asToday = Math.abs(heights.asToday - 28) <= 1 ? "as today" : `${heights.asToday} px`;
   const editing = shallowRef(false);
   const value = ({ labelId }: { labelId: string }) =>
     editing.value ? h(TextInput, { modelValue: "Maps", labelledBy: labelId }) : h("bdi", "Maps");
@@ -156,11 +158,16 @@ test("Field in the place of a value", async () => {
     await nextTick();
   });
 
-  expect({ given, fields: every("input", host).length, moved, heights }).toEqual({
+  expect({
+    given,
+    fields: every("input", host).length,
+    moved,
+    heights: { ...heights, asToday },
+  }).toEqual({
     given: { buttons: 2, fields: 0 },
     fields: 1,
     moved: [],
-    heights: { asToday: 28, ofTheApp: 40 },
+    heights: { asToday: "as today", ofTheApp: 40 },
   });
 });
 

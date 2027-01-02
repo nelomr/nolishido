@@ -27,6 +27,8 @@ declare module "vite-plus/test/browser" {
     pressAt: (x: number, y: number) => Promise<void>;
     /** What the system asks of motion, until another call; `null` takes it back. */
     preferMotion: (preference: MotionPreference | null) => Promise<void>;
+    /** A system that shows its own colours only, until another call with `false`. */
+    forceColours: (forced: boolean) => Promise<void>;
   }
 }
 
@@ -145,10 +147,11 @@ const pressAt: BrowserCommand<[x: unknown, y: unknown]> = async (_context, x, y)
 /** Kept open, since the browser takes an emulated setting back when who asked for it leaves. */
 let emulation: WebSocket | undefined;
 
-const preferMotion: BrowserCommand<[preference: unknown]> = async (_context, preference) => {
+/** One feature of the system is emulated at a time, and no feature takes it back. */
+const emulate = async (feature?: Readonly<Record<string, string>>): Promise<void> => {
   emulation?.close();
   emulation = undefined;
-  if (preference !== "reduce" && preference !== "no-preference") {
+  if (feature === undefined) {
     return;
   }
   const socket = new WebSocket(await pageSocket());
@@ -156,8 +159,17 @@ const preferMotion: BrowserCommand<[preference: unknown]> = async (_context, pre
   emulation = socket;
   await done(socket, 0, {
     method: "Emulation.setEmulatedMedia",
-    params: { features: [{ name: "prefers-reduced-motion", value: preference }] },
+    params: { features: [feature] },
   });
 };
 
-export const realInput = { pressKey, pressAt, preferMotion };
+const preferMotion: BrowserCommand<[preference: unknown]> = async (_context, preference) => {
+  const isPreference = preference === "reduce" || preference === "no-preference";
+  await emulate(isPreference ? { name: "prefers-reduced-motion", value: preference } : undefined);
+};
+
+const forceColours: BrowserCommand<[forced: unknown]> = async (_context, forced) => {
+  await emulate(forced === true ? { name: "forced-colors", value: "active" } : undefined);
+};
+
+export const realInput = { pressKey, pressAt, preferMotion, forceColours };

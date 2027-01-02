@@ -8,6 +8,7 @@ import { afterEach, beforeEach, expect, vi } from "vite-plus/test";
 import { createApp, nextTick, type VNode } from "vue";
 
 import "../src/styles/styles.css";
+import { loadPackageFonts } from "./package-fonts.ts";
 
 const added: (() => void)[] = [];
 let mounted = 0;
@@ -44,7 +45,8 @@ export const inPage = async (
     app.unmount();
     host.remove();
   });
-  await document.fonts.ready;
+  // Whatever is measured of a text is measured in the letters of the package.
+  await loadPackageFonts();
   return host;
 };
 

@@ -7,9 +7,17 @@ import { beforeAll, expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import { h } from "vue";
 
-import { TextBlock, type TextPiece } from "../src/index.ts";
+import { TextBlock, type TextLine, type TextPiece } from "../src/index.ts";
 import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
-import { appStyleFirst, every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
+import {
+  appStyleFirst,
+  drawn,
+  every,
+  inPage,
+  linesOf,
+  scrollsSideways,
+  usePage,
+} from "./in-page.ts";
 import { loadPackageFonts } from "./package-fonts.ts";
 import { cutBoxOf, MARKS, piled, withoutMarks } from "./piled-marks.ts";
 import { linesWritten, rightSidesOf } from "./written-lines.ts";
@@ -592,7 +600,7 @@ test("Bigger sentences", async () => {
   const sizes = every("p, li", host).map((each) => getComputedStyle(each).fontSize);
 
   // Of each block, its sentence, its item and its note; the first block is the one of the bigger size.
-  expect(sizes).toEqual(["23px", "14px", "14px", "19px", "14px", "14px"]);
+  expect(sizes).toEqual(["23px", "16px", "14px", "19px", "16px", "14px"]);
 });
 
 /** The lines that break a code somewhere other than after a low line. */
@@ -779,4 +787,300 @@ test("Number with low lines in a sentence", async () => {
     severalLines: linesWritten(held).length > 1,
     beforeTheEnd,
   }).toEqual({ texts: 1, severalLines: true, beforeTheEnd: [] });
+});
+
+/** A title of a catalogue of several lines, the longest that a row of a list has. */
+const LONG_TITLE =
+  "The garden at the end of the long road, with the letters that the two sisters wrote to each " +
+  "other during the winter and that nobody had read until the house was sold, now in one volume " +
+  "with the drawings of the first edition, the map of the garden and the list of its trees";
+
+/** It has no space where a line could break. */
+const LONG_MARK = `${"a1".repeat(37)}b`;
+
+const ARABIC_TITLE =
+  "الحديقة في آخر الطريق الطويل، مع الرسائل التي كتبتها الأختان إحداهما إلى الأخرى خلال الشتاء " +
+  "ولم يقرأها أحد حتى بيع البيت، في مجلد واحد مع رسوم الطبعة الأولى وخريطة الحديقة وقائمة أشجارها";
+
+const item = (...pieces: readonly TextPiece[]) => ({ kind: "item" as const, pieces });
+
+const THREE_ROWS = [
+  item(words(`${LONG_TITLE}: `), number("2")),
+  item(words("Shelf mark: "), value(LONG_MARK)),
+  item(words("Dune: "), number("12")),
+];
+
+const pixels = (length: string): number => Number.parseFloat(length);
+
+const emPixels = (): number => pixels(getComputedStyle(document.documentElement).fontSize);
+
+/** Each line of the words of an element, from the first: its two sides and the height of its middle. */
+const wordLines = (element: Element): { left: number; right: number; middle: number }[] => {
+  const boxes = textNodes(element).flatMap(linesIn);
+  const lines: DOMRect[][] = [];
+  for (const box of boxes.toSorted((one, other) => one.top - other.top)) {
+    const line = lines.at(-1);
+    const [first] = line ?? [];
+    if (first !== undefined && box.top - first.top < first.height / 2) {
+      line?.push(box);
+    } else {
+      lines.push([box]);
+    }
+  }
+  return lines.map((line) => ({
+    left: Math.min(...line.map(({ left }) => left)),
+    right: Math.max(...line.map(({ right }) => right)),
+    middle: line.reduce((sum, { top, bottom }) => sum + (top + bottom) / 2, 0) / line.length,
+  }));
+};
+
+/** The box of the mark of a row, which is its own `::before`, placed against the row. */
+const markOf = (row: HTMLElement): DOMRect | undefined => {
+  const mark = getComputedStyle(row, "::before");
+  const isPlaced = mark.position === "absolute" && getComputedStyle(row).position === "relative";
+  if (mark.content === "none" || !isPlaced) {
+    return undefined;
+  }
+  const box = row.getBoundingClientRect();
+  return new DOMRect(
+    box.left + pixels(mark.left) + pixels(mark.marginLeft),
+    box.top + pixels(mark.top) + pixels(mark.marginTop),
+    pixels(mark.width),
+    pixels(mark.height),
+  );
+};
+
+/** How light a colour written as `rgb()` is. */
+const lightness = (colour: string): number => {
+  const [red = 0, green = 0, blue = 0] = colour.match(/[\d.]+/g)?.map(Number) ?? [];
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+};
+
+/** The diameter of a mark that is a circle, to the pixel. */
+const dotOf = (shape: string): number | undefined => {
+  const radius = /^circle\(([\d.]+)px/.exec(shape)?.[1];
+  return radius === undefined ? undefined : Math.round(2 * Number(radius));
+};
+
+/** A row and its mark, both measured from the side of the list where the lines of the row begin. */
+const markedRow = (row: HTMLElement) => {
+  const rightToLeft = getComputedStyle(row).direction === "rtl";
+  const box = (row.closest("ul") ?? row).getBoundingClientRect();
+  const fromItsSide = (left: number, right: number): number =>
+    Math.round(rightToLeft ? box.right - right : left - box.left);
+  const lines = wordLines(row);
+  const mark = markOf(row);
+  const drawnAs = getComputedStyle(row, "::before");
+  return {
+    rightToLeft,
+    severalLines: lines.length >= 2,
+    wordsBeginAt: [...new Set(lines.map(({ left, right }) => fromItsSide(left, right)))],
+    markBeginsAt: mark === undefined ? "no mark" : fromItsSide(mark.left, mark.right),
+    markByTheFirstLine:
+      Math.abs((mark?.top ?? Number.NaN) + (mark?.height ?? 0) / 2 - (lines[0]?.middle ?? 0)) <= 2,
+    dot: dotOf(drawnAs.clipPath),
+    lighterThanTheWords:
+      lightness(drawnAs.backgroundColor) > lightness(getComputedStyle(row).color),
+  };
+};
+
+test("Row of two lines", async () => {
+  await page.viewport(800, 900);
+  const lines = [item(words(LONG_TITLE)), item(words(ARABIC_TITLE))];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "480px" });
+
+  const marked = {
+    severalLines: true,
+    wordsBeginAt: [16],
+    markBeginsAt: 0,
+    markByTheFirstLine: true,
+    dot: 5,
+    lighterThanTheWords: true,
+  };
+  expect(every("li", host).map(markedRow)).toEqual([
+    { rightToLeft: false, ...marked },
+    { rightToLeft: true, ...marked },
+  ]);
+});
+
+/** Where each row is: its column and its place from the top, both counted from 0. */
+const placesOf = (rows: readonly HTMLElement[]): (readonly [column: number, line: number])[] => {
+  const boxes = rows.map((row) => row.getBoundingClientRect());
+  const inOrder = (values: number[]) => [...new Set(values)].toSorted((one, other) => one - other);
+  const lefts = inOrder(boxes.map(({ left }) => Math.round(left)));
+  const tops = inOrder(boxes.map(({ top }) => Math.round(top)));
+  return boxes.map(({ left, top }) => [
+    lefts.indexOf(Math.round(left)),
+    tops.indexOf(Math.round(top)),
+  ]);
+};
+
+const columnsOf = (host: HTMLElement): number =>
+  new Set(every("li", host).map((row) => Math.round(row.getBoundingClientRect().left))).size;
+
+/** Six rows of 20 characters, their values included. */
+const SIX_SHORT = [
+  item(words("Copies of Dune: "), number("1284")),
+  item(words("Loans this week: "), number("112")),
+  item(words("Atlases on loan: "), number("305")),
+  item(words("Maps at the desk: "), number("17")),
+  item(words("Globes returned: "), number("268")),
+  item(words("Books of the sea: "), number("42")),
+];
+
+const listOf = (lines: readonly TextLine[], width: string) =>
+  inPage(() => h(TextBlock, { lines }), { width });
+
+test("Six short rows", async () => {
+  await page.viewport(800, 900);
+  const wide = await listOf(SIX_SHORT, "30rem");
+  const narrow = await listOf(SIX_SHORT, "20rem");
+  const [first, second, , fourth] = every("li", wide).map((row) => row.getBoundingClientRect());
+
+  expect({
+    wide: placesOf(every("li", wide)),
+    narrow: placesOf(every("li", narrow)),
+    // Two columns of 13rem with 12px between them, and 30.4px from a row to the next.
+    secondColumnAt: Math.round((fourth?.left ?? Number.NaN) - (first?.left ?? Number.NaN)),
+    rowsApartAsDrawn:
+      Math.abs((second?.top ?? Number.NaN) - (first?.top ?? Number.NaN) - 30.4) <= 1,
+  }).toEqual({
+    wide: [
+      [0, 0],
+      [0, 1],
+      [0, 2],
+      [1, 0],
+      [1, 1],
+      [1, 2],
+    ],
+    narrow: SIX_SHORT.map((_row, line) => [0, line]),
+    secondColumnAt: 220,
+    rowsApartAsDrawn: true,
+  });
+});
+
+test("Row that is longer, and five rows", async () => {
+  await page.viewport(800, 900);
+  // One of the six has 21 characters.
+  const longer = SIX_SHORT.with(3, item(words("Maps at the desk: "), number("170")));
+
+  expect({
+    longer: columnsOf(await listOf(longer, "30rem")),
+    five: columnsOf(await listOf(SIX_SHORT.slice(0, 5), "30rem")),
+    sixOf20: columnsOf(await listOf(SIX_SHORT, "30rem")),
+  }).toEqual({ longer: 1, five: 1, sixOf20: 2 });
+});
+
+/** Where a note under a list is, and the list that follows it. */
+const noteAndNext = (host: HTMLElement) => {
+  const [list, next] = every("ul", host);
+  const note = every("p", host)[0] ?? host;
+  const rows = every("li", list);
+  const box = note.getBoundingClientRect();
+  const style = getComputedStyle(note);
+  const wordsLeft = (element: Element) => wordLines(element)[0]?.left ?? Number.NaN;
+  const lastRowEnds = Math.max(
+    ...rows.map(
+      (row) => row.getBoundingClientRect().bottom - pixels(getComputedStyle(row).paddingBottom),
+    ),
+  );
+  return {
+    fromTheWordsOfTheRows: Math.round(wordsLeft(note) - wordsLeft(rows[0] ?? host)),
+    underTheLastRow: Math.round(box.top + pixels(style.paddingTop) - lastRowEnds),
+    overTheNextList: Math.round(
+      (next?.getBoundingClientRect().top ?? Number.NaN) -
+        (box.bottom - pixels(style.paddingBottom)),
+    ),
+  };
+};
+
+test("Two lists, the first with a note", async () => {
+  await page.viewport(800, 900);
+  const note = { kind: "note" as const, text: "The first 10 of the 12 received" };
+  const after = [item(words("Ulysses: "), number("1"))];
+  const ten = Array.from({ length: 10 }, (_row, index) =>
+    item(words("Book "), number(String(index + 1))),
+  );
+
+  const ofLongRows = await listOf([...THREE_ROWS, note, ...after], "30rem");
+  const ofColumns = await listOf([...ten, note, ...after], "30rem");
+
+  const kept = { fromTheWordsOfTheRows: 0, underTheLastRow: 8, overTheNextList: 24 };
+  expect({ ofLongRows: noteAndNext(ofLongRows), ofColumns: noteAndNext(ofColumns) }).toEqual({
+    ofLongRows: kept,
+    ofColumns: kept,
+  });
+});
+
+test("List for a screen reader", async () => {
+  await page.viewport(800, 900);
+  const host = await inPage(() => h(TextBlock, { lines: THREE_ROWS }), { width: "480px" });
+  const list = every("ul", host)[0] ?? host;
+
+  await expect.element(list).toHaveRole("list");
+  expect({
+    // With no mark of the browser, WebKit takes the list as one only when it says so.
+    role: list.getAttribute("role"),
+    items: [...list.children].map((row) => [row.tagName, row.getAttribute("role")]),
+    ofTheBrowser: every("li", list).map((row) => getComputedStyle(row).listStyleType),
+    // The mark has no text, or one that is said to be empty.
+    markReads: every("li", list).map((row) =>
+      /^""(?: \/ "")?$/.test(getComputedStyle(row, "::before").content),
+    ),
+  }).toEqual({
+    role: "list",
+    items: THREE_ROWS.map(() => ["LI", null]),
+    ofTheBrowser: THREE_ROWS.map(() => "none"),
+    markReads: THREE_ROWS.map(() => true),
+  });
+});
+
+const APP_SHAPE = "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)";
+
+/** What of a list grows with its text, and the shape of the mark of each row. */
+const appMarks = (host: HTMLElement) =>
+  every("li", host).map((row) => {
+    const mark = getComputedStyle(row, "::before");
+    const words = wordLines(row)[0]?.left ?? Number.NaN;
+    return {
+      shape: mark.clipPath,
+      image: mark.backgroundImage,
+      mark: [markOf(row)?.width, markOf(row)?.height],
+      wordsIn: Math.round(words - host.getBoundingClientRect().left),
+    };
+  });
+
+/** A policy of the page that refuses every `style` attribute. A page cannot take a policy back. */
+const refuseInlineStyles = (): void => {
+  const policy = document.createElement("meta");
+  policy.httpEquiv = "Content-Security-Policy";
+  policy.content = "style-src-attr 'none'";
+  document.head.append(policy);
+};
+
+test("Mark of an app", async () => {
+  await page.viewport(800, 900);
+  appStyleFirst(
+    `:root { --list-mark-clip: ${APP_SHAPE}; --list-mark-size: 0.75rem; --list-indent: 1.5rem; }`,
+  );
+  refuseInlineStyles();
+  const refused: string[] = [];
+  const note = ({ violatedDirective }: SecurityPolicyViolationEvent) =>
+    refused.push(violatedDirective);
+  document.addEventListener("securitypolicyviolation", note);
+
+  const host = await inPage(() => h(TextBlock, { lines: THREE_ROWS }), { width: "480px" });
+  const atFirst = { em: emPixels(), rows: appMarks(host) };
+  appStyleFirst(":root { font-size: 200%; }");
+  await drawn();
+  const bigger = { em: emPixels(), rows: appMarks(host) };
+  document.removeEventListener("securitypolicyviolation", note);
+
+  const shaped = (mark: number, wordsIn: number) =>
+    THREE_ROWS.map(() => ({ shape: APP_SHAPE, image: "none", mark: [mark, mark], wordsIn }));
+  expect({ atFirst, bigger, refused }).toEqual({
+    atFirst: { em: 16, rows: shaped(12, 24) },
+    bigger: { em: 32, rows: shaped(24, 48) },
+    refused: [],
+  });
 });

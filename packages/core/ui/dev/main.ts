@@ -6,12 +6,17 @@ import { createApp } from "vue";
 
 import "../src/styles/styles.css";
 import EveryPart from "./every-part.vue";
+import LongPage from "./long-page.vue";
 import LongTable from "./long-table.vue";
 
-// With `?rows=` the page holds one table of that many rows, and its first drawing is measured.
-const rows = new URLSearchParams(location.search).get("rows");
+// With `?rows=` the page holds one table of that many rows, and its first drawing is measured. With
+// `?foot` it is one page longer than its window, with its foot.
+const query = new URLSearchParams(location.search);
+const rows = query.get("rows");
 
-if (rows === null) {
+if (query.has("foot")) {
+  createApp(LongPage).mount("#page");
+} else if (rows === null) {
   createApp(EveryPart).mount("#page");
 } else {
   performance.mark("mount");

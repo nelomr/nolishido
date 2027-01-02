@@ -5,6 +5,23 @@
 /** The words of a library, by the name of the place that a state takes a text for. */
 const SAMPLES: ReadonlyMap<string, string> = new Map([
   ["label", "Title"],
+  ["change", "Change"],
+  ["cancel", "Cancel"],
+  ["branchName", "Branch"],
+  ["shelfName", "Shelf mark"],
+  ["roomName", "Room"],
+  ["dayName", "Due back by"],
+  // The longest that the rows hold: a name of 40 characters and a value of 75 with no space.
+  ["name40", "Illustrated Atlas of the Northern Coasts"],
+  ["value75", "catalogue.9f2c4e8a1b7d3f60a5c8e2d4b6f901837a2c4e6b8d0f1a3c5e7b9d2f4a6c8e015"],
+  ["branchValue", "Old town"],
+  ["dayValue", "Friday"],
+  [
+    "sentenceValue",
+    "At the desk of the first floor, beside the map room, until the library closes",
+  ],
+  ["arabicBranch", "الفرع: "],
+  ["arabicNote", "تظهر الرفوف الأولى فقط."],
   ["modelValue", "Around the World in Eighty Days"],
   ["hint", "As it is written on the cover"],
   ["hintLead", "For example:"],
@@ -156,7 +173,53 @@ const SAMPLES: ReadonlyMap<string, string> = new Map([
 ]);
 
 /** Where the same place asks for other words: by part, or by one of its states. */
+const LONG_UNIT = "copies for every thousand living readers";
+const LONG_NAME = "Illustrated Atlas of the Northern Coasts";
+const LONG_VALUE = "catalogue.9f2c4e8a1b7d3f60a5c8e2d4b6f901837a2c4e6b8d0f1a3c5e7b9d2f4a6c8e015";
+
+/** What a value by its name says in one state. */
+const namedTexts = (name: string, value: string, line: string): ReadonlyMap<string, string> =>
+  new Map([
+    ["name", name],
+    ["value", value],
+    ["label", `${name}, show its whole value`],
+    ["line", line],
+    ["copyLabel", "Copy"],
+    ["copiedLabel", "Copied"],
+  ]);
+
 const OF_A_PART: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
+  ["NamedValue", namedTexts("Atlas", LONG_VALUE, "The library calls it “Atlas”.")],
+  [
+    "NamedValue, with a name of 40 and a value of 75 characters",
+    namedTexts(LONG_NAME, LONG_VALUE, `The library calls it “${LONG_NAME}”.`),
+  ],
+  [
+    "NamedValue, from right to left",
+    namedTexts("رحلة ابن بطوطة", "رحلة.ابن.بطوطة.إلى.بلاد.المشرق", "تسميه المكتبة هكذا."),
+  ],
+  [
+    "TextInput, short, with a help one press away",
+    new Map([
+      ["label", "Length"],
+      ["unit", "pages"],
+    ]),
+  ],
+  [
+    "TextInput, short, with a unit of 40 characters",
+    new Map([
+      ["label", "Copies"],
+      ["unit", LONG_UNIT],
+    ]),
+  ],
+  [
+    "TextInput, as wide as a long value asks",
+    new Map([
+      ["label", "Catalogue entry"],
+      ["modelValue", LONG_VALUE],
+      ["unit", "pages"],
+    ]),
+  ],
   ["AppButton", new Map([["label", "Renew"]])],
   ["AppFrame, its tooltip", new Map([["label", "Loans"]])],
   ["AppNotice", new Map([["title", "Still looking"]])],

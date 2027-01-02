@@ -21,12 +21,14 @@ import { samplesOf } from "./sample-texts.ts";
 /** The frame takes the whole window, so it is seen alone; its sample item leads to `#item`. */
 const FRAME = "AppFrame";
 const FRAME_HASHES = new Set([`#${FRAME}`, "#item"]);
+/** A foot is for the page that it closes: among the other parts it would move their help. */
+const FOOT = "PageFoot";
 
 const hash = shallowRef(window.location.hash);
 window.addEventListener("hashchange", () => (hash.value = window.location.hash));
 const alone = computed(() => FRAME_HASHES.has(hash.value));
 const shown = computed(() =>
-  EXAMPLES.filter(({ component }) => (component === FRAME) === alone.value),
+  EXAMPLES.filter(({ component }) => component !== FOOT && (component === FRAME) === alone.value),
 );
 const narrow = new URLSearchParams(window.location.search).has("narrow");
 
@@ -62,6 +64,7 @@ const parts = computed(() =>
         texts,
         namedBy: typeof props["labelledBy"] === "string" ? props["labelledBy"] : undefined,
         open: props["open"] === true,
+        wide: state.wide === true,
         // The tooltip of the sidebar is the one state that has a height given to it.
         tooltip: "top" in props,
       };
@@ -90,6 +93,7 @@ onMounted(async () => {
       <p class="every-part__links">
         <a v-if="alone" href="#">All the parts</a>
         <a v-else :href="`#${FRAME}`">{{ FRAME }}, alone</a>
+        <a href="?foot">{{ FOOT }}, under a long page</a>
         <a v-if="narrow" href="?">Full width</a>
         <a v-else href="?narrow">320 px wide</a>
       </p>
@@ -104,6 +108,7 @@ onMounted(async () => {
           :class="{
             'every-part__state--open': state.open,
             'every-part__state--tooltip': state.tooltip,
+            'every-part__state--wide': state.wide,
           }"
         >
           <h3 class="every-part__name">{{ state.name }}</h3>
@@ -164,7 +169,22 @@ onMounted(async () => {
 
 /* A row is one column under 28rem, so it is given the whole line to show both. */
 .every-part__states--FieldRow {
-  grid-template-columns: minmax(0, 40rem);
+  grid-template-columns: minmax(0, 60rem);
+}
+
+.every-part__state--wide {
+  grid-column: 1 / -1;
+}
+
+/* What an app gives to its rows: one step for all, and the widths of names and values. */
+.every-part__state :deep(.long-rows--sized) {
+  --field-row-step: 2.5rem;
+  --field-row-name-width: 8.5rem;
+  --field-row-value-width: 36rem;
+}
+
+.every-part__state :deep(.long-rows--narrow) {
+  max-width: 300px;
 }
 
 /* A grid of fields is given the whole line to show its columns. */

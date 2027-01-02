@@ -11,7 +11,8 @@ components built on them. The package holds the design tokens, the base styles, 
 name, a first set of components, three blocks that draw data and the frame of a window with its sidebar.
 
 Versions are 0.x: the public API may break in a minor release. The controls of a form, `FieldGrid`,
-`AppNotice`, `StatusBadge` and the cascade layers come with 0.6.0.
+`AppNotice`, `StatusBadge` and the cascade layers come with 0.6.0; `NamedValue`, `PageFoot` and the button
+of a `FieldRow` with 0.6.4.
 
 ## Install
 
@@ -61,7 +62,7 @@ An optional prop can be given `undefined`, and an empty string counts as not giv
 
 ### Focus
 
-`AppButton`, `TextInput`, `TextArea`, `AppNotice` and `ScreenHeader` expose `focus()`. The package exports
+`AppButton`, `TextInput`, `TextArea`, `NamedValue`, `AppNotice` and `ScreenHeader` expose `focus()`. The package exports
 no type for it, so write the one you need:
 
 ```ts
@@ -116,6 +117,7 @@ direction of what is typed.
 | `labelAfter` | `string`  | none     | Words of the app after the label, part of the name        |
 | `labelledBy` | `string`  | none     | The `id` of an element on the screen that names the field |
 | `unit`       | `string`  | none     | What the value is counted in, seen after the field        |
+| `size`       | `"short"` | none     | The value takes little room, such as an amount            |
 | `hint`       | `string`  | none     | What to write, or an example, under the field             |
 | `hintLang`   | `string`  | none     | The language of the hint                                  |
 | `hintLead`   | `string`  | none     | Words of the app before the hint; not drawn alone         |
@@ -128,10 +130,14 @@ Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: 
 
 With `hintLabel` the hint is not under the field. A button of that name, after the label, shows it, and
 `hintLead` and `hintAfter` go with it; with neither `hint` nor `hintAfter` there is no button. The hint
-describes the field also while it is closed. A press, Enter or Space opens and closes it; Escape, which
-then goes no further, and a focus that leaves close it. It opens over the name of the field, or under it
-when there is no room over, as wide as its words, 20rem and the width of the field at most, and scrolls
-inside itself when the window is short. With `labelledBy` the button is after the field.
+describes the field also while it is closed. A press, Enter or Space opens and closes it, and so does a
+pointer that rests on the button or leaves it, unless it was pressed. Escape, which then goes no further, a
+press elsewhere and a focus that leaves close it. One help is open at a time. It opens under the field, or
+over it when there is no room under, as wide as its words, 20rem and the width of the field at most, and
+scrolls inside itself when the window is short. In a narrow place it takes the whole width. With
+`labelledBy` the button is after the field, and the help opens beside it when there is room.
+
+The field is as wide as its place, up to 28rem, or 10rem with `size="short"`.
 
 ```vue
 <TextInput
@@ -157,9 +163,9 @@ The package puts no `bdi` around the slot, so isolate each name of data in it.
 A field needs `label` or `labelledBy`: with neither it has no name. `labelledBy` wins, and then no label is
 drawn. A press on the element it points at does not take the focus to the field, as a press on a label does.
 
-Other attributes, such as `placeholder`, `name` or `class`, go to the `input`. The field sets `id`, `dir`,
-`aria-invalid` and `aria-describedby` itself, and `aria-labelledby` with `labelledBy`: an app does not pass
-them.
+Other attributes, such as `placeholder`, `name` or `class`, go to the `input`, and so does an `id` of the
+app, so that a label of the app can name the field. The field sets `dir`, `aria-invalid` and
+`aria-describedby` itself, and `aria-labelledby` with `labelledBy`: an app does not pass them.
 
 ```vue
 <script setup lang="ts">
@@ -293,6 +299,8 @@ Alt and Up, or Tab choose; Escape closes with no change. Leaving the control clo
 nothing.
 
 ### `FieldGrid`
+
+**Deprecated:** it still works, and it is to go. Use `FieldRow`, which gives each value a line of its own.
 
 Fields side by side. Their boxes start at the same line, and so does what is under them, also when one name
 takes more lines than the name beside it; a shorter name sits next to its box. It has no prop and no event:
@@ -468,6 +476,7 @@ into more lines.
 | `labelLang` | `string`  | none     | The language of the label          |
 | `value`     | `string`  | none     | The value as text                  |
 | `machine`   | `boolean` | `false`  | The value is in the monospace font |
+| `labelFor`  | `string`  | none     | The `id` of the field of the row   |
 
 With `machine`, the value is in a `code`: for addresses, ids and paths.
 
@@ -481,8 +490,79 @@ The default slot takes the place of the value, and then `value` and `machine` ar
 </FieldRow>
 ```
 
-Under 28rem of its own width, the value goes under the label. A row takes its width from its place, so the
+With `labelFor`, the label is a `label` of that field: it names it, and a press on it gives it the focus.
+The `action` slot holds a button at the end of the row, and gets `labelId` too.
+
+```vue
+<FieldRow v-slot="{ labelId }" label="Shelf" label-for="shelf">
+  <TextInput id="shelf" v-model="shelf" :labelled-by="labelId" size="short" />
+</FieldRow>
+<FieldRow label="Branch" value="Old town">
+  <template #action="{ labelId }">
+    <AppButton label="Change" variant="quiet" :aria-describedby="labelId" />
+  </template>
+</FieldRow>
+```
+
+An app sets the sizes of its rows with these tokens, on the list or on the root:
+
+| Token                      | With none           | Holds                                     |
+| -------------------------- | ------------------- | ----------------------------------------- |
+| `--field-row-name-width`   | from 8rem to 13rem  | The width of the names                    |
+| `--field-row-value-width`  | what is left        | The most width of a value                 |
+| `--field-row-action-width` | `3.5rem`            | The least width of the column of a button |
+| `--field-row-step`         | as high as its text | The height of a row of one line           |
+
+Under 28rem of its own width, the value goes under the label, and the button stays at the end of the line of
+the label. A row takes its width from its place, so the
 `dl` needs one: in a place that is as wide as its content, the row has no width.
+
+### `NamedValue`
+
+A value that is known by a name, such as a long identifier. The name is a button that opens the whole value,
+a line of the app and a button that copies the value. It opens and closes as a help does.
+
+| Prop          | Type     | Default  | Holds                                          |
+| ------------- | -------- | -------- | ---------------------------------------------- |
+| `name`        | `string` | required | What the value is known by                     |
+| `value`       | `string` | required | The whole value                                |
+| `label`       | `string` | required | The whole name of the button that opens it     |
+| `copyLabel`   | `string` | required | The name of the button that copies it          |
+| `copiedLabel` | `string` | required | What that button says once the value is copied |
+| `valueLang`   | `string` | none     | The language of the value                      |
+
+The default slot is the line. If the value cannot be copied, it is selected. Exposed: `focus()`.
+
+```vue
+<NamedValue
+  name="Atlas"
+  value="catalogue.9f2c4e8a1b7d3f60"
+  label="Atlas, show its whole value"
+  copy-label="Copy"
+  copied-label="Copied"
+>
+  The library calls it “Atlas”.
+</NamedValue>
+```
+
+### `PageFoot`
+
+What closes a page, such as its main button. It stays at the foot of the window while the page goes on under
+it. While something is left below, a button says so and scrolls half a window.
+
+| Prop        | Type     | Default  | Holds                               |
+| ----------- | -------- | -------- | ----------------------------------- |
+| `moreLabel` | `string` | required | The name of the button that goes on |
+
+The default slot holds what closes the page. It is for a page that scrolls with the window, and for one foot
+in it. In a window under 30rem high it does not stay. In a window under 34rem wide, its button shows only an
+arrow.
+
+```vue
+<PageFoot more-label="More below">
+  <AppButton label="Renew" variant="primary" />
+</PageFoot>
+```
 
 ### `ScreenHeader`
 
@@ -597,6 +677,10 @@ type TextLine =
 
 Items that follow one another are one list. Pieces are drawn with nothing between them, so words carry their
 own spaces. A note holds words of the app. With no lines nothing is drawn.
+
+Each row of a list has a dot at the side where its line begins. A list of six rows or more, each of 20
+characters or less, goes in two columns when both fit. Three tokens change the mark: `--list-indent`
+(`1rem`), its room; `--list-mark-size` (`1rem`); and `--list-mark-clip`, its shape, a `clip-path`.
 
 A sign that touches a value stays in its line with it: a bracket that closes after it, a bracket that opens
 before it, and a comma, a full stop or a quote that touches no letter nor digit at its other side. A run
@@ -1001,6 +1085,8 @@ with what each is for, is in
 | Spacing and radius | `--space-4`, `--radius-control`                            |
 | Controls and icons | `--control-height`, `--target-min`, `--icon-20`            |
 | Select             | `--select-beside-min`                                      |
+| Rows of fields     | `--field-row-step`, `--field-row-name-width`               |
+| Lists of a text    | `--list-indent`, `--list-mark-size`, `--list-mark-clip`    |
 | Elevation          | `--elevation-1`, `--elevation-2`                           |
 | Lists              | `--layer-list`, `--list-height`                            |
 | Motion             | `--duration-state`, `--ease-state`                         |

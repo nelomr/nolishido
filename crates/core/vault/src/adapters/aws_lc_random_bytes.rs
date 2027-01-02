@@ -15,7 +15,7 @@ use crate::ports::RandomBytes;
 pub(crate) struct AwsLcRandomBytes;
 
 impl RandomBytes for AwsLcRandomBytes {
-    fn fill(&self, buffer: &mut [u8; 32]) -> Result<(), VaultError> {
+    fn fill(&self, buffer: &mut [u8]) -> Result<(), VaultError> {
         SystemRandom::new()
             .fill(buffer)
             .map_err(|Unspecified| VaultError::RandomUnavailable)

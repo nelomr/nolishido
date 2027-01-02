@@ -114,8 +114,10 @@ a lock file of its own can get a later SQLCipher 4.
   `{"v":1,"algorithm":"ed25519","name":"<name>","seed":"<standard base64 of 32 bytes>","public_key":"<the same>"}`. An
   unknown or missing member, another `v` or algorithm, another name, or a public key that is not that of the seed is
   refused as a corrupt item. It is made only when asked, never by reading, and its public key is given after the item was
-  read back. `Vault::export_signing_key` gives its seed, after the same checks as to sign, and writes nothing. It is the
-  only way out.
+  read back. `Vault::export_signing_key` gives its seed, after the same checks as to sign, and writes nothing. A key made
+  with a short seed has `"algorithm":"ed25519-from-sha512-half"` and 16 bytes in `seed`; the first half of their
+  SHA-512 is the private key. `Vault::export_short_seed` gives the 16. There is no other way out. An earlier version
+  refuses that item as corrupt.
 - Missing-key rule: with no item and store files already existing, the vault returns the missing-master-key
   error and creates nothing (a lost item is never silently replaced); with no item and no files, it creates
   the master key. Recording a cipher format version for a trust domain with no item is refused with the

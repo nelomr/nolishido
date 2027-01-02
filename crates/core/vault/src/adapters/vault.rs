@@ -122,7 +122,7 @@ impl Vault {
         account: &str,
     ) -> Result<MasterKey, VaultError> {
         let mut generated = Zeroizing::new([0_u8; 32]);
-        self.random.fill(&mut generated)?;
+        self.random.fill(generated.as_mut_slice())?;
         let item = KeychainItem {
             master_key: MasterKey::new(generated),
             files: BTreeMap::new(),

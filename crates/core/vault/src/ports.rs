@@ -70,7 +70,7 @@ pub(crate) trait RandomBytes: Send + Sync {
     /// # Errors
     ///
     /// [`VaultError::RandomUnavailable`] when the system cannot generate random bytes.
-    fn fill(&self, buffer: &mut [u8; 32]) -> Result<(), VaultError>;
+    fn fill(&self, buffer: &mut [u8]) -> Result<(), VaultError>;
 }
 
 /// What the store asks of the vault: file keys and the recorded cipher format version of each file.

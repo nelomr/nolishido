@@ -29,7 +29,7 @@ export default defineConfig({
   themeConfig: {
     // The name is written beside the mark, which says nothing by itself.
     logo: { src: "/mark.svg", alt: "" },
-    search: { provider: "local", options: { detailedView: false } },
+    search: { provider: "local", options: { detailedView: false, disableQueryPersistence: true } },
     sidebar: [
       { text: "What it is", link: "/" },
       { text: "Get started", link: "/start" },

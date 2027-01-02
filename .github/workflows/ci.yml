@@ -32,7 +32,8 @@ permissions:
 jobs:
   # Which heavy jobs the change set needs web and rust are `true` or `false`. A base that is
   # missing from the history (zero `before`, force push) leaves both `true`; any doubt verifies in full.
-  # The path sets are the old trigger filters; a change that touches only .rs files leaves web false.
+  # The path sets are the old trigger filters; a change that touches only .rs files leaves web false,
+  # but for the folders that the second list names.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5

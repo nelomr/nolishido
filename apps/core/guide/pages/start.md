@@ -2,7 +2,7 @@
 
 This page runs the app of the repository on your computer.
 
-You need Git, Node.js 26.15.1 or later, pnpm 12, Rust installed with [rustup](https://rustup.rs), and what [Tauri asks of your system](https://v2.tauri.app/start/prerequisites/). rustup takes the Rust version that the repository names, and pnpm its own.
+You need Git, Node.js 26.15.1 or later, pnpm 12, Rust installed with [rustup](https://rustup.rs), and what [Tauri asks of your system](https://v2.tauri.app/start/prerequisites/). rustup and pnpm each get the version that the repository asks for.
 
 ```sh
 git clone https://github.com/nelomr/nolishido.git

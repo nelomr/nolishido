@@ -32,8 +32,6 @@ type View = Window & typeof globalThis;
 
 /** The page in a window of that width, once it is alive and has its fonts. */
 const openPage = async (path: string, width: number): Promise<View> => {
-  // The search keeps what was last written, and the frames share what the tab keeps.
-  sessionStorage.removeItem("vitepress:local-search-filter");
   const frame = document.createElement("iframe");
   frame.style.cssText = `width: ${width}px; height: 800px; border: 0`;
   const loaded = new Promise((resolve) => frame.addEventListener("load", resolve, { once: true }));

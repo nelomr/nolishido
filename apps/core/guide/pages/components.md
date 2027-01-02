@@ -6,7 +6,7 @@ import ValuesExample from "../examples/values.vue";
 
 # Use the components
 
-This page puts `@nolishido/ui` in a Vue app and shows three of its parts.
+This page puts `@nolishido/ui` in a Vue app and shows three examples.
 
 ```sh
 pnpm add @nolishido/ui
@@ -21,6 +21,8 @@ Import the stylesheet once, in the entry of your app:
 The components have a light theme only, and no words of their own: every text comes from your app.
 
 Save an example as a `.vue` file and use it inside your page or `AppFrame`; the space between the parts is up to your app.
+
+The examples have the colours that the package gives to your app.
 
 ## A form
 

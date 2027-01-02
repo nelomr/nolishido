@@ -44,11 +44,11 @@ Delete `src-tauri/capabilities/default.json` and create `src-tauri/capabilities/
 
 ## Configure the app
 
-Replace `src-tauri/tauri.conf.json` with this file, and change `productName`, `identifier` and the window `title` to yours.
+Replace `src-tauri/tauri.conf.json` with this file, and change `My App` and `com.example.my-app` to your name and identifier.
 
-<<< ../../desktop/src-tauri/tauri.conf.json
+<<< ../examples/app/tauri.conf.json
 
-The window has to be labelled `main`. The two `csp` lines say what the page may load: the shell sets no policy, so this one is yours to keep.
+The window has to be labelled `main`. `visible` is `false` because the shell shows the window itself, once it has put it back where you left it. The `csp` line lets your page load only its own files, so a script from elsewhere does not run, and `devCsp` also lets the development server in. The shell sets no policy of its own.
 
 ## Make the icons
 
@@ -58,7 +58,7 @@ Make the icons of the app from a square PNG of your own. Run this in `my-app`:
 pnpm tauri icon path/to/your-icon.png
 ```
 
-The tray needs one icon for each of its six states, in two sets. To start, copy your small icon to all twelve; if it is an opaque square, macOS shows a plain filled square in the tray, since it reads only the shape. This runs on macOS, Linux and Git Bash:
+The shell needs a tray icon for each of its six states, in two sets. The tray starts at rest, and only your app changes it, with [`set_tray_state`](https://github.com/nelomr/nolishido/blob/main/crates/core/shell/README.md#extending). To start, copy your small icon to all twelve; if it is an opaque square, macOS shows a plain filled square in the tray, since it reads only the shape. This runs on macOS, Linux and Git Bash:
 
 ```sh
 cd src-tauri/icons
@@ -83,7 +83,7 @@ Replace `src-tauri/src/lib.rs` with this:
 
 Replace `src-tauri/src/main.rs` with this. Change `nolishido_shell_desktop_lib` to the `name` under `[lib]` in your `src-tauri/Cargo.toml`, which is `my_app_lib` here.
 
-<<< ../../desktop/src-tauri/src/main.rs
+<<< ../../desktop/src-tauri/src/main.rs#main
 
 ## Draw the window
 
@@ -106,5 +106,7 @@ pnpm tauri dev
 The first build takes several minutes.
 
 Your window opens and shows the name, the identifier and the version that the shell answers. The tray has an icon, with a menu to show the app or quit it. Closing the window leaves the app in the tray.
+
+`pnpm tauri build` makes the installer. Tauri explains how to [distribute it](https://v2.tauri.app/distribute/) and how to sign it for [macOS](https://v2.tauri.app/distribute/sign/macos/) and [Windows](https://v2.tauri.app/distribute/sign/windows/). For updates, read the README of [`nolishido-updater`](https://github.com/nelomr/nolishido/blob/main/crates/core/updater/README.md).
 
 Next, see [what else the components do](/components) and [what your app has to do to stay safe](/security). To add your own plugins and state, read [Extending](https://github.com/nelomr/nolishido/blob/main/crates/core/shell/README.md#extending) in the README of the shell.

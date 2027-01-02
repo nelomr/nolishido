@@ -65,7 +65,6 @@ export const codeTheme = {
       ink,
       "bold",
     ),
-    rule(["keyword.operator"], quiet, ""),
     rule(["comment", "punctuation.definition.comment"], note),
   ],
 };

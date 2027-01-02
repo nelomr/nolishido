@@ -277,6 +277,16 @@ const branches: readonly SelectOption[] = [
   place.
 - It is not a native control: a form gets nothing from it. Read the value from `modelValue`.
 
+With `labelBeside`, the name goes over the control when the control would have less than
+`--select-beside-min` (`10rem`). It is a token. A class of the select goes to the control and does not change
+it, so set it on what holds the select:
+
+```css
+.pick-up-place {
+  --select-beside-min: 13rem;
+}
+```
+
 With the keyboard, Down, Up, Enter, Space, F4, Home, End or a typed character open the list. In it, the
 arrows, Home, End, Page Up and Page Down move; typing finds an option by how it begins; Enter, Space,
 Alt and Up, or Tab choose; Escape closes with no change. Leaving the control closes the list and chooses
@@ -321,8 +331,12 @@ With no room for two, there is one column. A class sets both widths:
 
 One choice among options that are all in sight, as native radios in a `fieldset`, alone or in groups. An
 option has no box: the chosen one is on a tinted ground, and the radio is in line with the text around the
-list, so the rows reach a little out at each side. The second line is beside the title, which then takes
-18rem, and under it when it has less than 14rem there.
+list, so the rows reach a little out at each side.
+
+The second line of an option is beside its title. The titles that have one take a column of 18rem, so that
+those lines begin at one place. With less than 14rem beside the column, the second line goes under its title,
+and the title takes the whole row. A list as wide as its content asks for those 14rem, so its second lines
+are beside when there is room for them.
 
 | Prop         | Type                    | Default  | Holds                           |
 | ------------ | ----------------------- | -------- | ------------------------------- |
@@ -331,6 +345,14 @@ list, so the rows reach a little out at each side. The second line is beside the
 | `groups`     | `readonly RadioGroup[]` | required | The options, under their groups |
 
 Event: `update:modelValue`, with the `id`. No method is exposed.
+
+A class on the list sets the width of the column of titles, `--radio-list-title-width` (`18rem`):
+
+```css
+.long-titles {
+  --radio-list-title-width: 25rem;
+}
+```
 
 ```ts
 interface RadioGroup {
@@ -576,6 +598,19 @@ type TextLine =
 Items that follow one another are one list. Pieces are drawn with nothing between them, so words carry their
 own spaces. A note holds words of the app. With no lines nothing is drawn.
 
+A sign that touches a value stays in its line with it: a comma, a full stop or a bracket that closes after it,
+a bracket that opens before it, and a quote that touches no letter nor digit at its other side. The value and
+its signs are in one `bdi`, so what an app cuts with a `bdi` has the signs in it.
+
+A class on the block sets the size of the sentences, `--text-block-sentence-size` (`var(--text-lg)`). Items
+and notes keep their own size.
+
+```css
+.large-sentences {
+  --text-block-sentence-size: var(--text-xl);
+}
+```
+
 ```vue
 <script setup lang="ts">
 import { TextBlock, type TextLine } from "@nolishido/ui";
@@ -621,7 +656,8 @@ interface ShownField {
 }
 ```
 
-An `id` is used once in the list. With no fields nothing is drawn.
+An `id` is used once in the list. With no fields nothing is drawn. The names and the values take the
+`font-size` of a class of the app on the block.
 
 ```vue
 <script setup lang="ts">
@@ -963,6 +999,7 @@ with what each is for, is in
 | Type               | `--font-sans`, `--text-md`, `--leading-ui`                 |
 | Spacing and radius | `--space-4`, `--radius-control`                            |
 | Controls and icons | `--control-height`, `--target-min`, `--icon-20`            |
+| Select             | `--select-beside-min`                                      |
 | Elevation          | `--elevation-1`, `--elevation-2`                           |
 | Lists              | `--layer-list`, `--list-height`                            |
 | Motion             | `--duration-state`, `--ease-state`                         |

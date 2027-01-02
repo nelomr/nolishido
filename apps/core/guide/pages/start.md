@@ -11,7 +11,7 @@ pnpm install
 pnpm --filter @nolishido/shell-desktop tauri dev
 ```
 
-This copies the repository, installs its packages and starts the app.
+This copies the repository, installs its packages and starts the app. The first build takes several minutes. `pnpm install` ends with a note that some packages await approval, and you do not need to approve any.
 
 ## What you see
 

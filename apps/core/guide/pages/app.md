@@ -10,7 +10,7 @@ You need what [Get started](/start) lists, with Rust 1.100 or later. You do not 
 pnpm create tauri-app
 ```
 
-Choose a name and an identifier of your own, then `TypeScript / JavaScript`, `pnpm`, `Vue` and `TypeScript`. The identifier must not begin with `com.nolishido`, and the app must not use the name Nolishido or its logos ([trademark rules](https://github.com/nelomr/nolishido/blob/main/TRADEMARK.md)).
+Choose a name and an identifier of your own, then `TypeScript / JavaScript`, `pnpm`, `Vue` and `TypeScript`. The list of templates begins on `Vanilla`, so move to `Vue`. The identifier must not begin with `com.nolishido`, and the app must not use the name Nolishido or its logos ([trademark rules](https://github.com/nelomr/nolishido/blob/main/TRADEMARK.md)).
 
 The commands below take `my-app` as the name.
 
@@ -58,7 +58,7 @@ Make the icons of the app from a square PNG of your own. Run this in `my-app`:
 pnpm tauri icon path/to/your-icon.png
 ```
 
-The tray needs one icon for each of its six states, in two sets. To start, copy your small icon to all twelve. This runs on macOS, Linux and Git Bash:
+The tray needs one icon for each of its six states, in two sets. To start, copy your small icon to all twelve; if it is an opaque square, macOS shows a plain filled square in the tray, since it reads only the shape. This runs on macOS, Linux and Git Bash:
 
 ```sh
 cd src-tauri/icons
@@ -69,7 +69,7 @@ for state in idle thinking success warning error awaiting-signature; do
 done
 ```
 
-Draw your own later. macOS uses the files in `tray/` and reads only their shape, so make them black on a transparent background. Windows and Linux use the files in `tray/contrast/`.
+Draw your own later. macOS uses the files in `tray/`, so make them black on a transparent background. Windows and Linux use the files in `tray/contrast/`.
 
 ## Start the shell
 
@@ -103,6 +103,8 @@ In `my-app`:
 pnpm tauri dev
 ```
 
-Your window opens and shows the name, the identifier and the version that the shell answers. The tray has your icon, with a menu to show the app or quit it. Closing the window leaves the app in the tray.
+The first build takes several minutes.
+
+Your window opens and shows the name, the identifier and the version that the shell answers. The tray has an icon, with a menu to show the app or quit it. Closing the window leaves the app in the tray.
 
 Next, see [what else the components do](/components) and [what your app has to do to stay safe](/security). To add your own plugins and state, read [Extending](https://github.com/nelomr/nolishido/blob/main/crates/core/shell/README.md#extending) in the README of the shell.

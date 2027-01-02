@@ -20,6 +20,8 @@ Import the stylesheet once, in the entry of your app:
 
 The components have a light theme only, and no words of their own: every text comes from your app.
 
+Save an example as a `.vue` file and use it inside your page or `AppFrame`; the space between the parts is up to your app.
+
 ## A form
 
 <div class="vp-raw">

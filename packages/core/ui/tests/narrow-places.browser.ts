@@ -4,11 +4,28 @@
 
 // Parts in a place narrower, or wider, than what they hold.
 import { expect, test } from "vite-plus/test";
-import { page } from "vite-plus/test/browser";
-import { h } from "vue";
+import { page, userEvent } from "vite-plus/test/browser";
+import { h, nextTick, shallowRef } from "vue";
 
-import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
-import { appStyleFirst, every, inPage, linesOf, one, usePage, wordsOf } from "./in-page.ts";
+import {
+  AppButton,
+  AppNotice,
+  FieldRow,
+  NamedValue,
+  ScreenHeader,
+  TextInput,
+} from "../src/index.ts";
+import {
+  appStyleFirst,
+  every,
+  inPage,
+  linesOf,
+  one,
+  passes,
+  scrollsSideways,
+  usePage,
+  wordsOf,
+} from "./in-page.ts";
 
 usePage();
 
@@ -26,6 +43,45 @@ test("Narrow row", async () => {
     sidesApart: value.left - label.left,
     width: value.width,
   }).toEqual({ under: true, sidesApart: 0, width: 350 });
+});
+
+/** The words of a text of an element that are drawn in more than one line. */
+const brokenWords = (element: Element): string[] => {
+  const text = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode();
+  const words = text?.textContent?.split(" ") ?? [];
+  let from = 0;
+  return words.filter((word) => {
+    const range = document.createRange();
+    range.setStart(text ?? element, from);
+    range.setEnd(text ?? element, from + word.length);
+    from += word.length + 1;
+    // Where a line wraps, an engine also gives an empty box, at the end of the line before.
+    const boxes = [...range.getClientRects()].filter(({ width }) => width > 0);
+    return new Set(boxes.map(({ top }) => Math.round(top))).size > 1;
+  });
+};
+
+test("Unit with its words whole", async () => {
+  await page.viewport(320, 600);
+  appStyleFirst(":root { font-size: 200%; }");
+  const unit = "copies for every thousand living readers";
+  const host = await inPage(
+    () => h(TextInput, { modelValue: "", label: "Copies", size: "short", unit }),
+    { width: "288px" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  const described = field.getAttribute("aria-describedby")?.split(" ")[0] ?? "";
+  const drawn = one(`#${CSS.escape(described)}`, HTMLElement, host);
+  const end = host.getBoundingClientRect().right;
+
+  expect({
+    unit: drawn.textContent,
+    broken: brokenWords(drawn),
+    sideways: scrollsSideways(),
+    outOfTheColumn: every("*", host).filter(
+      (element) => element.getBoundingClientRect().right > end + 0.5,
+    ),
+  }).toEqual({ unit, broken: [], sideways: false, outOfTheColumn: [] });
 });
 
 test("Unit longer than its place", async () => {
@@ -161,4 +217,161 @@ test("Title in the same place, whatever is beside it", async () => {
     narrow: { controlUnderTheTitle: true, texts: 1 },
     sameTextAtBothWidths: true,
   });
+});
+
+/** What describes a field at the place given, counting from its unit. */
+const describing = (field: Element, index: number): HTMLElement => {
+  const id = field.getAttribute("aria-describedby")?.split(" ")[index] ?? "";
+  return one(`#${CSS.escape(id)}`, HTMLElement);
+};
+
+test("Short and long", async () => {
+  await page.viewport(800, 600);
+  const shownIn = async (width: string) => {
+    const short = {
+      modelValue: "12",
+      labelledBy: "name-of-the-weight",
+      size: "short" as const,
+      unit: "kg",
+      hint: "As it is on the scales",
+      hintLabel: "What to write",
+    };
+    const host = await inPage(
+      () => [
+        h("span", { id: "name-of-the-weight" }, "Weight"),
+        h(TextInput, short),
+        h(TextInput, { modelValue: "", label: "Title" }),
+      ],
+      { width },
+    );
+    const [first, second] = every("input", host);
+    const unit = first === undefined ? new DOMRect() : describing(first, 0).getBoundingClientRect();
+    const box = first?.getBoundingClientRect() ?? new DOMRect();
+    const button = one("button", HTMLElement, host).getBoundingClientRect();
+    /** Whether something begins after another, on its line and no more than a gap away. */
+    const rightAfter = (next: DOMRect, before: DOMRect): boolean =>
+      next.left >= before.right - 0.5 &&
+      next.left - before.right <= 8.5 &&
+      next.top < before.bottom &&
+      next.bottom > before.top;
+    return {
+      short: Math.round(box.width),
+      unitRightAfter: rightAfter(unit, box),
+      buttonRightAfter: rightAfter(button, unit),
+      long: Math.round(second?.getBoundingClientRect().width ?? Number.NaN),
+    };
+  };
+
+  const wide = await shownIn("40rem");
+  const narrow = await shownIn("20rem");
+
+  const after = { unitRightAfter: true, buttonRightAfter: true };
+  expect({ wide, narrow }).toEqual({
+    wide: { short: 160, ...after, long: 448 },
+    narrow: { short: 160, ...after, long: 320 },
+  });
+});
+
+test("Field with no error", async () => {
+  await page.viewport(800, 600);
+  const error = shallowRef<string>();
+  const host = await inPage(
+    () => [
+      h("span", { id: "name-of-the-shelf" }, "Shelf"),
+      h(
+        "div",
+        h(TextInput, { modelValue: "", labelledBy: "name-of-the-shelf", error: error.value }),
+      ),
+    ],
+    { width: "40rem" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  const place = one("div", HTMLDivElement, host);
+  const heights = () => [
+    place.getBoundingClientRect().height,
+    field.getBoundingClientRect().height,
+  ];
+
+  const [without, box] = heights();
+  error.value = "Write the three letters of a shelf";
+  await nextTick();
+  const [withOne] = heights();
+  const told = describing(field, 0).getBoundingClientRect();
+  const taken = told.bottom - field.getBoundingClientRect().bottom;
+
+  expect({
+    without,
+    grownBy: Math.round((withOne ?? Number.NaN) - (without ?? Number.NaN)),
+    errorUnderTheBox: Math.round(told.top - field.getBoundingClientRect().bottom),
+  }).toEqual({ without: box, grownBy: Math.round(taken), errorUnderTheBox: 4 });
+});
+
+/** A value of 75 characters with no space. */
+const LONG_VALUE = "catalogue.9f2c4e8a1b7d3f60a5c8e2d4b6f901837a2c4e6b8d0f1a3c5e7b9d2f4a6c8e015";
+
+test("Card and help in a narrow window", async () => {
+  await page.viewport(320, 600);
+  const name = "Illustrated Atlas of the Northern Coasts";
+  const value = {
+    name,
+    value: LONG_VALUE,
+    label: `${name}, show its whole value`,
+    copyLabel: "Copy",
+    copiedLabel: "Copied",
+  };
+  const field = {
+    modelValue: "",
+    label: "Shelf mark",
+    hint: "Three letters and then four figures. ".repeat(5),
+    hintLabel: "What to write",
+  };
+  const host = await inPage(
+    () => [
+      h("p", h(NamedValue, value, { default: () => `The library calls it “${name}”.` })),
+      h(TextInput, field),
+    ],
+    { "padding-inline": "16px" },
+  );
+  /** What a button opens: how much it keeps of 16 px at each side, and how far before its name. */
+  const openedBy = async (label: string, begins: () => number) => {
+    const button = one(`button[aria-label="${label}"]`, HTMLButtonElement, host);
+    await userEvent.click(button);
+    await passes(0);
+    const opens = button.getAttribute("aria-controls") ?? "";
+    const box = one(`#${CSS.escape(opens)}`, HTMLElement, host).getBoundingClientRect();
+    const right = document.documentElement.clientWidth - box.right;
+    return {
+      seen: box.width > 0,
+      atTheLeft: Math.min(16, Math.round(box.left)),
+      atTheRight: Math.min(16, Math.round(right)),
+      beforeItsName: Math.max(0, Math.round(begins() - box.left)),
+    };
+  };
+
+  const card = await openedBy(
+    value.label,
+    () => one("p button", HTMLElement, host).getBoundingClientRect().left,
+  );
+  const help = await openedBy(field.hintLabel, () => wordsOf(one("label", HTMLElement, host)).left);
+
+  const kept = { seen: true, atTheLeft: 16, atTheRight: 16, beforeItsName: 0 };
+  expect({ card, help }).toEqual({ card: kept, help: kept });
+});
+
+test("Long value in a field", async () => {
+  await page.viewport(800, 600);
+  const host = await inPage(
+    () => h(TextInput, { modelValue: LONG_VALUE, label: "Catalogue entry" }),
+    { width: "40rem" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  // No box of the page tells where an input draws its ellipsis, so what the engine is told to draw
+  // at the end of a value that does not fit is what can be read. The engine leaves it out by itself
+  // while the field has the focus.
+  expect({
+    focused: document.activeElement === field,
+    fits: field.scrollWidth <= field.clientWidth,
+    endsWith: getComputedStyle(field).textOverflow,
+    value: field.value,
+  }).toEqual({ focused: false, fits: false, endsWith: "ellipsis", value: LONG_VALUE });
 });

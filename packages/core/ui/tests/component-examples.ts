@@ -7,6 +7,7 @@
 import { type Component, type FunctionalComponent, h, type VNodeChild } from "vue";
 
 import { ICON_SHAPES, type IconName } from "../src/atoms/icon-shapes.ts";
+import NamedValue from "../src/atoms/named-value.vue";
 import AppSidebar from "../src/frame/app-sidebar.vue";
 import SidebarTooltip from "../src/frame/sidebar-tooltip.vue";
 import {
@@ -37,7 +38,9 @@ import {
   type ValueForm,
 } from "../src/index.ts";
 import LoadNoticeView from "../src/molecules/load-notice-view.vue";
+import PageFoot from "../src/molecules/page-foot.vue";
 import SelectFieldView from "../src/molecules/select-field-view.vue";
+import { LONG_BLOCK_LINES, LONG_FIELD_STATES, LONG_ROW_STATES } from "./long-text-examples.ts";
 
 export type Text = (place: string) => string;
 
@@ -53,6 +56,8 @@ export interface ComponentState {
   readonly drawing: (text: Text) => Drawing;
   /** The width of the window that it is drawn for, in px, when it depends on it. */
   readonly windowWidth?: number;
+  /** True for a state that takes the whole line of the page of parts. */
+  readonly wide?: boolean;
 }
 
 export interface ComponentExample {
@@ -207,8 +212,39 @@ const fieldsSideBySide: ComponentState = {
   },
 };
 
+const namedValue: ComponentState = {
+  name: "with a line of the app",
+  drawing: (text) => {
+    const props = {
+      name: text("name"),
+      value: text("value"),
+      label: text("label"),
+      copyLabel: text("copyLabel"),
+      copiedLabel: text("copiedLabel"),
+    };
+    // The line is given bare, so that the part is the one that isolates it.
+    return { component: NamedValue, props, slots: { default: () => text("line") } };
+  },
+};
+
+const pageFoot: ComponentState = {
+  name: "with the button of a page",
+  drawing: (text) => {
+    const moreLabel = text("moreLabel");
+    const label = text("label");
+    const slots = { default: () => h(AppButton, { label }) };
+    return { component: PageFoot, props: { moreLabel }, slots };
+  },
+};
+
 const row = (name: string, machine: boolean): ComponentState =>
   state(name, FieldRow, (text) => ({ label: text("label"), value: text("value"), machine }));
+
+const rowWithWordsAfter: ComponentState = state(
+  "with words of the app after its name",
+  FieldRow,
+  (text) => ({ label: text("label"), labelAfter: text("labelAfter"), value: text("value") }),
+);
 
 const rowWithSlot: ComponentState = {
   name: "with what the app puts in the place of its value",
@@ -495,11 +531,16 @@ const BLOCK_LINES: readonly (readonly [name: string, lines: Lines])[] = [
   ],
   ["with a code", (text) => [line("sentence", words(text, "loanState"), value(text, "stateCode"))]],
   ["with no lines", () => []],
+  ...LONG_BLOCK_LINES,
 ];
 
-const textStates = BLOCK_LINES.map(([name, lines]) =>
-  state(name, TextBlock, (text) => ({ lines: lines(text) })),
-);
+/** Lists that show their two columns only in a wide place. */
+const WIDE_BLOCKS = new Set(LONG_BLOCK_LINES.map(([name]) => name));
+
+const textStates = BLOCK_LINES.map(([name, lines]) => ({
+  ...state(name, TextBlock, (text) => ({ lines: lines(text) })),
+  wide: WIDE_BLOCKS.has(name),
+}));
 
 /** The sentence of an answer that a limit stopped. */
 const overTheLimit: Lines = (text) => [
@@ -683,7 +724,7 @@ export const EXAMPLES: readonly ComponentExample[] = [
   {
     component: "TextInput",
     namesOnly: ["hintLabel"],
-    states: [...fieldStates(TextInput), ...LINE_FIELD_STATES],
+    states: [...fieldStates(TextInput), ...LINE_FIELD_STATES, ...LONG_FIELD_STATES],
   },
   {
     component: "TextArea",
@@ -692,8 +733,28 @@ export const EXAMPLES: readonly ComponentExample[] = [
   { component: "FieldGrid", states: [fieldsSideBySide] },
   {
     component: "FieldRow",
-    states: [row("of words", false), row("of a machine value", true), rowWithSlot, rowOverRow],
+    // The name of the button of a help is read, and need not be on the screen.
+    namesOnly: ["hintLabel"],
+    states: [
+      row("of words", false),
+      row("of a machine value", true),
+      rowWithWordsAfter,
+      rowWithSlot,
+      rowOverRow,
+      ...LONG_ROW_STATES,
+    ],
   },
+  {
+    component: "NamedValue",
+    // What the name opens need not be on the screen until it is open.
+    namesOnly: ["label", "value", "copyLabel", "copiedLabel", "line"],
+    states: [
+      namedValue,
+      { ...namedValue, name: "with a name of 40 and a value of 75 characters" },
+      { ...namedValue, name: "from right to left" },
+    ],
+  },
+  { component: "PageFoot", namesOnly: ["moreLabel"], states: [pageFoot] },
   {
     component: "StatusBadge",
     states: [state("with its label", StatusBadge, (text) => ({ label: text("label") }))],

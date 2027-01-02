@@ -334,3 +334,16 @@ test("Label of data and words of the app", async () => {
     inARow: { names: ["Copies"], says: "Copies" },
   });
 });
+
+test("Field with an id of the app", async () => {
+  const props = { modelValue: "", label: "Shelf", id: "shelf-field" };
+
+  const root = readMarkup(await rendered(TextInput, props));
+
+  expect(
+    elementsByTag(root, "input").map((input) => ({
+      id: input.attributes.get("id"),
+      name: visibleNameOfField(root, input),
+    })),
+  ).toEqual([{ id: "shelf-field", name: "Shelf" }]);
+});

@@ -3,21 +3,25 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 // The hint of a field that is one press away, as a browser lays it out and takes its keys.
-import { expect, test } from "vite-plus/test";
+import { expect, onTestFinished, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { h, nextTick } from "vue";
+import { h, nextTick, type VNode } from "vue";
 
-import { AppIcon, FieldGrid, FieldRow, TextInput } from "../src/index.ts";
+import { AppButton, AppIcon, FieldGrid, FieldRow, TextInput } from "../src/index.ts";
 import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
 import {
   appStyleFirst,
+  boxesAfter,
   every,
   inPage,
   isInside,
+  isInWindow,
   linesOf,
   nth,
   one,
+  passes,
   scrollsSideways,
+  stateOf,
   usePage,
   windowBox,
   wordsOf,
@@ -138,15 +142,96 @@ test("Help opened by a script", async () => {
   });
 });
 
-test("Help that passing over does not open", async () => {
+test("Pointer that rests, and pointer that passes", async () => {
   const { button, help } = await helped();
+  const now = () => stateOf(button, help);
 
   await userEvent.hover(button);
-  const passedOver = { seen: isSeen(help), open: button.getAttribute("aria-expanded") };
-  await userEvent.click(button);
-  await settled(help);
+  await passes(100);
+  await userEvent.unhover(button);
+  await passes(1000);
+  const passedOver = now();
+  await userEvent.hover(button);
+  await passes(119);
+  const at119 = now();
+  await passes(1);
+  const at120 = now();
+  await passes(80);
+  await userEvent.hover(help);
+  await passes(1000);
+  const onTheHint = now();
+  await userEvent.unhover(help);
+  await passes(299);
+  const goneFor299 = now();
+  await passes(1);
+  const goneFor300 = now();
 
-  expect(passedOver).toEqual({ seen: false, open: "false" });
+  expect({ passedOver, at119, at120, onTheHint, goneFor299, goneFor300 }).toEqual({
+    passedOver: "closed",
+    at119: "closed",
+    at120: "open",
+    onTheHint: "open",
+    goneFor299: "open",
+    goneFor300: "closed",
+  });
+});
+
+test("Pointer that leaves after a press", async () => {
+  const { button, help } = await helped();
+  const now = () => stateOf(button, help);
+
+  await userEvent.hover(button);
+  await passes(120);
+  const byThePointer = now();
+  await userEvent.click(button);
+  await passes(0);
+  const pressed = now();
+  await userEvent.unhover(button);
+  await passes(1000);
+  const left = now();
+  await userEvent.click(button);
+  await passes(1000);
+  const pressedAgain = now();
+
+  expect({ byThePointer, pressed, left, pressedAgain }).toEqual({
+    byThePointer: "open",
+    pressed: "open",
+    left: "open",
+    pressedAgain: "closed",
+  });
+});
+
+test("Pointer that opens a help closes the pressed one", async () => {
+  await inPage(() => [
+    h(TextInput, fieldProps({ label: "Title" })),
+    h(TextInput, fieldProps({ label: "Shelf" })),
+  ]);
+  expect(every("button")).toHaveLength(2);
+  const open = () => every("button").map((button) => button.getAttribute("aria-expanded"));
+
+  await userEvent.click(nth("button", 0));
+  await userEvent.unhover(nth("button", 0));
+  await passes(1000);
+  const pressed = open();
+  await userEvent.hover(nth("button", 1));
+  await passes(120);
+
+  expect({ pressed, pointed: open() }).toEqual({
+    pressed: ["true", "false"],
+    pointed: ["false", "true"],
+  });
+});
+
+test("Focus alone opens nothing", async () => {
+  const { button, help } = await helped();
+
+  await userEvent.tab();
+  await passes(1000);
+
+  expect({
+    focused: document.activeElement === button,
+    help: stateOf(button, help),
+  }).toEqual({ focused: true, help: "closed" });
 });
 
 test("One help at a time", async () => {
@@ -256,48 +341,199 @@ test("Little room", async () => {
   });
 });
 
-test("Help over the name, as wide as its words", async () => {
-  await page.viewport(800, 600);
-  const long = "Three letters and then four figures. ".repeat(5);
+/** Where a help is with respect to its button and its field. */
+const placeOf = (help: Element, button: Element, field: Element): string => {
+  const [box, near, written] = [help, button, field].map((part) => part.getBoundingClientRect());
+  if (box === undefined || near === undefined || written === undefined) {
+    return "nowhere";
+  }
+  if (box.top >= written.bottom - 0.5) {
+    return "under the field";
+  }
+  const beside = box.left >= near.right - 0.5 && box.top < near.bottom && box.bottom > near.top;
+  return beside ? "beside the button" : "elsewhere";
+};
+
+const overlaps = (one: Element, other: Element): boolean => {
+  const [box, written] = [one.getBoundingClientRect(), other.getBoundingClientRect()];
+  return (
+    box.left < written.right - 0.5 &&
+    box.right > written.left + 0.5 &&
+    box.top < written.bottom - 0.5 &&
+    box.bottom > written.top + 0.5
+  );
+};
+
+/** A field that a text of the screen names, so that its button is after its box. */
+const namedOutside = (hint: string) => () => [
+  h("span", { id: "name-of-the-code" }, "Code"),
+  h(TextInput, fieldProps({ label: undefined, labelledBy: "name-of-the-code", hint })),
+  h("p", "Opening hours"),
+];
+
+const LONG_HINT = "Three letters and then four figures. ".repeat(5);
+
+test("Beside its button or under its field", async () => {
+  await page.viewport(1200, 600);
   const openedIn = async (width: string, hint: string) => {
-    const box = { width, "margin-top": "240px" };
-    const { host, button, field, help } = await helped({ hint }, box);
-    const name = one("label", HTMLLabelElement, host);
-    await userEvent.click(button);
-    await settled(help);
-    const bounds = help.getBoundingClientRect();
+    const host = await inPage(namedOutside(hint), { width });
+    const { button, field, help } = partsIn(host);
+    const free = host.getBoundingClientRect().right - button.getBoundingClientRect().right;
+    const others = every("*", host).filter((element) => !help.contains(element));
+
+    const moved = await boxesAfter(others, async () => {
+      await userEvent.click(button);
+      await settled(help);
+    });
+
+    const box = help.getBoundingClientRect();
     return {
-      side: sideOf(help, name),
-      fromTheField: Math.round(bounds.left - field.getBoundingClientRect().left),
-      width: bounds.width,
-      words: wordsOf(help).width,
+      free,
+      place: placeOf(help, button, field),
+      overTheField: overlaps(help, field),
+      inWindow: isInWindow(help),
+      width: Math.round(box.width),
+      fromTheColumn: Math.round(box.left - host.getBoundingClientRect().left),
+      moved,
     };
   };
-  const most = 20 * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
 
-  const short = await openedIn("600px", "Three letters");
-  const wide = await openedIn("600px", long);
-  const narrow = await openedIn("200px", long);
+  /** In a row with a button, whose value is narrower than what the row has left. */
+  const openedInARow = async (width: string) => {
+    appStyleFirst(".narrow-values { --field-row-value-width: 20rem; }");
+    const field = ({ labelId }: { labelId: string }) =>
+      h(
+        TextInput,
+        fieldProps({ label: undefined, labelledBy: labelId, size: "short", hint: LONG_HINT }),
+      );
+    const action = () => h(AppButton, { label: "Clear", variant: "quiet" });
+    const row = () => h(FieldRow, { label: "Code" }, { default: field, action });
+    const host = await inPage(() => h("dl", { class: "narrow-values" }, row()), { width });
+    const button = one("input + button, input ~ * button", HTMLButtonElement, host);
+    const help = one(`#${CSS.escape(button.getAttribute("aria-controls") ?? "")}`, HTMLElement);
+    await userEvent.click(button);
+    await settled(help);
+    const actions = every("button", host).filter((other) => other.textContent.trim() === "Clear");
+    return {
+      place: placeOf(help, button, one("input", HTMLInputElement, host)),
+      buttonsOfTheRow: actions.length,
+      overThem: actions.some((other) => overlaps(help, other)),
+    };
+  };
 
-  const placed = { side: "over", fromTheField: 0 };
+  const wide = await openedIn("64rem", LONG_HINT);
+  const narrow = await openedIn("20rem", HINT);
+  const wideRow = await openedInARow("60rem");
+  const narrowRow = await openedInARow("20rem");
+
+  const still = { overTheField: false, inWindow: true, moved: [] };
   expect({
-    short: {
-      side: short.side,
-      fromTheField: short.fromTheField,
-      // No wider than its words and what it keeps at their sides.
-      hugs: short.width <= short.words + 26,
+    wide: {
+      roomAfterTheButton: wide.free >= 512,
+      place: wide.place,
+      overTheField: wide.overTheField,
+      inWindow: wide.inWindow,
+      moved: wide.moved,
     },
-    wide: { side: wide.side, fromTheField: wide.fromTheField, width: Math.round(wide.width) },
     narrow: {
-      side: narrow.side,
-      fromTheField: narrow.fromTheField,
-      width: Math.round(narrow.width),
+      place: narrow.place,
+      overTheField: narrow.overTheField,
+      inWindow: narrow.inWindow,
+      width: narrow.width,
+      fromTheColumn: narrow.fromTheColumn,
+      moved: narrow.moved,
     },
   }).toEqual({
-    short: { ...placed, hugs: true },
-    wide: { ...placed, width: most },
-    narrow: { ...placed, width: 200 },
+    wide: { roomAfterTheButton: true, place: "beside the button", ...still },
+    narrow: { place: "under the field", width: 320, fromTheColumn: 0, ...still },
   });
+  // What is free is that of the column of the value, so a help never covers the buttons of its row.
+  const underTheField = { place: "under the field", buttonsOfTheRow: 1, overThem: false };
+  expect({ wideRow, narrowRow }).toEqual({ wideRow: underTheField, narrowRow: underTheField });
+});
+
+test("Help under its field or beside its button, as wide as its words", async () => {
+  // High enough that each field of the five has room under it.
+  await page.viewport(1200, 900);
+  const openedIn = async (render: () => VNode | VNode[], box: Record<string, string>) => {
+    const { button, field, help } = partsIn(await inPage(render, box));
+    await userEvent.click(button);
+    await settled(help);
+    return {
+      place: placeOf(help, button, field),
+      overTheField: overlaps(help, field),
+      width: Math.round(help.getBoundingClientRect().width),
+      // No wider than its words and what it keeps at their sides.
+      hugs: help.getBoundingClientRect().width <= wordsOf(help).width + 26,
+    };
+  };
+  /** A field with its name over it, and its button after that name. */
+  const underItsName = (width: string, hint: string) =>
+    openedIn(() => h(TextInput, fieldProps({ hint })), { width, "margin-top": "40px" });
+  const afterItsBox = (hint: string) => openedIn(namedOutside(hint), { width: "64rem" });
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+
+  const short = await underItsName("600px", "Three letters");
+  const long = await underItsName("600px", LONG_HINT);
+  const narrow = await underItsName("200px", LONG_HINT);
+  const shortBeside = await afterItsBox("Three letters");
+  const longBeside = await afterItsBox(LONG_HINT);
+
+  const under = { place: "under the field", overTheField: false };
+  const beside = { place: "beside the button", overTheField: false };
+  const placed = ({ place, overTheField }: { place: string; overTheField: boolean }) => ({
+    place,
+    overTheField,
+  });
+  expect({
+    short: { ...placed(short), hugs: short.hugs },
+    long: { ...placed(long), width: long.width },
+    narrow: { ...placed(narrow), width: narrow.width },
+    shortBeside: { ...placed(shortBeside), hugs: shortBeside.hugs },
+    longBeside: { ...placed(longBeside), width: longBeside.width },
+  }).toEqual({
+    short: { ...under, hugs: true },
+    long: { ...under, width: 20 * rem },
+    narrow: { ...under, width: 200 },
+    shortBeside: { ...beside, hugs: true },
+    longBeside: { ...beside, width: 30 * rem },
+  });
+});
+
+test("Help that covers nothing of its row", async () => {
+  await page.viewport(320, 600);
+  appStyleFirst(".stepped { --field-row-step: 2.5rem; }");
+  const value = ({ labelId }: { labelId: string }) =>
+    h(TextInput, fieldProps({ label: undefined, labelledBy: labelId, size: "short" }));
+  const action = () => h(AppButton, { label: "Cancel", variant: "quiet" });
+  const row = () => h(FieldRow, { label: "Room" }, { default: value, action });
+  // A narrow row at the foot of the window, where no help fits under it.
+  const host = await inPage(() => h("dl", { class: "stepped" }, row()), {
+    position: "absolute",
+    bottom: "0px",
+    left: "16px",
+    width: "288px",
+  });
+  const button = one("input ~ * button, input ~ button", HTMLButtonElement, host);
+  const help = one(`#${CSS.escape(button.getAttribute("aria-controls") ?? "")}`, HTMLElement, host);
+  await userEvent.click(button);
+  await settled(help);
+  const cancel = every("button", host).filter((other) => other.textContent.trim() === "Cancel");
+  const ofTheRow = {
+    name: one("dt", HTMLElement, host),
+    cancel: cancel[0] ?? host,
+    box: one("input", HTMLInputElement, host),
+    helpButton: button,
+    row: one(".field-row", HTMLElement, host),
+  };
+
+  expect({
+    buttonsOfTheRow: cancel.length,
+    covers: Object.entries(ofTheRow)
+      .filter(([, part]) => overlaps(help, part))
+      .map(([name]) => name),
+    inWindow: isInWindow(help),
+  }).toEqual({ buttonsOfTheRow: 1, covers: [], inWindow: true });
 });
 
 test("Help of a field named by its row", async () => {
@@ -454,4 +690,216 @@ test("Name of two lines", async () => {
 
   const none = { offItsLine: 0, notFourPxAfterIt: 0, outOfTheField: 0 };
   expect({ severalLines, asItIs, cut }).toEqual({ severalLines: true, asItIs: none, cut: none });
+});
+
+test("Help over its field, as wide as its words", async () => {
+  await page.viewport(800, 600);
+  /** A help opened at the foot of the window, in a column 20rem wide. */
+  const openedWith = async (hint: string) => {
+    const atTheFoot = { position: "absolute", bottom: "0px", left: "16px", width: "20rem" };
+    const { button, field, help } = await helped({ hint }, atTheFoot);
+    await userEvent.click(button);
+    await settled(help);
+    const box = help.getBoundingClientRect();
+    return {
+      over: box.bottom <= field.getBoundingClientRect().top + 0.5,
+      inWindow: isInWindow(help),
+      lines: linesOf(help),
+      // No wider than its words and what it keeps at their sides.
+      hugs: box.width <= wordsOf(help).width + 26,
+      width: Math.round(box.width),
+    };
+  };
+
+  const few = await openedWith("Three short words");
+  const many = await openedWith(LONG_HINT);
+
+  expect({
+    few: { over: few.over, inWindow: few.inWindow, lines: few.lines, hugs: few.hugs },
+    many: { over: many.over, inWindow: many.inWindow, width: many.width },
+  }).toEqual({
+    few: { over: true, inWindow: true, lines: 1, hugs: true },
+    // Its words ask for more than the column, and it takes no more than the column.
+    many: { over: true, inWindow: true, width: 320 },
+  });
+});
+
+test("Sign of a help with larger text", async () => {
+  await page.viewport(800, 600);
+  const { button } = await helped({}, { width: "20rem" });
+  const sign = one("svg", SVGSVGElement, button);
+  const measured = () => {
+    const drawn = sign.getBoundingClientRect();
+    return {
+      sign: [drawn.width, drawn.height].map((side) => Math.round(side)),
+      inItsButton: isInside(drawn, button.getBoundingClientRect()),
+    };
+  };
+
+  const asItIs = measured();
+  appStyleFirst(":root { font-size: 200%; }");
+  const larger = measured();
+
+  expect({ asItIs, larger }).toEqual({
+    asItIs: { sign: [16, 16], inItsButton: true },
+    larger: { sign: [32, 32], inItsButton: true },
+  });
+});
+
+/** What a button with a help opens. */
+const openedBy = (button: Element): HTMLElement =>
+  one(`#${CSS.escape(button.getAttribute("aria-controls") ?? "")}`, HTMLElement);
+
+test("Pointer that leaves a hint in use", async () => {
+  // With room between the two fields, the help of the first does not cover the second.
+  await inPage(() => [
+    h(TextInput, fieldProps({ label: "Title" })),
+    h("div", { style: { height: "120px" } }),
+    h(TextInput, fieldProps({ label: "Shelf" })),
+  ]);
+  expect(every("button")).toHaveLength(2);
+  const now = () => every("button").map((button) => stateOf(button, openedBy(button)));
+
+  await userEvent.hover(nth("button", 0));
+  await passes(120);
+  const byThePointer = now();
+  const words = one("bdi", HTMLElement, openedBy(nth("button", 0)));
+  await userEvent.click(words);
+  await userEvent.unhover(words);
+  await passes(1000);
+  const left = now();
+  await userEvent.hover(nth("button", 1));
+  await passes(119);
+  const at119 = now();
+  await passes(1);
+  const at120 = now();
+
+  expect({ byThePointer, left, at119, at120 }).toEqual({
+    byThePointer: ["open", "closed"],
+    left: ["open", "closed"],
+    at119: ["open", "closed"],
+    at120: ["closed", "open"],
+  });
+});
+
+test("Help under its field, by the width of its row", async () => {
+  await page.viewport(800, 600);
+  appStyleFirst(".names-of-an-app { --field-row-name-width: 8.5rem; }");
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+  /** The help of a field that takes all of its place, in a row with a button, in a list this wide. */
+  const openedIn = async (list: string, hint: string) => {
+    const field = ({ labelId }: { labelId: string }) =>
+      h(TextInput, fieldProps({ label: undefined, labelledBy: labelId, hint }));
+    const action = () => h(AppButton, { label: "Change", variant: "quiet" });
+    const row = () => h(FieldRow, { label: "Code" }, { default: field, action });
+    const host = await inPage(() => h("dl", { class: "names-of-an-app" }, row()), { width: list });
+    const button = one("input ~ * button, input ~ button", HTMLButtonElement, host);
+    const help = openedBy(button);
+    await userEvent.click(button);
+    await settled(help);
+    const widthOf = (selector: string): number =>
+      one(selector, HTMLElement, host).getBoundingClientRect().width;
+    return {
+      place: placeOf(help, button, one("input", HTMLInputElement, host)),
+      width: Math.round(help.getBoundingClientRect().width),
+      lines: linesOf(help),
+      // No wider than its words and what it keeps at their sides.
+      hugs: help.getBoundingClientRect().width <= wordsOf(help).width + 26,
+      placeInRem: Math.round((widthOf(".field-row__value") / rem) * 10) / 10,
+      row: Math.round(widthOf(".field-row")),
+    };
+  };
+  const of180 = LONG_HINT.slice(0, 180);
+
+  const long = await openedIn("40rem", of180);
+  const short = await openedIn("40rem", "Three short words");
+  const inANarrowRow = await openedIn("27rem", of180);
+
+  const under = "under the field";
+  expect({
+    long: { place: long.place, placeInRem: long.placeInRem, width: long.width },
+    short: { place: short.place, lines: short.lines, hugs: short.hugs },
+    inANarrowRow: { place: inANarrowRow.place, width: inANarrowRow.width },
+  }).toEqual({
+    long: { place: under, placeInRem: 24.9, width: 20 * rem },
+    short: { place: under, lines: 1, hugs: true },
+    inANarrowRow: { place: under, width: inANarrowRow.row },
+  });
+});
+
+/** Where a help is in a page from right to left, where beside is at the left of the button. */
+const placeFromRightToLeft = (help: Element, button: Element, field: Element): string => {
+  const [box, near, written] = [help, button, field].map((part) => part.getBoundingClientRect());
+  if (box === undefined || near === undefined || written === undefined) {
+    return "nowhere";
+  }
+  if (box.top >= written.bottom - 0.5) {
+    return "under the field";
+  }
+  const level = box.top < near.bottom && box.bottom > near.top;
+  return box.right <= near.left + 0.5 && level ? "at the left of the button" : "elsewhere";
+};
+
+test("Hint from right to left", async () => {
+  await page.viewport(1200, 600);
+  document.documentElement.dir = "rtl";
+  onTestFinished(() => document.documentElement.removeAttribute("dir"));
+  const openedIn = async (width: string) => {
+    const host = await inPage(namedOutside("Three short words"), { width });
+    const { button, field, help } = partsIn(host);
+    await userEvent.click(button);
+    await settled(help);
+    return {
+      buttonAfterTheField:
+        button.getBoundingClientRect().right <= field.getBoundingClientRect().left + 0.5,
+      place: placeFromRightToLeft(help, button, field),
+      overTheField: overlaps(help, field),
+    };
+  };
+
+  const wide = await openedIn("60rem");
+  const narrower = await openedIn("32rem");
+
+  const clear = { buttonAfterTheField: true, overTheField: false };
+  expect({ wide, narrower }).toEqual({
+    wide: { ...clear, place: "at the left of the button" },
+    narrower: { ...clear, place: "under the field" },
+  });
+});
+
+test("Help begins where its field does", async () => {
+  await page.viewport(800, 600);
+  onTestFinished(() => document.documentElement.removeAttribute("dir"));
+  /** Where an open help is from the side at which its field begins. */
+  const openedWith = async (side: "left" | "right", box: Readonly<Record<string, string>> = {}) => {
+    // The name is longer than the help, so that its button is far from where the field begins.
+    const rest = { label: "How many copies to borrow from this branch", size: "short" };
+    const { button, field, help } = await helped(
+      { ...rest, hint: "Three letters then four figures" },
+      box,
+    );
+    await userEvent.click(button);
+    await settled(help);
+    const [seen, written] = [help.getBoundingClientRect(), field.getBoundingClientRect()];
+    const off = seen[side] - written[side];
+    return {
+      fieldWidth: Math.round(written.width),
+      overTheField: seen.bottom <= written.top + 0.5,
+      fromItsStart: Math.abs(off) <= 1 ? "1 px at most" : `${Math.round(off)} px`,
+    };
+  };
+
+  const leftToRight = await openedWith("left");
+  document.documentElement.dir = "rtl";
+  const rightToLeft = await openedWith("right");
+  document.documentElement.removeAttribute("dir");
+  const atTheFoot = { position: "absolute", bottom: "0px", left: "0px", width: "800px" };
+  const withNoRoomUnder = await openedWith("left", atTheFoot);
+
+  const begun = { fieldWidth: 160, fromItsStart: "1 px at most" };
+  expect({ leftToRight, rightToLeft, withNoRoomUnder }).toEqual({
+    leftToRight: { ...begun, overTheField: false },
+    rightToLeft: { ...begun, overTheField: false },
+    withNoRoomUnder: { ...begun, overTheField: true },
+  });
 });

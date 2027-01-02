@@ -5,6 +5,7 @@
 -->
 
 <script setup lang="ts">
+/** @deprecated It is to go. Use `FieldRow`, which gives each value a line of its own. */
 defineSlots<{
   /** The fields, as direct children. */
   default?: () => unknown;

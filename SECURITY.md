@@ -1,19 +1,27 @@
 # Security policy
 
-## Reporting a vulnerability
+## Report a vulnerability
 
-Report vulnerabilities through GitHub private vulnerability reporting:
-<https://github.com/nelomr/nolishido/security/advisories/new>
+[Report it in private on GitHub](https://github.com/nelomr/nolishido/security/advisories/new). Please do not write about it in public until a fix is out.
 
-Do not open a public issue for a vulnerability (issues are disabled on this repository).
+Say what you found and how to see it happen. If you know them, add the version and the operating system. A short report is enough to begin.
 
-What the crates that it names protect against, and what they do not:
-[docs/security/threat-model.md](docs/security/threat-model.md).
+Never send real keys, passwords or personal data.
+
+## What happens next
+
+1. We read your report and answer you there.
+2. If it is confirmed, we prepare the fix in private and agree with you when to publish it.
+3. We release the fix with a public advisory, and credit you if you wish.
+
+One maintainer looks after this project, so an answer may take a while. There is no bounty program.
 
 ## Supported versions
 
-Only the latest 0.x minor release is supported.
+Only the latest 0.x minor release gets security fixes.
 
-## What to expect
+## What is covered
 
-This is a maintainer-run project: there is no response-time commitment and no bounty program.
+The crates and npm packages of this repository. If the fault is in a dependency, report it to that project, and tell us too if it affects Nolishido.
+
+The [threat model](docs/security/threat-model.md) says what the crates that it names protect against, and what they do not.

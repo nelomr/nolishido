@@ -4,8 +4,10 @@
 
 //! Neutral desktop shell app: composition root over the shell library.
 
+// #region app
 pub mod tray_icons;
 
+// #endregion app
 #[cfg(nolishido_updater_e2e)]
 mod updater_e2e;
 
@@ -15,9 +17,11 @@ mod updater_e2e;
 ///
 /// Returns the Tauri error when the application fails to start.
 #[cfg(not(nolishido_updater_e2e))]
+// #region app
 pub fn run() -> Result<(), tauri::Error> {
     nolishido_shell::run_with(tauri::generate_context!(), tray_icons::SHELL_TRAY_ICONS)
 }
+// #endregion app
 
 /// Runs the neutral shell app with its own Tauri context and the end-to-end updater harness.
 ///

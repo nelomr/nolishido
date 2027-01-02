@@ -32,7 +32,8 @@ permissions:
 jobs:
   # Which heavy jobs the change set needs web and rust are `true` or `false`. A base that is
   # missing from the history (zero `before`, force push) leaves both `true`; any doubt verifies in full.
-  # The path sets are the old trigger filters; a change that touches only .rs files leaves web false.
+  # The path sets are the old trigger filters; a change that touches only .rs files leaves web false,
+  # but for the folders that the second list names.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -56,9 +57,10 @@ jobs:
           if git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             files=$(git diff --name-only --no-renames "$BASE_SHA" "$GITHUB_SHA")
             # The web job also builds the pack verifier wasm (Rust) and runs the Node host runner, so a change
-            # of only .rs files under crates/core/trust or crates/core/pack needs it too.
+            # of only .rs files under crates/core/trust or crates/core/pack needs it too. So does one under
+            # apps/core/desktop/src-tauri or the extension fixture: the guide that it builds shows code of both.
             if printf '%s\n' "$files" | grep -v '\.rs$' | grep -E '^(apps|packages|scripts)/|^[^/]+\.(ts|mjs)$|^package\.json$|^pnpm-[^/]*\.yaml$|^knope\.toml$|^\.nvmrc$|^tsconfig[^/]*\.json$|\.(md|yml|json)$' >/dev/null \
-              || printf '%s\n' "$files" | grep -E '^crates/core/(trust|pack)/' >/dev/null; then
+              || printf '%s\n' "$files" | grep -E '^crates/core/(trust|pack)/|^crates/core/shell/tests/fixtures/extension-app/|^apps/core/desktop/src-tauri/' >/dev/null; then
               web=true
             else
               web=false
@@ -152,6 +154,10 @@ jobs:
       - run: pnpm --filter @nolishido/ui test:page
       # The frontend builds here: the rust job's paths miss frontend-only changes.
       - run: pnpm --filter @nolishido/shell-desktop build
+      # The developer guide is checked, built and opened in the browser of the runner. Nothing is deployed.
+      - run: pnpm --filter @nolishido/guide check
+      - run: pnpm --filter @nolishido/guide build
+      - run: pnpm --filter @nolishido/guide test:page
       # Packs the publishable packages: shows their publishConfig exports and the catalog: replacement.
       - run: pnpm --filter "./packages/core/*" pack --pack-destination "$RUNNER_TEMP"
       - uses: knope-dev/action@19617851f9f13ab2f27a05989c55efb18aca3675 # v2.1.2

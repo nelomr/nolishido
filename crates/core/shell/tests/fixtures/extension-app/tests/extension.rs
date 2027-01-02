@@ -10,7 +10,7 @@
 use std::error::Error;
 
 use nolishido_shell::{ShellExtension, build_shell_with_extension};
-use shell_extension_fixture::{FIXTURE_TRAY_ICONS, extend};
+use shell_extension_fixture::{extend, tray_icons::SHELL_TRAY_ICONS as FIXTURE_TRAY_ICONS};
 use tauri::WebviewWindowBuilder;
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{INVOKE_KEY, MockRuntime, get_ipc_response, mock_builder};
@@ -21,6 +21,7 @@ use tauri_plugin_fixture::FixtureState;
 type TestResult = Result<(), Box<dyn Error>>;
 
 const FIXTURE_COMMAND: &str = "plugin:fixture|fixture_command";
+const COUNT_WORDS: &str = "plugin:words|count_words";
 
 /// The fixture context with a per-test identifier and app directories under a per-test temp dir.
 fn context(test: &str) -> tauri::Context<MockRuntime> {
@@ -68,6 +69,14 @@ fn invoke(
     window: &tauri::WebviewWindow<MockRuntime>,
     command: &str,
 ) -> Result<Result<tauri::ipc::InvokeResponseBody, serde_json::Value>, Box<dyn Error>> {
+    invoke_with(window, command, InvokeBody::default())
+}
+
+fn invoke_with(
+    window: &tauri::WebviewWindow<MockRuntime>,
+    command: &str,
+    body: InvokeBody,
+) -> Result<Result<tauri::ipc::InvokeResponseBody, serde_json::Value>, Box<dyn Error>> {
     let request = InvokeRequest {
         cmd: command.into(),
         callback: CallbackFn(0),
@@ -78,7 +87,7 @@ fn invoke(
             "tauri://localhost"
         }
         .parse()?,
-        body: InvokeBody::default(),
+        body,
         headers: tauri::http::HeaderMap::default(),
         invoke_key: INVOKE_KEY.to_owned(),
     };
@@ -118,6 +127,45 @@ fn registered_but_ungranted_app_command_is_refused() -> TestResult {
 
     let error = match invoke(&other, FIXTURE_COMMAND)? {
         Ok(body) => format!("none, {FIXTURE_COMMAND} ran from window other: {body:?}"),
+        Err(error) => error.to_string(),
+    };
+    assert!(error.contains("not allowed"), "refusal was {error}");
+    Ok(())
+}
+
+/// What the page of `window` gets when it asks for the words of `text`.
+fn count_words(
+    window: &tauri::WebviewWindow<MockRuntime>,
+    text: &str,
+) -> Result<Result<u32, serde_json::Value>, Box<dyn Error>> {
+    let body = InvokeBody::Json(serde_json::json!({ "text": text }));
+    Ok(match invoke_with(window, COUNT_WORDS, body)? {
+        Ok(answer) => Ok(answer.deserialize()?),
+        Err(error) => Err(error),
+    })
+}
+
+#[test]
+fn command_of_a_plugin_inside_the_app_answers_and_refuses_what_is_too_long() -> TestResult {
+    let app = build_app("plugin-inside-the-app", extend)?;
+    let main = create_window(&app, "main")?;
+
+    assert_eq!(count_words(&main, "one two  three")?, Ok(3));
+    assert_eq!(
+        count_words(&main, &"é".repeat(10_001))?,
+        Err(serde_json::json!("TooLong"))
+    );
+    assert_eq!(count_words(&main, &"é".repeat(10_000))?, Ok(1));
+    Ok(())
+}
+
+#[test]
+fn command_of_a_plugin_inside_the_app_is_refused_without_the_grant() -> TestResult {
+    let app = build_app("plugin-inside-the-app-ungranted", extend)?;
+    let other = create_window(&app, "other")?;
+
+    let error = match count_words(&other, "one")? {
+        Ok(words) => format!("none, {COUNT_WORDS} counted {words} from window other"),
         Err(error) => error.to_string(),
     };
     assert!(error.contains("not allowed"), "refusal was {error}");

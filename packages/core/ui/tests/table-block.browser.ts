@@ -9,6 +9,7 @@ import { h, nextTick, shallowRef } from "vue";
 
 import { TableBlock, type TableColumn, type TableRow } from "../src/index.ts";
 import { every, inPage, scrollsSideways, usePage } from "./in-page.ts";
+import { linesWritten } from "./written-lines.ts";
 
 usePage();
 
@@ -208,4 +209,36 @@ test("Two columns with one id", async () => {
     [3, 3, 3],
     [1, 1, 1],
   ]);
+});
+
+test("Code that does not fit in a line", async () => {
+  const code = "RETURN_TO_ANOTHER_BRANCH_PENDING";
+  await page.viewport(320, 600);
+  const columns: TableColumn[] = [
+    { id: "title", label: "Title", kind: "text" },
+    { id: "state", label: "State", kind: "text" },
+  ];
+  const rows: TableRow[] = [
+    { id: "one", cells: { title: text("Atlas of the coast"), state: text(code) } },
+  ];
+  const host = await inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), {
+    width: "300px",
+  });
+  await laidOut();
+  const held = every("tbody td bdi", host)[0] ?? host;
+  const written = linesWritten(held);
+
+  expect({
+    severalLines: written.length > 1,
+    endingOtherwise: written.slice(0, -1).filter((line) => !line.endsWith("_")),
+    reads: every("tbody td", host)[0]?.innerText.trim(),
+    holds: held.textContent,
+    sideways: scrollsSideways(),
+  }).toEqual({
+    severalLines: true,
+    endingOtherwise: [],
+    reads: code,
+    holds: code,
+    sideways: false,
+  });
 });

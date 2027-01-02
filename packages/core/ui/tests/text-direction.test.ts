@@ -15,47 +15,59 @@ import {
   textOf,
 } from "./rendered-markup.ts";
 
-/** A line made of pieces: its words and its values, each in the order in which they are read. */
-interface PiecedLine {
-  readonly words: readonly string[];
-  readonly values: readonly string[];
-}
+/** Two texts are the same but for how much space is in a row. */
+const collapsed = (text: string): string => text.replaceAll(/\s+/g, " ").trim();
 
-const piecedLines = (id: string, text: Text): PiecedLine[] => {
+/** A value in the middle of its line, told apart from the words around it. */
+const asValue = (text: string): string => `\u0000${collapsed(text)}\u0000`;
+
+/** How each line of a state reads: its words and its values, in the order in which they are read. */
+const linesGiven = (id: string, text: Text): string[] => {
   const lines = TEXT_LINES.get(id.replace("TextBlock, ", ""));
-  return (lines?.(text) ?? []).flatMap((line) => {
-    if (line.kind === "note") {
-      return [];
-    }
-    const of = (kind: "words" | "value") =>
-      line.pieces.filter((piece) => piece.kind === kind).map((piece) => piece.text.trim());
-    return [{ words: of("words"), values: of("value") }];
-  });
+  return (lines?.(text) ?? [])
+    .flatMap((line) => (line.kind === "note" ? [] : [line.pieces]))
+    .map((pieces) =>
+      pieces.map(({ kind, text: part }) => (kind === "value" ? asValue(part) : part)).join(""),
+    )
+    .map(collapsed);
 };
 
 const isWithin = (element: MarkupElement | null, outer: MarkupElement): boolean =>
   element !== null && (element === outer || isWithin(element.parent, outer));
 
-const same = (one: readonly string[], other: readonly string[]): boolean =>
-  JSON.stringify(one) === JSON.stringify(other);
+/** What an element reads, where each isolate of `values` inside it is a value. */
+const readingOf = (element: MarkupElement, values: ReadonlySet<MarkupElement>): string =>
+  element.children
+    .map((child) => {
+      if (typeof child === "string") {
+        return child;
+      }
+      return values.has(child) ? asValue(textOf(child)) : readingOf(child, values);
+    })
+    .join("");
+
+/** What holds a value and no more than the signs next to it: no letter and no digit. */
+const isValueWithSigns = (element: MarkupElement, values: ReadonlySet<MarkupElement>): boolean =>
+  /^[^\p{L}\p{N}\0]*\0[^\0]+\0[^\p{L}\p{N}\0]*$/u.test(readingOf(element, values));
 
 /**
- * What the isolates of whole lines hold. The words of one line share an isolate, and each of its
- * values is in one of its own inside it: a value that is loose among the words is not such a line.
+ * What the isolates of whole lines hold, and those of a value with its signs. The words of a line can
+ * be drawn in several texts, so they are read joined. Each of its values is alone in an isolate of its
+ * own: one that is loose among the words, or among its signs, makes the line read otherwise.
  */
-const lineContents = (drawn: readonly DrawnText[], lines: readonly PiecedLine[]): string[] =>
-  drawn
-    .flatMap(({ isolation }) => (isolation === null ? [] : [isolation]))
-    .filter((isolate) => {
-      const own = drawn.filter(({ isolation }) => isolation === isolate);
-      const inner = drawn.filter(
-        ({ isolation }) => isolation !== isolate && isWithin(isolation, isolate),
-      );
-      const textsOf = (runs: readonly DrawnText[]): string[] => runs.map(({ text }) => text);
-      const [words, values] = [textsOf(own), textsOf(inner)];
-      return lines.some((line) => same(line.words, words) && same(line.values, values));
-    })
+const lineContents = (drawn: readonly DrawnText[], lines: readonly string[]): string[] => {
+  const isolates = [...new Set(drawn.flatMap(({ isolation }) => isolation ?? []))];
+  const insideOf = (outer: MarkupElement): MarkupElement[] =>
+    isolates.filter((each) => each !== outer && isWithin(each, outer));
+  const innermost = new Set(isolates.filter((isolate) => insideOf(isolate).length === 0));
+  return isolates
+    .filter((isolate) => lines.includes(collapsed(readingOf(isolate, innermost))))
+    .flatMap((isolate) => [
+      isolate,
+      ...insideOf(isolate).filter((each) => isValueWithSigns(each, innermost)),
+    ])
     .map(textOf);
+};
 
 /** What goes wrong when every text of a state is written from right to left. */
 const problemsIn = async (state: (typeof EVERY_STATE)[number]): Promise<string[]> => {
@@ -67,7 +79,7 @@ const problemsIn = async (state: (typeof EVERY_STATE)[number]): Promise<string[]
   const given = [...texts.values()];
   const shared = lineContents(
     drawn,
-    piecedLines(id, (place) => texts.get(place) ?? place),
+    linesGiven(id, (place) => texts.get(place) ?? place),
   );
 
   const missing = [...texts]

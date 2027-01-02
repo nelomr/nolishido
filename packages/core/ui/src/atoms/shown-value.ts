@@ -17,6 +17,21 @@ const DIRECTION_CHARACTERS = /[\u202A-\u202E\u2066-\u2069]/;
 /** A sign at most, and then digits, their separators and spaces that do not break. */
 const KEPT_TOGETHER = /^[+\-\u2212]?[\p{Nd}.,'\u2019\u00A0\u202F]*$/u;
 
+const WHITE_SPACE = /\s/u;
+
+/** After a run of low lines, but not one that ends the text. */
+const AFTER_LOW_LINES = /(?<=_)(?!_)/u;
+
+/** Whether a text is one word with a low line in it. */
+export function isCode(text: string): boolean {
+  return text.includes("_") && !WHITE_SPACE.test(text);
+}
+
+/** The parts between which a line can break a code. A text that is no code is one part. */
+export function codeParts(text: string): readonly string[] {
+  return isCode(text) ? text.split(AFTER_LOW_LINES) : [text];
+}
+
 /**
  * Whether a line could cut a number inside: it has something other than digits, their separators,
  * spaces that do not break and a sign at its start.

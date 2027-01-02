@@ -10,6 +10,7 @@ import { computed } from "vue";
 import ValueText from "../atoms/value-text.vue";
 import { lineGroups } from "./line-groups.ts";
 import type { TextLine } from "./text-line.ts";
+import { valueSigns } from "./value-signs.ts";
 
 const props = defineProps<{
   /** The lines, in the order in which they are read. */
@@ -32,10 +33,13 @@ const groups = computed(() => lineGroups(props.lines));
           dir="auto"
           :lang="dataLang || undefined"
         >
-          <template v-for="(piece, place) in pieces" :key="place"
-            ><ValueText v-if="piece.kind === 'value'" :value="piece" /><template v-else>{{
-              piece.text
-            }}</template></template
+          <template v-for="(piece, place) in valueSigns(pieces)" :key="place"
+            ><ValueText
+              v-if="piece.kind === 'value'"
+              :value="piece"
+              :before="piece.before"
+              :after="piece.after"
+            /><template v-else>{{ piece.text }}</template></template
           >
         </li>
       </ul>
@@ -48,10 +52,13 @@ const groups = computed(() => lineGroups(props.lines));
         dir="auto"
         :lang="dataLang || undefined"
       >
-        <template v-for="(piece, place) in group.pieces" :key="place"
-          ><ValueText v-if="piece.kind === 'value'" :value="piece" /><template v-else>{{
-            piece.text
-          }}</template></template
+        <template v-for="(piece, place) in valueSigns(group.pieces)" :key="place"
+          ><ValueText
+            v-if="piece.kind === 'value'"
+            :value="piece"
+            :before="piece.before"
+            :after="piece.after"
+          /><template v-else>{{ piece.text }}</template></template
         >
       </p>
     </template>
@@ -64,6 +71,8 @@ const groups = computed(() => lineGroups(props.lines));
 @layer nolishido.components {
   .text-block {
     --text-block-indent: 1.25rem;
+    /* How big its sentences are. Items and notes keep their own size. */
+    --text-block-sentence-size: var(--text-lg);
 
     overflow-wrap: anywhere;
   }
@@ -80,7 +89,7 @@ const groups = computed(() => lineGroups(props.lines));
     --value-text-weight: var(--weight-strong);
 
     color: var(--color-ink);
-    font-size: var(--text-lg);
+    font-size: var(--text-block-sentence-size);
     line-height: var(--leading-ui);
   }
 

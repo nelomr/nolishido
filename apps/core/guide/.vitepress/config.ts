@@ -11,8 +11,10 @@ import {
   readBuiltPages,
   readHeadersFile,
 } from "../../../../scripts/guide-pages/read-built-pages.ts";
+import { thirdPartyLicences } from "../../../../scripts/guide-pages/third-party-licences.ts";
 import { findFaults } from "../page-check/find-faults.ts";
 import { codeTheme } from "./code-theme.ts";
+import { searchWithoutStorage } from "./search-without-storage.ts";
 
 const repository = resolve(import.meta.dirname, "../../../..");
 
@@ -44,7 +46,7 @@ export default defineConfig({
     docFooter: { prev: "Previous", next: "Next" },
     footer: {
       message:
-        '<a href="/licences">Licences</a> <a href="https://github.com/nelomr/nolishido">Source</a> <a href="https://github.com/nelomr/nolishido/blob/main/SECURITY.md">Security policy</a>',
+        '<a href="/licences">Licences</a> <a href="https://github.com/nelomr/nolishido">Source</a> <a href="https://github.com/nelomr/nolishido/blob/main/SECURITY.md">Security policy</a> <a href="https://nolishido.com/legal/privacy">Privacy policy</a> <a href="https://nolishido.com/legal/notice">Legal notice</a>',
     },
     notFound: {
       code: "",
@@ -56,6 +58,7 @@ export default defineConfig({
   },
   // The rules of the theme and of the guide stay out of the box of an example, which would lose its own without this.
   vite: {
+    plugins: [searchWithoutStorage(), thirdPartyLicences(resolve(repository, "packages/core/ui"))],
     css: {
       postcss: {
         plugins: [

@@ -5,7 +5,7 @@
 // What VitePress does not refuse by itself in the built guide. Pure: what is read from disk is given.
 import { hash } from "node:crypto";
 
-/** A built page or style sheet, with its path inside the built folder. */
+/** A built page, style sheet or text file, with its path inside the built folder. */
 export interface BuiltFile {
   readonly path: string;
   readonly text: string;
@@ -18,7 +18,7 @@ export interface Fault {
 
 type HasFile = (path: string) => boolean;
 
-/** The ids of each built page. */
+/** The ids of each built file that a link can lead to. */
 type Parts = ReadonlyMap<string, ReadonlySet<string>>;
 
 /** A host that no link can name by itself, so that what resolves to it stays in the guide. */
@@ -49,7 +49,8 @@ const builtPath = (pathname: string): string => {
   if (path === "" || path.endsWith("/")) {
     return `${path}index.html`;
   }
-  return path.endsWith(".html") ? path : `${path}.html`;
+  // A page is asked for with no extension; a text file is asked for by its whole name.
+  return /\.(?:html|txt)$/.test(path) ? path : `${path}.html`;
 };
 
 const guideFault = (target: URL, parts: Parts): string | undefined => {
@@ -133,7 +134,12 @@ export const findFaults = (
   const html = pages
     .filter((file) => file.path.endsWith(".html"))
     .map(({ path, text }) => ({ path, text: text.replaceAll(/<!--[\s\S]*?-->/g, "") }));
-  const parts: Parts = new Map(html.map(({ path, text }) => [path, idsOf(text)]));
+  const texts = pages.filter((file) => file.path.endsWith(".txt"));
+  // A text file can be led to, and has no parts.
+  const parts: Parts = new Map([
+    ...texts.map(({ path }) => [path, new Set<string>()] as const),
+    ...html.map(({ path, text }) => [path, idsOf(text)] as const),
+  ]);
   const allowed = allowedScripts(policy);
   const pageFaults = html.flatMap(({ path, text }) => {
     const tags = tagsOf(text);

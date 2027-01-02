@@ -9,10 +9,10 @@ import { join, relative, sep } from "node:path";
 
 import type { BuiltFile } from "../../apps/core/guide/page-check/find-faults.ts";
 
-/** Every page and style sheet of the built folder, with `/` in its path on every system. */
+/** Every page, style sheet and text file of the built folder, with `/` in its path on every system. */
 export const readBuiltPages = async (outDir: string): Promise<readonly BuiltFile[]> => {
   const entries = await readdir(outDir, { recursive: true, withFileTypes: true });
-  const files = entries.filter((entry) => entry.isFile() && /\.(?:html|css)$/.test(entry.name));
+  const files = entries.filter((entry) => entry.isFile() && /\.(?:html|css|txt)$/.test(entry.name));
   return Promise.all(
     files.map(async (entry) => {
       const file = join(entry.parentPath, entry.name);

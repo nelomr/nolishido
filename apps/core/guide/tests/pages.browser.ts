@@ -96,6 +96,13 @@ const opened = (view: View) => ({
   word: view.document.querySelector("main")?.textContent.includes(WORD) === true,
 });
 
+/** What a page has left on the device of the reader. */
+const keptBy = (view: View) => ({
+  local: Object.keys(view.localStorage),
+  session: Object.keys(view.sessionStorage),
+  cookie: view.document.cookie,
+});
+
 const pressButton = async (view: View): Promise<string | undefined> => {
   const button = view.document.querySelector<HTMLButtonElement>("main button.app-button");
   if (button === null) {
@@ -192,4 +199,6 @@ test("Developer searches a word", async () => {
   press(typed, typed.document.body, "k", true);
   press(typed, await writeWord(typed), "Enter");
   await expect.poll(() => opened(typed), { timeout: 5000 }).toEqual({ address: PART, word: true });
+
+  expect(keptBy(typed)).toEqual({ local: [], session: [], cookie: "" });
 });

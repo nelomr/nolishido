@@ -59,6 +59,17 @@ test("Page with a broken link is not built, for a page that is not there", () =>
   expect(faults).toEqual([naming("lost.html", "/gone")]);
 });
 
+test("Page with a broken link is not built, for a text file that is not there", () => {
+  const pages = [
+    page("index.html", link("/notices.txt"), link("/gone.txt")),
+    sheet("notices.txt", "Licences"),
+  ];
+
+  const faults = findFaults(pages, headers(), noFile);
+
+  expect(faults).toEqual([naming("index.html", "/gone.txt")]);
+});
+
 test("Page with a broken link is not built, for a part of a page that was renamed", () => {
   const pages = [
     page(

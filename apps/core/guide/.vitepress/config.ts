@@ -2,6 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { defineConfig, postcssIsolateStyles } from "vitepress";
@@ -14,9 +15,12 @@ import {
 import { thirdPartyLicences } from "../../../../scripts/guide-pages/third-party-licences.ts";
 import { findFaults } from "../page-check/find-faults.ts";
 import { codeTheme } from "./code-theme.ts";
+import { releaseVersion } from "./release-version.ts";
 import { searchWithoutStorage } from "./search-without-storage.ts";
 
 const repository = resolve(import.meta.dirname, "../../../..");
+/** The one of the root, which each release raises. */
+const version = releaseVersion(readFileSync(resolve(repository, "package.json"), "utf8"));
 
 export default defineConfig({
   title: "Nolishido Core",
@@ -35,6 +39,8 @@ export default defineConfig({
   themeConfig: {
     // The name is written beside the mark, which says nothing by itself.
     logo: { src: "/mark.svg", alt: "" },
+    // The tooltip of the link is this without its tags, so a space stays between the two.
+    siteTitle: `Nolishido Core <span class="guide-version">Version ${version}</span>`,
     search: { provider: "local", options: { detailedView: false, disableQueryPersistence: true } },
     sidebar: [
       { text: "What it is", link: "/" },

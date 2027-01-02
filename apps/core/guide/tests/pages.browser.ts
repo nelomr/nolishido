@@ -5,6 +5,8 @@
 // The built pages, served with their headers and read in frames of the origin of the test.
 import { afterEach, expect, test, vi } from "vite-plus/test";
 
+import repositoryManifest from "../../../../package.json";
+
 const PAGES = Object.keys(import.meta.glob("../pages/*.md", { query: "?raw" })).map((file) =>
   file.slice("../pages/".length, -".md".length),
 );
@@ -201,4 +203,52 @@ test("Developer searches a word", async () => {
   await expect.poll(() => opened(typed), { timeout: 5000 }).toEqual({ address: PART, word: true });
 
   expect(keptBy(typed)).toEqual({ local: [], session: [], cookie: "" });
+});
+
+/** The line of the version: whether it is whole, inside the bar and with nothing over it. */
+const versionInBar = (view: View) => {
+  const bar = view.document.querySelector(".VPNavBar");
+  const line = view.document.querySelector(".VPNavBar .guide-version");
+  if (bar === null || line === null) {
+    return { text: undefined };
+  }
+  const words = view.document.createRange();
+  words.selectNodeContents(line);
+  const box = words.getBoundingClientRect();
+  const around = bar.getBoundingClientRect();
+  const middle = box.top + box.height / 2;
+  return {
+    text: line.textContent,
+    tooltip: line.closest("a")?.title,
+    cut: line.scrollWidth > line.clientWidth || box.width === 0,
+    inside:
+      box.left >= around.left &&
+      box.right <= Math.min(around.right, view.innerWidth) &&
+      box.top >= around.top &&
+      box.bottom <= around.bottom,
+    covered: [box.left + 1, box.left + box.width / 2, box.right - 1].some(
+      (x) => !line.contains(view.document.elementFromPoint(x, middle)),
+    ),
+  };
+};
+
+test("Developer sees the version that the guide is for", async () => {
+  const widths = [390, 1440];
+  const seen = [];
+  for (const width of widths) {
+    const view = await openPage("/start", width);
+    seen.push({ width, ...versionInBar(view) });
+  }
+
+  const text = `Version ${repositoryManifest.version}`;
+  expect(seen).toEqual(
+    widths.map((width) => ({
+      width,
+      text,
+      tooltip: `Nolishido Core ${text}`,
+      cut: false,
+      inside: true,
+      covered: false,
+    })),
+  );
 });

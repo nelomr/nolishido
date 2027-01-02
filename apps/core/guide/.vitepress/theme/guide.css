@@ -58,6 +58,9 @@
   --vp-local-search-highlight-bg: transparent;
   --vp-local-search-highlight-text: inherit;
 
+  /* the version under the name */
+  --guide-version-size: 0.75rem;
+
   /* from the edge of the menu, or of the window, to the text */
   --guide-gutter: 1.5rem;
   --guide-width: 48rem;
@@ -135,6 +138,18 @@ body .VPLocalSearchBox :focus-visible {
 .VPNavBar .title {
   color: var(--color-sidebar-ink);
   font-weight: var(--weight-strong);
+}
+
+/* The name with the version that the guide is for under it. */
+.VPNavBar .title > span {
+  line-height: var(--leading-tight);
+}
+
+.VPNavBar .guide-version {
+  display: block;
+  font-size: var(--guide-version-size);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
 }
 
 /* The mark of 24 px on its white tile, as in the sidebar of the app. */

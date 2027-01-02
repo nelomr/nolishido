@@ -5,7 +5,7 @@
 // Parts in a place narrower, or wider, than what they hold.
 import { expect, test } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
-import { h } from "vue";
+import { h, nextTick, shallowRef } from "vue";
 
 import { AppButton, AppNotice, FieldRow, ScreenHeader, TextInput } from "../src/index.ts";
 import { appStyleFirst, every, inPage, linesOf, one, usePage, wordsOf } from "./in-page.ts";
@@ -161,4 +161,91 @@ test("Title in the same place, whatever is beside it", async () => {
     narrow: { controlUnderTheTitle: true, texts: 1 },
     sameTextAtBothWidths: true,
   });
+});
+
+/** What describes a field at the place given, counting from its unit. */
+const describing = (field: Element, index: number): HTMLElement => {
+  const id = field.getAttribute("aria-describedby")?.split(" ")[index] ?? "";
+  return one(`#${CSS.escape(id)}`, HTMLElement);
+};
+
+test("Short and long", async () => {
+  await page.viewport(800, 600);
+  const shownIn = async (width: string) => {
+    const short = {
+      modelValue: "12",
+      labelledBy: "name-of-the-weight",
+      size: "short" as const,
+      unit: "kg",
+      hint: "As it is on the scales",
+      hintLabel: "What to write",
+    };
+    const host = await inPage(
+      () => [
+        h("span", { id: "name-of-the-weight" }, "Weight"),
+        h(TextInput, short),
+        h(TextInput, { modelValue: "", label: "Title" }),
+      ],
+      { width },
+    );
+    const [first, second] = every("input", host);
+    const unit = first === undefined ? new DOMRect() : describing(first, 0).getBoundingClientRect();
+    const box = first?.getBoundingClientRect() ?? new DOMRect();
+    const button = one("button", HTMLElement, host).getBoundingClientRect();
+    /** Whether something begins after another, on its line and no more than a gap away. */
+    const rightAfter = (next: DOMRect, before: DOMRect): boolean =>
+      next.left >= before.right - 0.5 &&
+      next.left - before.right <= 8.5 &&
+      next.top < before.bottom &&
+      next.bottom > before.top;
+    return {
+      short: Math.round(box.width),
+      unitRightAfter: rightAfter(unit, box),
+      buttonRightAfter: rightAfter(button, unit),
+      long: Math.round(second?.getBoundingClientRect().width ?? Number.NaN),
+    };
+  };
+
+  const wide = await shownIn("40rem");
+  const narrow = await shownIn("20rem");
+
+  const after = { unitRightAfter: true, buttonRightAfter: true };
+  expect({ wide, narrow }).toEqual({
+    wide: { short: 160, ...after, long: 448 },
+    narrow: { short: 160, ...after, long: 320 },
+  });
+});
+
+test("Field with no error", async () => {
+  await page.viewport(800, 600);
+  const error = shallowRef<string>();
+  const host = await inPage(
+    () => [
+      h("span", { id: "name-of-the-shelf" }, "Shelf"),
+      h(
+        "div",
+        h(TextInput, { modelValue: "", labelledBy: "name-of-the-shelf", error: error.value }),
+      ),
+    ],
+    { width: "40rem" },
+  );
+  const field = one("input", HTMLInputElement, host);
+  const place = one("div", HTMLDivElement, host);
+  const heights = () => [
+    place.getBoundingClientRect().height,
+    field.getBoundingClientRect().height,
+  ];
+
+  const [without, box] = heights();
+  error.value = "Write the three letters of a shelf";
+  await nextTick();
+  const [withOne] = heights();
+  const told = describing(field, 0).getBoundingClientRect();
+  const taken = told.bottom - field.getBoundingClientRect().bottom;
+
+  expect({
+    without,
+    grownBy: Math.round((withOne ?? Number.NaN) - (without ?? Number.NaN)),
+    errorUnderTheBox: Math.round(told.top - field.getBoundingClientRect().bottom),
+  }).toEqual({ without: box, grownBy: Math.round(taken), errorUnderTheBox: 4 });
 });

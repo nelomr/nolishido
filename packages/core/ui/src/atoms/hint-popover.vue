@@ -10,28 +10,51 @@ import { useTemplateRef } from "vue";
 import AppIcon from "./app-icon.vue";
 import { useHintHelp } from "./use-hint-help.ts";
 
-// What it opens goes by the positioned element that holds this one.
-defineProps<{
+// What it opens goes by the closest element marked as its anchor.
+const props = defineProps<{
   /** The id of what the button opens, which also describes the field while it is closed. */
   boxId: string;
   /** The name of the button. */
   label: string;
   /** The ids of the texts that describe the button: the name of its field. */
-  describedBy: string | undefined;
+  describedBy?: string | undefined;
+  /** `value` for a button that is a word and opens the whole of what it names; else a help. */
+  kind?: "value" | undefined;
+  /** True for a help whose button has nothing after it on its line. */
+  beside?: boolean | undefined;
 }>();
-defineSlots<{ default?: () => unknown }>();
+defineSlots<{
+  /** What the button opens. */
+  default?: () => unknown;
+  /** What the button shows, in place of the sign of a help. */
+  trigger?: () => unknown;
+}>();
 
 const button = useTemplateRef<HTMLButtonElement>("button");
 const box = useTemplateRef<HTMLElement>("box");
-const { open, under, toggle, left, keyed } = useHintHelp(button, box);
+const { open, toggle, entered, gone, left, keyed } = useHintHelp(button, box, () => ({
+  beside: props.beside === true,
+  fills: props.kind !== "value",
+}));
+defineExpose({
+  /** Gives the focus to the button. */
+  focus: (): void => button.value?.focus(),
+});
 </script>
 
 <template>
-  <span class="hint-popover" @focusout="left" @keydown="keyed">
+  <span
+    class="hint-popover"
+    :class="{ 'hint-popover--value': kind === 'value' }"
+    @focusout="left"
+    @keydown="keyed"
+    @pointerenter="entered"
+    @pointerleave="gone"
+  >
     <!-- A press does not take the focus from what has it: in some engines a button takes none. -->
     <button
       ref="button"
-      class="hint-popover__button"
+      :class="kind === 'value' ? 'hint-popover__name' : 'hint-popover__button'"
       type="button"
       :aria-label="label"
       :aria-describedby="describedBy"
@@ -40,16 +63,9 @@ const { open, under, toggle, left, keyed } = useHintHelp(button, box);
       @mousedown.prevent
       @click="toggle"
     >
-      <AppIcon name="info" :size="16" />
+      <slot name="trigger"><AppIcon name="info" :size="16" /></slot>
     </button>
-    <span
-      :id="boxId"
-      ref="box"
-      class="hint-popover__box"
-      :class="{ 'hint-popover__box--under': under }"
-      tabindex="-1"
-      :hidden="!open"
-    >
+    <span :id="boxId" ref="box" class="hint-popover__box" tabindex="-1" :hidden="!open">
       <slot />
     </span>
   </span>
@@ -88,18 +104,57 @@ const { open, under, toggle, left, keyed } = useHintHelp(button, box);
     color: var(--color-accent);
   }
 
+  /* It holds the place of what it opens. */
+  .hint-popover--value {
+    display: inline-flex;
+    position: relative;
+  }
+
+  /* A word with the quiet sign of one that can be looked up, and no higher than its line. */
+  .hint-popover__name {
+    display: inline-flex;
+    align-items: center;
+    min-width: var(--target-min);
+    min-height: var(--target-min);
+    margin-block: calc((1lh - var(--target-min)) / 2);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--color-ink);
+    font: inherit;
+    font-weight: var(--weight-strong);
+    text-align: start;
+    text-decoration: underline dotted var(--color-ink-3) 1.5px;
+    text-underline-offset: 0.25em;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .hint-popover__name:hover,
+  .hint-popover__name[aria-expanded="true"] {
+    color: var(--color-accent);
+    text-decoration: underline solid currentColor 1.5px;
+  }
+
+  /* Its place and its size are written on it when it opens, from what is measured then. */
   .hint-popover__box {
-    /* The most that there is room for, written on it when it opens. */
-    --hint-room: 100vh;
+    --hint-top: 0px;
+    --hint-left: 0px;
+    --hint-width: max-content;
     --hint-most: 20rem;
+    --hint-column: 100%;
+    --hint-room: 100vh;
+    --hint-shift: 0px;
 
     position: absolute;
-    bottom: calc(100% + var(--space-1));
-    left: 0;
-    z-index: var(--layer-list);
-    width: max-content;
-    max-width: min(var(--hint-most), 100%);
+    top: var(--hint-top);
+    left: var(--hint-left);
+    z-index: calc(var(--layer-list) + 2);
+    width: var(--hint-width);
+    max-width: min(var(--hint-most), var(--hint-column));
     max-height: var(--hint-room);
+    translate: 0 var(--hint-shift);
     overflow-y: auto;
     overscroll-behavior: contain;
     padding: var(--space-2) var(--space-3);
@@ -116,9 +171,8 @@ const { open, under, toggle, left, keyed } = useHintHelp(button, box);
     text-align: start;
   }
 
-  .hint-popover__box--under {
-    top: calc(100% + var(--space-1));
-    bottom: auto;
+  .hint-popover--value > .hint-popover__box {
+    --hint-most: 27rem;
   }
 }
 </style>

@@ -5,11 +5,12 @@
 // Components mounted in the page of a browser, with the styles of the package, and what is measured
 // of them there.
 import { afterEach, beforeEach, expect, vi } from "vite-plus/test";
-import { createApp, type VNode } from "vue";
+import { createApp, nextTick, type VNode } from "vue";
 
 import "../src/styles/styles.css";
 
 const added: (() => void)[] = [];
+let mounted = 0;
 
 /** `userEvent` moves the clock itself; frames and `performance.now` stay as they are. */
 export const usePage = (): void => {
@@ -35,6 +36,9 @@ export const inPage = async (
   }
   document.body.append(host);
   const app = createApp({ render });
+  // Each mount is an app of its own, and two must not give the same id in one page.
+  mounted += 1;
+  app.config.idPrefix = `page-${mounted}`;
   app.mount(host);
   added.push(() => {
     app.unmount();
@@ -115,5 +119,59 @@ export const isInside = (inner: DOMRect, outer: DOMRect): boolean =>
 export const windowBox = (): DOMRect =>
   new DOMRect(0, 0, document.documentElement.clientWidth, document.documentElement.clientHeight);
 
+export const isInWindow = (element: Element): boolean =>
+  isInside(element.getBoundingClientRect(), windowBox());
+
+/** Where the left edge of each element is, to the pixel. */
+export const leftEdges = (elements: readonly Element[]): number[] =>
+  elements.map((element) => Math.round(element.getBoundingClientRect().left));
+
+const placeOf = (element: Element): string => {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return [x, y, width, height].map((value) => Math.round(value)).join(" ");
+};
+
+/** The elements that are elsewhere, or of another size, once something is done, with both boxes. */
+export const boxesAfter = async (
+  elements: readonly Element[],
+  change: () => unknown,
+): Promise<string[]> => {
+  const before = elements.map(placeOf);
+  await change();
+  return elements.flatMap((element, index) => {
+    const now = placeOf(element);
+    const moved = `${element.tagName.toLowerCase()} ${element.className}: ${before[index]} -> ${now}`;
+    return now === before[index] ? [] : [moved];
+  });
+};
+
 export const scrollsSideways = (): boolean =>
   document.documentElement.scrollWidth > document.documentElement.clientWidth;
+
+export const nextFrame = (): Promise<void> =>
+  new Promise((done) => {
+    requestAnimationFrame(() => done());
+  });
+
+/** Waits until what a change of the page brings is drawn: its new sizes are told between two frames. */
+export const drawn = async (): Promise<void> => {
+  await nextTick();
+  await nextFrame();
+  await nextFrame();
+};
+
+/** The clock of the page goes on, and what that changed is drawn. */
+export const passes = async (milliseconds: number): Promise<void> => {
+  await vi.advanceTimersByTimeAsync(milliseconds);
+  await nextTick();
+};
+
+/** Whether what a button opens is open, as the button tells it and as it is seen. */
+export const stateOf = (button: HTMLElement, box: HTMLElement): string => {
+  const told = button.getAttribute("aria-expanded") === "true";
+  const seen = box.checkVisibility({ visibilityProperty: true });
+  if (told !== seen) {
+    return "told otherwise than seen";
+  }
+  return seen ? "open" : "closed";
+};

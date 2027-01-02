@@ -4,16 +4,21 @@
 
 import { nextTick, onScopeDispose, type Ref, readonly, shallowRef } from "vue";
 
-import { placeHint } from "./hint-place.ts";
+import { fitHint, type HintKind } from "./hint-fit.ts";
 
 export interface HintHelp {
   readonly open: Readonly<Ref<boolean>>;
-  readonly under: Readonly<Ref<boolean>>;
   readonly toggle: () => void;
+  readonly entered: (event: PointerEvent) => void;
+  readonly gone: (event: PointerEvent) => void;
   /** Closes it when the focus goes out of the element that holds the button and what it opened. */
   readonly left: (event: FocusEvent) => void;
   readonly keyed: (event: KeyboardEvent) => void;
 }
+
+/** How long a pointer rests before it opens, and how long it is gone before it closes. */
+const OPENS_AFTER = 120;
+const CLOSES_AFTER = 300;
 
 /** How far an arrow moves what the button opened, in px. */
 const STEP = 40;
@@ -23,46 +28,82 @@ const STEPS: ReadonlyMap<string, number> = new Map([
   ["ArrowDown", STEP],
 ]);
 
-/**
- * Writes the room of the help on it, and tells whether it goes under the name. What it goes by is the
- * element that holds its place.
- */
-const measured = (box: HTMLElement): boolean => {
-  const name = box.offsetParent;
-  if (name === null) {
-    return false;
-  }
-  box.style.removeProperty("--hint-room");
-  const { top, bottom } = name.getBoundingClientRect();
-  const windowHeight = document.documentElement.clientHeight;
-  const { under, room } = placeHint({ top, bottom, windowHeight, wanted: box.offsetHeight });
-  box.style.setProperty("--hint-room", `${room}px`);
-  return under;
+/** Closes the one that is open, so that there is never a second one. */
+let closeOpen: (() => void) | undefined;
+
+interface Shown {
+  readonly open: Ref<boolean>;
+  /** True once a press asked for it: then a pointer that leaves does not close it. */
+  pinned: boolean;
+  readonly show: (pinned: boolean) => void;
+  readonly close: () => void;
+  /** Does something later, in place of what was waiting. */
+  readonly later: (act: () => void, after: number) => void;
+  readonly stop: () => void;
+}
+
+const useShown = (
+  button: Readonly<Ref<HTMLElement | null>>,
+  box: Readonly<Ref<HTMLElement | null>>,
+  kind: () => HintKind,
+): Shown => {
+  const open = shallowRef(false);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const stop = (): void => clearTimeout(timer);
+  const measure = (): void => {
+    if (box.value !== null && button.value !== null) {
+      fitHint(box.value, button.value, kind());
+    }
+  };
+  /** Escape also closes one that a pointer opened while the focus is somewhere else. */
+  const escaped = (event: KeyboardEvent): void => {
+    const holdsFocus = button.value?.parentElement?.contains(document.activeElement) === true;
+    if (event.key === "Escape" && !holdsFocus) {
+      event.preventDefault();
+      event.stopPropagation();
+      shown.close();
+    }
+  };
+  const shown: Shown = {
+    open,
+    pinned: false,
+    stop,
+    later: (act, after) => {
+      stop();
+      timer = setTimeout(act, after);
+    },
+    close: () => {
+      stop();
+      open.value = false;
+      shown.pinned = false;
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("keydown", escaped, true);
+    },
+    show: (pinned) => {
+      if (closeOpen !== shown.close) {
+        closeOpen?.();
+      }
+      closeOpen = shown.close;
+      shown.pinned = pinned;
+      open.value = true;
+      window.addEventListener("resize", measure);
+      window.addEventListener("keydown", escaped, true);
+      void nextTick(measure);
+    },
+  };
+  onScopeDispose(shown.close);
+  return shown;
 };
 
-/** The state of the help of a field: whether it is open, where it goes, and what closes it. */
+/** The state of what a button opens over the page: whether it is open, and what closes it. */
 export const useHintHelp: (
   button: Readonly<Ref<HTMLElement | null>>,
   box: Readonly<Ref<HTMLElement | null>>,
-) => HintHelp = (button, box) => {
-  const open = shallowRef(false);
-  const under = shallowRef(false);
-
-  const measure = (): void => {
-    under.value = box.value !== null && measured(box.value);
-  };
-
-  const close = (): void => {
-    open.value = false;
-    window.removeEventListener("resize", measure);
-  };
-  onScopeDispose(close);
-
-  const show = (): void => {
-    open.value = true;
-    window.addEventListener("resize", measure);
-    void nextTick(measure);
-  };
+  kind: () => HintKind,
+) => HintHelp = (button, box, kind) => {
+  const shown = useShown(button, box, kind);
+  const { open } = shown;
 
   const keyed = (event: KeyboardEvent): void => {
     const step = STEPS.get(event.key);
@@ -77,27 +118,48 @@ export const useHintHelp: (
     // It goes no further, so that what is around the field stays open.
     event.stopPropagation();
     button.value?.focus();
-    close();
+    shown.close();
   };
 
   return {
     open: readonly(open),
-    under: readonly(under),
     toggle: () => {
       // A press from a script or in WebKit gives no focus by itself, and the help closes when the
       // focus leaves.
       button.value?.focus();
-      if (open.value) {
-        close();
+      shown.stop();
+      if (!open.value) {
+        shown.show(true);
+      } else if (shown.pinned) {
+        shown.close();
       } else {
-        show();
+        shown.pinned = true;
+      }
+    },
+    // A finger and a pen only press.
+    entered: ({ pointerType }) => {
+      if (pointerType !== "mouse") {
+        return;
+      }
+      shown.stop();
+      if (!open.value) {
+        shown.later(() => shown.show(false), OPENS_AFTER);
+      }
+    },
+    gone: ({ pointerType }) => {
+      if (pointerType !== "mouse") {
+        return;
+      }
+      shown.stop();
+      if (open.value && !shown.pinned) {
+        shown.later(shown.close, CLOSES_AFTER);
       }
     },
     left: ({ currentTarget, relatedTarget: next }) => {
       const inside =
         currentTarget instanceof Node && next instanceof Node && currentTarget.contains(next);
       if (!inside) {
-        close();
+        shown.close();
       }
     },
     keyed,

@@ -7,6 +7,7 @@
 import { type Component, type FunctionalComponent, h, type VNodeChild } from "vue";
 
 import { ICON_SHAPES, type IconName } from "../src/atoms/icon-shapes.ts";
+import NamedValue from "../src/atoms/named-value.vue";
 import AppSidebar from "../src/frame/app-sidebar.vue";
 import SidebarTooltip from "../src/frame/sidebar-tooltip.vue";
 import {
@@ -37,6 +38,7 @@ import {
   type ValueForm,
 } from "../src/index.ts";
 import LoadNoticeView from "../src/molecules/load-notice-view.vue";
+import PageFoot from "../src/molecules/page-foot.vue";
 import SelectFieldView from "../src/molecules/select-field-view.vue";
 
 export type Text = (place: string) => string;
@@ -204,6 +206,31 @@ const fieldsSideBySide: ComponentState = {
       ],
     };
     return { component: FieldGrid, props: {}, slots };
+  },
+};
+
+const namedValue: ComponentState = {
+  name: "with a line of the app",
+  drawing: (text) => {
+    const props = {
+      name: text("name"),
+      value: text("value"),
+      label: text("label"),
+      copyLabel: text("copyLabel"),
+      copiedLabel: text("copiedLabel"),
+    };
+    // The line is given bare, so that the part is the one that isolates it.
+    return { component: NamedValue, props, slots: { default: () => text("line") } };
+  },
+};
+
+const pageFoot: ComponentState = {
+  name: "with the button of a page",
+  drawing: (text) => {
+    const moreLabel = text("moreLabel");
+    const label = text("label");
+    const slots = { default: () => h(AppButton, { label }) };
+    return { component: PageFoot, props: { moreLabel }, slots };
   },
 };
 
@@ -694,6 +721,13 @@ export const EXAMPLES: readonly ComponentExample[] = [
     component: "FieldRow",
     states: [row("of words", false), row("of a machine value", true), rowWithSlot, rowOverRow],
   },
+  {
+    component: "NamedValue",
+    // What the name opens need not be on the screen until it is open.
+    namesOnly: ["label", "value", "copyLabel", "copiedLabel", "line"],
+    states: [namedValue],
+  },
+  { component: "PageFoot", namesOnly: ["moreLabel"], states: [pageFoot] },
   {
     component: "StatusBadge",
     states: [state("with its label", StatusBadge, (text) => ({ label: text("label") }))],

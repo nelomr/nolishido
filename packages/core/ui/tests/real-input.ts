@@ -18,17 +18,26 @@ const KEYS = {
 
 export type NamedKey = keyof typeof KEYS;
 
+export type MotionPreference = "reduce" | "no-preference";
+
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
     pressKey: (key: NamedKey) => Promise<void>;
     /** A press of the main button at a point of the window, not of the frame of the test. */
     pressAt: (x: number, y: number) => Promise<void>;
+    /** What the system asks of motion, until another call; `null` takes it back. */
+    preferMotion: (preference: MotionPreference | null) => Promise<void>;
   }
 }
 
 interface DevToolsCall {
-  readonly method: "Input.dispatchKeyEvent" | "Input.dispatchMouseEvent";
-  readonly params: Readonly<Record<string, string | number>>;
+  readonly method:
+    | "Input.dispatchKeyEvent"
+    | "Input.dispatchMouseEvent"
+    | "Emulation.setEmulatedMedia";
+  readonly params: Readonly<
+    Record<string, string | number | readonly Readonly<Record<string, string>>[]>
+  >;
 }
 
 const addressIn = (target: unknown): string | undefined => {
@@ -117,6 +126,8 @@ const pressKey: BrowserCommand<[key: unknown]> = async (_context, key) => {
   ]);
 };
 
+const OFF_THE_PAGE = { x: 100_000, y: 100_000 };
+
 const pressAt: BrowserCommand<[x: unknown, y: unknown]> = async (_context, x, y) => {
   if (!isCoordinate(x) || !isCoordinate(y)) {
     throw new Error("Not a point of the window");
@@ -126,7 +137,27 @@ const pressAt: BrowserCommand<[x: unknown, y: unknown]> = async (_context, x, y)
     { method: "Input.dispatchMouseEvent", params: { type: "mouseMoved", x, y } },
     { method: "Input.dispatchMouseEvent", params: { type: "mousePressed", ...press } },
     { method: "Input.dispatchMouseEvent", params: { type: "mouseReleased", ...press } },
+    // Off the page, or the browser would point at whatever a later test draws there.
+    { method: "Input.dispatchMouseEvent", params: { type: "mouseMoved", ...OFF_THE_PAGE } },
   ]);
 };
 
-export const realInput = { pressKey, pressAt };
+/** Kept open, since the browser takes an emulated setting back when who asked for it leaves. */
+let emulation: WebSocket | undefined;
+
+const preferMotion: BrowserCommand<[preference: unknown]> = async (_context, preference) => {
+  emulation?.close();
+  emulation = undefined;
+  if (preference !== "reduce" && preference !== "no-preference") {
+    return;
+  }
+  const socket = new WebSocket(await pageSocket());
+  await opened(socket);
+  emulation = socket;
+  await done(socket, 0, {
+    method: "Emulation.setEmulatedMedia",
+    params: { features: [{ name: "prefers-reduced-motion", value: preference }] },
+  });
+};
+
+export const realInput = { pressKey, pressAt, preferMotion };

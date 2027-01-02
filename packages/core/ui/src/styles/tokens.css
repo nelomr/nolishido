@@ -126,6 +126,14 @@
     /* an open list: the layer that keeps it above what follows it, and its most height */
     --layer-list: 2;
     --list-height: 22rem;
+
+    /* a field row, set on the rows or on what holds them: how wide the name, the value and the
+       column of its button are, and how far it is from one row to the next. `initial` leaves each
+       as the row has it. */
+    --field-row-name-width: initial;
+    --field-row-value-width: initial;
+    --field-row-action-width: 3.5rem;
+    --field-row-step: initial;
   }
 
   /* With reduced motion every change of state happens at once. */

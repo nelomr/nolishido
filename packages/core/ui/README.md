@@ -599,8 +599,9 @@ Items that follow one another are one list. Pieces are drawn with nothing betwee
 own spaces. A note holds words of the app. With no lines nothing is drawn.
 
 A sign that touches a value stays in its line with it: a bracket that closes after it, a bracket that opens
-before it, and a comma, a full stop or a quote that touches no letter nor digit at its other side. The value
-and its signs are in one `bdi`, so what an app cuts with a `bdi` has the signs in it.
+before it, and a comma, a full stop or a quote that touches no letter nor digit at its other side. A run
+such as `...` or `?!` is never parted: a letter or a digit after it keeps all of it out. The value and its
+signs are in one `bdi`, so what an app cuts with a `bdi` has the signs in it.
 
 A class on the block sets the size of the sentences, `--text-block-sentence-size` (`var(--text-lg)`). Items
 and notes keep their own size.

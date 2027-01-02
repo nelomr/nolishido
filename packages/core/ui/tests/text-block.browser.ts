@@ -756,3 +756,27 @@ test("Word with low lines of more than 200 characters", async () => {
     { characters: 201, texts: 1, inItsLine: true },
   ]);
 });
+
+test("Number with low lines in a sentence", async () => {
+  const given = "1_200_books_on_loan";
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words("Today: "), number(given)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "120px" });
+  const held = every("bdi", host)[0] ?? host;
+  const places = placesIn(held);
+  const end = host.getBoundingClientRect().right;
+
+  // What begins a line had no room in the line before it.
+  const beforeTheEnd = places.slice(1).flatMap((place, index) => {
+    const last = places[index];
+    const room = end - (boxAt(last)?.right ?? Number.NaN);
+    const isFull = (boxAt(place)?.width ?? Number.NaN) > room - 0.5;
+    return inOneLine(last, place) || isFull ? [] : [`${last?.character} / ${place.character}`];
+  });
+
+  expect({
+    texts: held.childNodes.length,
+    severalLines: linesWritten(held).length > 1,
+    beforeTheEnd,
+  }).toEqual({ texts: 1, severalLines: true, beforeTheEnd: [] });
+});

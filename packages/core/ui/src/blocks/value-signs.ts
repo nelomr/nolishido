@@ -18,12 +18,13 @@ interface SideSigns {
 }
 
 /**
- * What ends a part of a sentence or closes. The signs of ASCII are also inside a figure, an hour or an
- * address. Those of a script with no spaces always have a letter after them, so they ask nothing.
+ * What ends a part of a sentence or closes. The signs of ASCII, a run of them as one, are also inside a
+ * figure, an hour or an address. Those of a script with no spaces always have a letter after them, so
+ * they ask nothing.
  */
 const CLOSES: SideSigns = {
   always: /^(?![.,:;!?])[\p{Terminal_Punctuation}\p{Pe}\u2026]$/u,
-  apart: /^[.,:;!?\p{Pi}\p{Pf}"']$/u,
+  apart: /^(?:[.,:;!?]+|[\p{Pi}\p{Pf}"'])$/u,
 };
 
 /** What opens: a bracket, and the inverted marks of Spanish. */
@@ -35,6 +36,11 @@ const OPENS: SideSigns = {
 
 /** With the marks, which are part of the letter that they are on. */
 const LETTER_OR_DIGIT = /^[\p{L}\p{M}\p{N}]$/u;
+
+/** The characters of a text, where a run of the signs of ASCII is one, so that it is never parted. */
+function marksOf(text: string): readonly string[] {
+  return text.match(/[.,:;!?]+|./gsu) ?? [];
+}
 
 /** The signs that touch a value at one side, from the nearest one. */
 function signsFrom(
@@ -58,11 +64,9 @@ interface SharedWords {
 
 /** The value before takes first, and the one after takes of what is left. */
 function shareOut(text: string, hasBefore: boolean, hasAfter: boolean): SharedWords {
-  const closes = hasBefore ? signsFrom(Array.from(text), CLOSES).join("") : "";
+  const closes = hasBefore ? signsFrom(marksOf(text), CLOSES).join("") : "";
   const left = text.slice(closes.length);
-  const opens = hasAfter
-    ? signsFrom(Array.from(left).toReversed(), OPENS).toReversed().join("")
-    : "";
+  const opens = hasAfter ? signsFrom(marksOf(left).toReversed(), OPENS).toReversed().join("") : "";
   return { closes, rest: left.slice(0, left.length - opens.length), opens };
 }
 

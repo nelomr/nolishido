@@ -11,8 +11,9 @@ With nothing changed in an app, this is what it sees in `@nolishido/ui`:
 
 - The words of a table are 4 px nearer to the side.
 - The signs next to a number with its unit stay with it.
-- A code longer than its line breaks after a `_`, and what follows it begins a line.
-- In a table, an app that cuts each `bdi` now cuts a code and a number with its unit too.
+- A code longer than its line breaks after a `_`, and what follows it begins a line. A code is one
+  word with a `_`, of 200 characters at most, that is no number.
+- In a table, an app that cuts each `bdi` now cuts a number with its unit too.
 - The name of a select that goes over by itself is 4 px nearer to its control.
 - A `RadioList` as wide as its content can be wider, and its second lines go beside.
 - A title of a `RadioList` that is over its second line takes the whole row.

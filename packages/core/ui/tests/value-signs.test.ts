@@ -70,6 +70,7 @@ test.each<Case>([
   { line: "({12}’90)", parts: ["({12}", "’90)"] },
   { line: "l’{12}, ici", parts: ["l’", "{12},", " ici"] },
   { line: '7"{12}, here', parts: ['7"', "{12},", " here"] },
+  { line: '{12}."Next', parts: ["{12}.", '"Next'] },
   { line: "'{12}'s shelf", parts: ["'{12}", "'s shelf"] },
   { line: "l'{12}', ici", parts: ["l'", "{12}',", " ici"] },
 ])("A quote stays with the letter or digit that it touches: $line", ({ line, parts }) => {
@@ -85,6 +86,15 @@ test.each<Case>([
   { line: "{library}?page=2", parts: ["{library}", "?page=2"] },
   { line: "{library}.example.com", parts: ["{library}", ".example.com"] },
 ])("A sign inside a figure, an hour or an address is not taken: $line", ({ line, parts }) => {
+  expect(drawnParts(line)).toEqual(parts);
+});
+
+test.each<Case>([
+  { line: "{12}...and more", parts: ["{12}", "...and more"] },
+  { line: "{12}?!word", parts: ["{12}", "?!word"] },
+  { line: "{12}... and", parts: ["{12}...", " and"] },
+  { line: "{12}?!", parts: ["{12}?!"] },
+])("Run of signs after a value: $line", ({ line, parts }) => {
   expect(drawnParts(line)).toEqual(parts);
 });
 

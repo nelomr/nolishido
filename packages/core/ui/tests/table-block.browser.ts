@@ -255,6 +255,31 @@ test("Code that does not fit in a line", async () => {
   });
 });
 
+test("Number with low lines in a cell", async () => {
+  const given = "1_200_books_on_loan";
+  await page.viewport(320, 600);
+  const columns: TableColumn[] = [
+    { id: "title", label: "Title", kind: "text" },
+    { id: "copies", label: "Copies", kind: "number" },
+  ];
+  const rows: TableRow[] = [
+    {
+      id: "one",
+      cells: { title: text("Atlas of the coast"), copies: { text: given, form: "number" } },
+    },
+  ];
+  const host = await inPage(() => h(TableBlock, { name: "Loans", columns, rows, texts: WORDS }), {
+    width: "160px",
+  });
+  await laidOut();
+
+  expect({
+    lines: linesWritten(one("tbody td", HTMLTableCellElement, host)),
+    scrolledInside: scrolledAlong(host).length,
+    pageSideways: scrollsSideways(),
+  }).toEqual({ lines: [given], scrolledInside: 1, pageSideways: false });
+});
+
 test("Code of several lines in a cell, from right to left", async () => {
   await loadPackageFonts();
   await page.viewport(320, 600);
@@ -325,10 +350,11 @@ test("Marks piled on a code and on a number in cells", async () => {
     { id: "state", label: "State", kind: "text" },
     { id: "shelf", label: "Shelf", kind: "text" },
     { id: "copies", label: "Copies", kind: "number" },
+    { id: "kept", label: "Kept", kind: "number" },
   ];
   // The marks count as characters of a code, so the first one has too many to be one. The second one
   // is a code with all of its marks.
-  const [state, shelf, copies] = ["RETURN_TO_BRANCH", "A_3", "12 books"];
+  const [state, shelf, copies, kept] = ["RETURN_TO_BRANCH", "A_3", "12 books", "3_BOOKS"];
   const rows: TableRow[] = ["one", "two", "three"].map((id) => {
     const shown = id === "two" ? piled : (plain: string) => plain;
     return {
@@ -338,6 +364,7 @@ test("Marks piled on a code and on a number in cells", async () => {
         state: text(shown(state)),
         shelf: text(shown(shelf)),
         copies: { text: shown(copies), form: "number" },
+        kept: { text: shown(kept), form: "number" },
       },
     };
   });
@@ -355,7 +382,7 @@ test("Marks piled on a code and on a number in cells", async () => {
   });
 
   expect(cut).toEqual(
-    [state, shelf, copies].map((value) => ({ holds: value, insideItsRow: true })),
+    [state, shelf, copies, kept].map((value) => ({ holds: value, insideItsRow: true })),
   );
 });
 

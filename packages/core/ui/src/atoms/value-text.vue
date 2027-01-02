@@ -30,8 +30,8 @@ const hasSigns = computed(() => Boolean(props.before) || Boolean(props.after));
  * The text of the value, with where a code can break. Any other is the one text of what holds it: a
  * text in a `v-else` has an empty one at each side, as a fragment has.
  */
-const written = (text: string): VNode => {
-  const [first = "", ...rest] = codeParts(text);
+const written = (value: ShownValue): VNode => {
+  const [first = "", ...rest] = codeParts(value);
   const start = createTextVNode(first);
   return rest.length === 0
     ? start
@@ -45,7 +45,7 @@ const written = (text: string): VNode => {
     :class="[
       `value-text--${value.form}`,
       { 'value-text--cut': value.form === 'number' && canBeCutInside(value.text) },
-      { 'value-text--code': isCode(value.text) },
+      { 'value-text--code': isCode(value) },
       { 'value-text--boxed': hasDirectionCharacters(value.text) },
       { 'value-text--signed': hasSigns },
     ]"
@@ -58,9 +58,9 @@ const written = (text: string): VNode => {
           { 'value-text__value--boxed': hasDirectionCharacters(value.text) },
         ]"
         dir="auto"
-        ><component :is="written(value.text)" /></span
+        ><component :is="written(value)" /></span
       >{{ after }}</template
-    ><component :is="written(value.text)" v-else
+    ><component :is="written(value)" v-else
   /></bdi>
 </template>
 

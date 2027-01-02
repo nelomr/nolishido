@@ -25,14 +25,19 @@ const AFTER_LOW_LINES = /(?<=_)(?!_)/u;
 /** How long a code can be: each place where it can break takes time to lay out. */
 const LONGEST_CODE = 200;
 
-/** Whether a text is one word with a low line in it, and no longer than a code. */
-export function isCode(text: string): boolean {
-  return text.length <= LONGEST_CODE && text.includes("_") && !WHITE_SPACE.test(text);
+/** Whether a value is one word with a low line in it, no longer than a code, and no number. */
+export function isCode({ text, form }: ShownValue): boolean {
+  return (
+    form !== "number" &&
+    text.length <= LONGEST_CODE &&
+    text.includes("_") &&
+    !WHITE_SPACE.test(text)
+  );
 }
 
-/** The parts between which a line can break a code. A text that is no code is one part. */
-export function codeParts(text: string): readonly string[] {
-  return isCode(text) ? text.split(AFTER_LOW_LINES) : [text];
+/** The parts between which a line can break a code. A value that is no code is one part. */
+export function codeParts(value: ShownValue): readonly string[] {
+  return isCode(value) ? value.text.split(AFTER_LOW_LINES) : [value.text];
 }
 
 /**

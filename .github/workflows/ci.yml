@@ -58,9 +58,9 @@ jobs:
             files=$(git diff --name-only --no-renames "$BASE_SHA" "$GITHUB_SHA")
             # The web job also builds the pack verifier wasm (Rust) and runs the Node host runner, so a change
             # of only .rs files under crates/core/trust or crates/core/pack needs it too. So does one under
-            # apps/core/desktop/src-tauri: the guide that it builds shows code of those files.
+            # apps/core/desktop/src-tauri or the extension fixture: the guide that it builds shows code of both.
             if printf '%s\n' "$files" | grep -v '\.rs$' | grep -E '^(apps|packages|scripts)/|^[^/]+\.(ts|mjs)$|^package\.json$|^pnpm-[^/]*\.yaml$|^knope\.toml$|^\.nvmrc$|^tsconfig[^/]*\.json$|\.(md|yml|json)$' >/dev/null \
-              || printf '%s\n' "$files" | grep -E '^crates/core/(trust|pack)/|^apps/core/desktop/src-tauri/' >/dev/null; then
+              || printf '%s\n' "$files" | grep -E '^crates/core/(trust|pack)/|^crates/core/shell/tests/fixtures/extension-app/|^apps/core/desktop/src-tauri/' >/dev/null; then
               web=true
             else
               web=false

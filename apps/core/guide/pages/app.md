@@ -110,3 +110,31 @@ Your window opens and shows the name, the identifier and the version that the sh
 `pnpm tauri build` makes the installer. Tauri explains how to [distribute it](https://v2.tauri.app/distribute/) and how to sign it for [macOS](https://v2.tauri.app/distribute/sign/macos/) and [Windows](https://v2.tauri.app/distribute/sign/windows/). For updates, read the README of [`nolishido-updater`](https://github.com/nelomr/nolishido/blob/main/crates/core/updater/README.md).
 
 Next, see [what else the components do](/components) and [what your app has to do to stay safe](/security). To add your own plugins and state, read [Extending](https://github.com/nelomr/nolishido/blob/main/crates/core/shell/README.md#extending) in the README of the shell.
+
+## Add a command of your own
+
+The shell keeps the command handler of the app for its own two commands, so yours go in a small Tauri plugin inside your app. This one counts the words of a text.
+
+Create `src-tauri/src/words.rs`. The page is not trusted, so the command refuses a text that is too long:
+
+<<< ../../../../crates/core/shell/tests/fixtures/extension-app/src/words.rs#words
+
+Replace `src-tauri/src/lib.rs` with this, which gives the plugin to the shell:
+
+<<< ../../../../crates/core/shell/tests/fixtures/extension-app/src/lib.rs#app
+
+Replace `src-tauri/build.rs` with this, which declares the command under the name of its plugin:
+
+<<< ../../../../crates/core/shell/tests/fixtures/extension-app/build.rs#commands
+
+Create `src-tauri/capabilities/words.json`, which grants the command to the window:
+
+<<< ../../../../crates/core/shell/tests/fixtures/extension-app/capabilities/words.json
+
+A window without this grant is refused, and the command does not run.
+
+Create `src/word-count.vue`, which calls the command by the name of the plugin and its own:
+
+<<< ../examples/app/word-count.vue#app
+
+In `src/app-window.vue`, import it with `import WordCount from "./word-count.vue";` and put `<WordCount />` just before `</AppFrame>`. Stop the app and run it again. Write a text in the window and press "Count words".

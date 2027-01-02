@@ -32,9 +32,10 @@ interface Tag {
   readonly attributes: string;
 }
 
+// Names of tags and attributes are read in any case, as a browser reads them.
 const tagsOf = (html: string): readonly Tag[] =>
-  Array.from(html.matchAll(/<([a-z][a-z0-9-]*)\s([^>]*)>/g), ([, name = "", attributes = ""]) => ({
-    name,
+  Array.from(html.matchAll(/<([a-z][a-z0-9-]*)\s([^>]*)>/gi), ([, name = "", attributes = ""]) => ({
+    name: name.toLowerCase(),
     attributes: ` ${attributes}`,
   }));
 
@@ -42,7 +43,7 @@ const valuesOf = (text: string, pattern: RegExp): readonly string[] =>
   Array.from(text.matchAll(pattern), ([, value = ""]) => value.replaceAll("&amp;", "&"));
 
 const idsOf = (html: string): ReadonlySet<string> =>
-  new Set(tagsOf(html).flatMap((tag) => valuesOf(tag.attributes, /\sid="([^"]*)"/g)));
+  new Set(tagsOf(html).flatMap((tag) => valuesOf(tag.attributes, /\sid="([^"]*)"/gi)));
 
 const builtPath = (pathname: string): string => {
   const path = decodeURIComponent(pathname.slice(1));
@@ -89,18 +90,18 @@ const linkFaults = (
 ): readonly Fault[] =>
   tags
     .filter((tag) => tag.name === "a")
-    .flatMap((tag) => valuesOf(tag.attributes, /\shref="([^"]*)"/g))
+    .flatMap((tag) => valuesOf(tag.attributes, /\shref="([^"]*)"/gi))
     .flatMap((href) => {
       const fault = linkFault(new URL(href, `${GUIDE}${page}`), parts, hasFile);
       return fault === undefined ? [] : [{ page, found: `link to ${fault}: ${href}` }];
     });
 
 const loadedBy = ({ name, attributes }: Tag): readonly string[] => {
-  const loadsHref = name === "link" && !/\srel="canonical"/.test(attributes);
+  const loadsHref = name === "link" && !/\srel="canonical"/i.test(attributes);
   return [
-    ...valuesOf(attributes, /\ssrc="([^"]*)"/g),
-    ...valuesOf(attributes, /\ssrcset="([^"]*)"/g).flatMap((set) => set.split(/[\s,]+/)),
-    ...(loadsHref ? valuesOf(attributes, /\shref="([^"]*)"/g) : []),
+    ...valuesOf(attributes, /\ssrc="([^"]*)"/gi),
+    ...valuesOf(attributes, /\ssrcset="([^"]*)"/gi).flatMap((set) => set.split(/[\s,]+/)),
+    ...(loadsHref ? valuesOf(attributes, /\shref="([^"]*)"/gi) : []),
   ];
 };
 
@@ -119,8 +120,8 @@ const allowedScripts = (policy: string): ReadonlySet<string> => {
 };
 
 const scriptFaults = (page: string, html: string, allowed: ReadonlySet<string>): readonly Fault[] =>
-  Array.from(html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g))
-    .filter(([, attributes = ""]) => !/\ssrc=/.test(attributes))
+  Array.from(html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi))
+    .filter(([, attributes = ""]) => !/\ssrc=/i.test(attributes))
     .map(([, , script = ""]) => `'sha256-${hash("sha256", script, "base64")}'`)
     .filter((source) => !allowed.has(source))
     .map((source) => ({ page, found: `inline script that the policy lacks: ${source}` }));
@@ -133,7 +134,8 @@ export const findFaults = (
 ): readonly Fault[] => {
   const html = pages
     .filter((file) => file.path.endsWith(".html"))
-    .map(({ path, text }) => ({ path, text: text.replaceAll(/<!--[\s\S]*?-->/g, "") }));
+    // A space stays for each comment, so that what is on both sides of it does not join.
+    .map(({ path, text }) => ({ path, text: text.replaceAll(/<!--[\s\S]*?-->/g, " ") }));
   const texts = pages.filter((file) => file.path.endsWith(".txt"));
   // A text file can be led to, and has no parts.
   const parts: Parts = new Map([

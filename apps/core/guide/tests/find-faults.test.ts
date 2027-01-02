@@ -195,3 +195,20 @@ test("Page that the policy would break is not built, for something of another ho
     ]),
   );
 });
+
+test("Page with a broken link is not built, for a link written in upper case", () => {
+  const pages = [page("index.html", `<A HREF="/gone">to</A>`)];
+
+  const faults = findFaults(pages, headers(), noFile);
+
+  expect(faults).toEqual([naming("index.html", "/gone")]);
+});
+
+test("Page that the policy would break is not built, for an inline script written in upper case", () => {
+  const unknown = "window.unknown = true;";
+  const pages = [page("index.html", `<SCRIPT>${unknown}</SCRIPT >`)];
+
+  const faults = findFaults(pages, headers(), noFile);
+
+  expect(faults).toEqual([naming("index.html", hashOf(unknown))]);
+});

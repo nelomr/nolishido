@@ -11,6 +11,8 @@ import { announceStatus, returnFocusFromSearch } from "./keyboard-and-status.ts"
 
 import "./guide.css";
 import "./example-box.css";
+// Last, so that its values win over those of guide.css.
+import "./identity.css";
 
 if (inBrowser) {
   returnFocusFromSearch();

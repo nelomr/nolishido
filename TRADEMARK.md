@@ -16,3 +16,4 @@ The name "Nolishido" and its logos identify the product of their owner. They are
 - It uses its own bundle identifier, outside `com.nolishido.*`.
 - It uses its own trust root and its own update channel.
 - It does not suggest endorsement by the owner of the mark.
+- If it publishes the developer guide, it first replaces the files of its look, which [NOTICE](NOTICE) names, with its own.

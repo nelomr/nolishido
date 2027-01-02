@@ -142,12 +142,22 @@ describe("release guard", () => {
         `${indent}  ID: "\${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"`,
       ].join("\n");
     const inAStep = workflowOf(jobStep("build", envAt(" ".repeat(8))));
-    const inTheWorkflow = `${envAt("")}\n${workflowOf(jobStep("build", "if: always()"))}`;
+    const build = workflowOf(jobStep("build", "if: always()"));
+    const inTheWorkflow = `${envAt("")}\n${build}`;
+    const outsideTheJobs = `defaults:\n${jobStep(DEPLOY_JOB, BOTH_SECRETS)}${build}`;
 
     expect({
       "in a step": secretReferences({ fileName: CI, text: inAStep }),
       "in the workflow": secretReferences({ fileName: CI, text: inTheWorkflow }),
-    }).toEqual({ "in a step": CLOUDFLARE_SECRETS, "in the workflow": CLOUDFLARE_SECRETS });
+      "above its own lines, outside the jobs": secretReferences({
+        fileName: CI,
+        text: outsideTheJobs,
+      }),
+    }).toEqual({
+      "in a step": CLOUDFLARE_SECRETS,
+      "in the workflow": CLOUDFLARE_SECRETS,
+      "above its own lines, outside the jobs": CLOUDFLARE_SECRETS,
+    });
   });
 
   it("Secrets of Cloudflare in another workflow are refused", () => {

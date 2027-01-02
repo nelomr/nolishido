@@ -16,6 +16,11 @@
   line-height: var(--leading-ui);
 }
 
+/* As in the rest of the page, what takes the focus stops below the bars that stay at the top. */
+.vp-doc .vp-raw :is(a, button, input, pre, table, [tabindex="0"]) {
+  scroll-margin-top: 8rem;
+}
+
 .vp-doc .vp-raw + div[class*="language-"] {
   margin-top: 0;
   border-start-start-radius: 0;

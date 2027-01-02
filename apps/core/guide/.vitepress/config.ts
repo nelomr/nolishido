@@ -18,6 +18,10 @@ const repository = resolve(import.meta.dirname, "../../../..");
 
 export default defineConfig({
   title: "Nolishido Core",
+  titleTemplate: ":title, Nolishido Core",
+  // The page of an address that is not found has no source of its own to take a title from.
+  transformHtml: (code, id) =>
+    id.endsWith("404.html") ? code.replace("<title>404, ", "<title>Page not found, ") : undefined,
   description: "Developer guide of the Nolishido core.",
   head: [["link", { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }]],
   markdown: { theme: codeTheme },

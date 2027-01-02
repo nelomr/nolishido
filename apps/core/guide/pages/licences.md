@@ -11,6 +11,27 @@ The name Nolishido and its logos are not licensed with the code ([trademark rule
 
 The fonts and icons come with `@nolishido/ui`. The full text of the licence of each font is here: [Atkinson Hyperlegible Next](https://github.com/nelomr/nolishido/blob/main/packages/core/ui/fonts/atkinson-hyperlegible-next-OFL.txt) and [Atkinson Hyperlegible Mono](https://github.com/nelomr/nolishido/blob/main/packages/core/ui/fonts/atkinson-hyperlegible-mono-OFL.txt).
 
+## The samples
+
+You can copy the code that these pages show under the 0BSD licence below, also where its file in the repository is under the MPL-2.0.
+
+```text
+BSD Zero Clause License
+
+Copyright 2026 nelomr
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
+AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
+LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
+OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
+PERFORMANCE OF THIS SOFTWARE.
+```
+
 ## Fonts
 
 <!-- @include: ../../../../packages/core/ui/THIRD-PARTY-NOTICES.md#fonts -->

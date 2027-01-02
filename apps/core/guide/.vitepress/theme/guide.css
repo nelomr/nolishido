@@ -54,7 +54,6 @@
 
   /* search */
   --vp-local-search-result-border: transparent;
-  --vp-local-search-result-selected-bg: var(--color-accent-tint);
   --vp-local-search-result-selected-border: var(--color-accent);
   --vp-local-search-highlight-bg: transparent;
   --vp-local-search-highlight-text: inherit;
@@ -125,6 +124,11 @@ body .VPLocalSearchBox :focus-visible {
 .vp-doc :is(pre, table):focus-visible,
 .VPDocAsideOutline .outline-link:focus-visible {
   outline-offset: calc(var(--focus-ring-width) * -1);
+}
+
+/* What takes the focus stops below the bars that stay at the top. */
+.VPContent :is(a, button, input, pre, table, [tabindex="0"]) {
+  scroll-margin-top: 8rem;
 }
 
 /* ---- bar ---- */
@@ -257,6 +261,15 @@ body .VPLocalSearchBox :focus-visible {
     padding: var(--space-4);
   }
 
+  /* The menu that is closed is out of sight, and out of reach of the keyboard too, once it has left. */
+  .Layout .VPSidebar:not(.open) {
+    visibility: hidden;
+    transition:
+      opacity 0.5s,
+      transform 0.25s,
+      visibility 0s 0.25s;
+  }
+
   /* A finger needs a taller row. */
   .VPSidebar .item > .link {
     min-height: 2.75rem;
@@ -290,7 +303,7 @@ body .VPLocalSearchBox :focus-visible {
   max-width: var(--guide-width);
 }
 
-.vp-doc :is(p, ul, ol):not(.vp-raw *) {
+.vp-doc :is(p, ul, ol) {
   max-width: var(--guide-measure);
 }
 
@@ -353,7 +366,7 @@ body .VPLocalSearchBox :focus-visible {
   font-size: var(--text-lg);
 }
 
-.vp-doc p:not(.vp-raw *) {
+.vp-doc p {
   line-height: inherit;
 }
 
@@ -365,6 +378,18 @@ body .VPLocalSearchBox :focus-visible {
   font-weight: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* A link that is a name of code is told apart as a link too. */
+.vp-doc a > code {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+/* A list of long values under a heading takes the whole width, so that each value is whole. */
+.vp-doc h3 + ul {
+  max-width: var(--guide-width);
 }
 
 /* A name goes whole to the next line, and breaks only when it is longer than a line. */
@@ -390,6 +415,18 @@ body .VPLocalSearchBox :focus-visible {
     3rem 100%,
     0.5rem 100%;
   background-attachment: local, scroll;
+}
+
+/* The shade is not motion. The package turns every background attachment off with reduced motion, as
+   important rules of its layer, which only an important rule of an earlier layer wins over. */
+@media (prefers-reduced-motion: reduce) {
+  @layer nolishido.tokens {
+    .vp-doc table,
+    .vp-doc [class*="language-"] pre,
+    body .VPLocalSearchBox .results {
+      background-attachment: local, scroll !important;
+    }
+  }
 }
 
 .vp-doc table {
@@ -508,20 +545,14 @@ body .VPLocalSearchBox :focus-visible {
 }
 
 /* The button has a column of its own, so that no line of code goes under it. */
-@media (width >= 40rem) {
-  .vp-doc [class*="language-"] pre {
-    margin-inline-end: 3.25rem;
-  }
+.vp-doc [class*="language-"] pre {
+  margin-inline-end: 3.25rem;
 }
 
 /* On a phone the button never lies over the code: one line ends beside it, and more begin under it. */
 @media (width < 40rem) {
   .vp-doc [class*="language-"] code {
     padding-inline-start: 1.5rem;
-  }
-
-  .vp-doc [class*="language-"] pre {
-    margin-inline-end: 3.25rem;
   }
 
   .vp-doc [class*="language-"] pre:has(.line + .line) {
@@ -684,8 +715,27 @@ body .VPLocalSearchBox .search-input::placeholder {
   color: var(--color-ink-3);
 }
 
+/* The same sign at the bottom of the results when the list goes on. Each result lets it be seen. */
+body .VPLocalSearchBox .results {
+  background-image:
+    linear-gradient(to top, var(--color-surface) 40%, transparent),
+    linear-gradient(to top, var(--color-rule), transparent);
+  background-position: bottom;
+  background-repeat: no-repeat;
+  background-size:
+    100% 3rem,
+    100% 0.5rem;
+  background-attachment: local, scroll;
+}
+
 body .VPLocalSearchBox .result {
+  background: transparent;
   line-height: var(--leading-ui);
+}
+
+/* One ring, inside the edge of what has it. */
+body .VPLocalSearchBox :is(.result, .clear-button, .back-button):focus-visible {
+  outline-offset: calc(var(--focus-ring-width) * -1);
 }
 
 body .VPLocalSearchBox .result > div {
@@ -729,6 +779,16 @@ body .VPLocalSearchBox .no-results {
   text-align: start;
 }
 
+/* Said to who does not see the page, and not drawn. */
+.guide-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* ---- an address that is not found ---- */
 
 .VPContent .NotFound {
@@ -767,4 +827,12 @@ body .VPLocalSearchBox .no-results {
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+}
+
+/* With no menu, the text and the foot begin under the mark of the bar. */
+@media (min-width: 60rem) {
+  .VPContent .NotFound,
+  .Layout .VPFooter:not(.has-sidebar) {
+    padding-inline: max(2rem, (100% - var(--vp-layout-max-width)) / 2 + 2rem);
+  }
 }

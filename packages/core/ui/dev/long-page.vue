@@ -8,7 +8,7 @@
 <script setup lang="ts">
 import { AppButton, FieldRow, PageFoot, ScreenHeader } from "../src/index.ts";
 
-const ROWS = Array.from({ length: 16 }, (_row, index) => ({
+const ROWS = Array.from({ length: 24 }, (_row, index) => ({
   id: `copy-${index + 1}`,
   name: index % 4 === 1 ? "Illustrated Atlas of the Northern Coasts" : "Shelf mark",
   value:
@@ -21,7 +21,7 @@ const ROWS = Array.from({ length: 16 }, (_row, index) => ({
 <template>
   <main class="long-page">
     <ScreenHeader title="Renew a loan" />
-    <dl>
+    <dl class="long-page__rows">
       <FieldRow v-for="row in ROWS" :key="row.id" :label="row.name" :value="row.value">
         <template #action="{ labelId }">
           <AppButton label="Change" variant="quiet" :aria-describedby="labelId" />
@@ -39,5 +39,12 @@ const ROWS = Array.from({ length: 16 }, (_row, index) => ({
   min-height: 100vh;
   padding: var(--space-5) var(--space-4) 0;
   background: var(--color-surface);
+}
+
+/* What an app gives to its rows. */
+.long-page__rows {
+  --field-row-step: 2.5rem;
+  --field-row-name-width: 8.5rem;
+  --field-row-value-width: 37rem;
 }
 </style>

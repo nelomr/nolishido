@@ -14,14 +14,13 @@ interface Row {
   readonly value?: string;
   /** The places of the label of the button of the help of its field, and of that help. */
   readonly field?: readonly [hintLabel: string, hint: string];
-  readonly machine?: boolean;
   readonly still?: boolean;
 }
 
 const TEN_ROWS: readonly Row[] = [
   { name: "branchName", value: "branchValue" },
   { name: "name40", value: "value75" },
-  { name: "shelfName", value: "value75", machine: true },
+  { name: "shelfName", value: "value75" },
   { name: "roomName", field: ["hintLabel", "hint"] },
   { name: "dayName", value: "dayValue", still: true },
   { name: "branchName", value: "sentenceValue" },
@@ -32,32 +31,34 @@ const TEN_ROWS: readonly Row[] = [
 ];
 
 const fieldRow = (text: Text, row: Row, id: string): VNode => {
-  const { name, value, field, machine = false, still = false } = row;
+  const { name, value, field, still = false } = row;
   const label = text(name);
-  const action = still
-    ? {}
-    : {
-        action: ({ labelId }: { labelId: string }) =>
-          h(AppButton, {
-            label: text(field === undefined ? "change" : "cancel"),
-            variant: "quiet",
-            "aria-describedby": labelId,
-          }),
-      };
+  const button = (place: string, variant: string, labelId: string) =>
+    h(AppButton, { label: text(place), variant, "aria-describedby": labelId });
   if (field === undefined) {
-    return h(FieldRow, { label, value: text(value ?? "branchValue"), machine }, action);
+    const change = ({ labelId }: { labelId: string }) => button("change", "quiet", labelId);
+    const action = still ? {} : { action: change };
+    return h(FieldRow, { label, value: text(value ?? "branchValue") }, action);
   }
   const [hintLabel, hint] = field;
+  // A row that is open has, in the place of its value, its field and then the button that keeps what
+  // is written and the one that leaves it.
   const body = ({ labelId }: { labelId: string }) =>
-    h(TextInput, {
-      id,
-      modelValue: "",
-      labelledBy: labelId,
-      size: "short",
-      hint: text(hint),
-      hintLabel: text(hintLabel),
-    });
-  return h(FieldRow, { label, labelFor: id }, { default: body, ...action });
+    h("div", { class: "long-rows__open" }, [
+      h(TextInput, {
+        id,
+        modelValue: "",
+        labelledBy: labelId,
+        size: "short",
+        hint: text(hint),
+        hintLabel: text(hintLabel),
+      }),
+      h("span", { class: "long-rows__pair" }, [
+        button("save", "secondary", labelId),
+        button("cancel", "quiet", labelId),
+      ]),
+    ]);
+  return h(FieldRow, { label, labelFor: id }, { default: body });
 };
 
 const rows = (name: string, listClass: string, id: string): ComponentState => ({
@@ -116,25 +117,40 @@ const ten = (named: readonly string[], place: string): Lines => {
     );
 };
 
+/** The sentence that says what a list holds. */
+const title = (text: Text, place: string): TextLine => ({
+  kind: "sentence",
+  pieces: [words(text, place)],
+});
+
+const titled =
+  (place: string, lines: Lines): Lines =>
+  (text) => [title(text, place), ...lines(text)];
+
 const SHORT_NAMES = ["atlases", "maps"];
 
 export const LONG_BLOCK_LINES: readonly (readonly [name: string, lines: Lines])[] = [
-  ["with ten short rows", ten(SHORT_NAMES, "atlasCount")],
-  ["with ten long rows", ten(["shelfMark", "lastReader"], "longMark")],
+  ["with ten short rows", titled("onLoan", ten(SHORT_NAMES, "atlasCount"))],
+  ["with ten long rows", titled("marksAndReaders", ten(["shelfMark", "lastReader"], "longMark"))],
   [
     "with a short list, its note and a second list",
     (text) => [
-      { kind: "sentence", pieces: [words(text, "onLoan")] },
+      title(text, "onLoan"),
       ...ten(SHORT_NAMES, "atlasCount")(text),
       { kind: "note", text: text("leftOut") },
+      title(text, "alsoByPost"),
       item(text, "maps", "mapCount"),
       item(text, "atlases", "atlasCount"),
-      { kind: "sentence", pieces: [words(text, "backBy")] },
+      {
+        kind: "sentence",
+        pieces: [words(text, "backBy"), { kind: "value", text: text("returnDay"), form: "text" }],
+      },
     ],
   ],
   [
     "with a list from right to left",
     (text) => [
+      title(text, "arabicListTitle"),
       ...ten(["arabicOnLoan", "arabicBranch"], "loans")(text),
       { kind: "note", text: text("arabicNote") },
     ],

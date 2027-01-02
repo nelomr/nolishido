@@ -180,7 +180,23 @@ onMounted(async () => {
 .every-part__state :deep(.long-rows--sized) {
   --field-row-step: 2.5rem;
   --field-row-name-width: 8.5rem;
-  --field-row-value-width: 36rem;
+  --field-row-value-width: 37rem;
+}
+
+/* In a row that is open, the buttons go beside the field, and under it with no room. */
+.every-part__state :deep(.long-rows__open) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+/* The two stay together. As the box does, they take the room of one line, so that the row keeps
+   its step. */
+.every-part__state :deep(.long-rows__pair) {
+  display: flex;
+  gap: var(--space-3);
+  margin-block: var(--field-row-bleed, 0);
 }
 
 .every-part__state :deep(.long-rows--narrow) {

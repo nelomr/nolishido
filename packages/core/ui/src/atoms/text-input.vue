@@ -5,7 +5,7 @@
 -->
 
 <script setup lang="ts">
-import { computed, useId, useTemplateRef } from "vue";
+import { computed, useAttrs, useId, useTemplateRef } from "vue";
 
 import HintPopover from "./hint-popover.vue";
 import HintWords from "./hint-words.vue";
@@ -15,16 +15,20 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   /** The text in the field; use it with `v-model`. */
   modelValue: string;
-  /** The name of the field, seen over it. A field needs this or `labelledBy`. */
+  /** The name of the field, seen over it. A field needs this, `labelledBy` or the `labelFor` of its
+   * row. */
   label?: string | undefined;
   /** The language of the label, when it is data in another one. */
   labelLang?: string | undefined;
   /** Words of the app after the label, such as that the field can be left empty; part of its name. */
   labelAfter?: string | undefined;
-  /** The id of an element on the screen that names the field, and wins over `label`. A field needs one. */
+  /** The id of an element on the screen that names the field, and wins over `label`. It also describes
+   * the button of the help, so a field with a help in a row needs it also with `labelFor`. */
   labelledBy?: string | undefined;
   /** What the value is counted in, seen after the field. */
   unit?: string | undefined;
+  /** `short` for a value that takes little room, such as an amount or a number. */
+  size?: "short" | undefined;
   /** What to write, or an example, seen under the field. */
   hint?: string | undefined;
   /** The language of the hint, when it is data in another one. */
@@ -63,6 +67,9 @@ defineExpose({
 });
 
 const id = useId();
+const attrs = useAttrs();
+/** The id that the app gives to the box, so that a label of the app can name it. */
+const fieldId = computed(() => (typeof attrs["id"] === "string" ? attrs["id"] : id));
 const unitId = `${id}-unit`;
 const hintId = `${id}-hint`;
 const errorId = `${id}-error`;
@@ -73,7 +80,7 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
 </script>
 
 <template>
-  <div class="text-input">
+  <div class="text-input" data-hint-anchor>
     <!-- The name and its button are one element, so that a grid lines it up with others. -->
     <div
       v-if="namedAbove"
@@ -84,7 +91,7 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
         :id="labelId"
         class="text-input__label"
         :class="{ 'text-input__label--helped': helpLabel }"
-        :for="id"
+        :for="fieldId"
       >
         <bdi :lang="labelLang || undefined">{{ label }}</bdi>
         <template v-if="labelAfter">
@@ -103,13 +110,17 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     <div class="text-input__body">
       <div
         class="text-input__line"
-        :class="{ 'text-input__line--helped': helpLabel && !namedAbove }"
+        :class="{
+          'text-input__line--helped': helpLabel && !namedAbove,
+          'text-input__line--followed': error || (hasHint && !helpLabel),
+        }"
       >
         <input
           v-bind="namedBy($attrs, labelledBy)"
-          :id="id"
+          :id="fieldId"
           ref="field"
           class="text-input__field"
+          :class="{ 'text-input__field--short': size === 'short' }"
           dir="auto"
           :value="modelValue"
           :disabled="disabled"
@@ -129,6 +140,7 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
           :box-id="hintId"
           :label="helpLabel"
           :described-by="labelledBy"
+          beside
         >
           <HintWords v-bind="{ hint, hintLang, hintLead, hintAfter }">
             <template v-if="$slots.hint" #default><slot name="hint" /></template>
@@ -169,6 +181,12 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     overflow-wrap: anywhere;
   }
 
+  /* In a grid, the row of an empty region keeps the gap; in a column it takes it back. */
+  .text-input__body {
+    display: flex;
+    flex-direction: column;
+  }
+
   .text-input__label {
     display: block;
     color: var(--color-ink-2);
@@ -179,7 +197,9 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
   /* The name and its button are one line of text. What the button takes is kept at the end of the
      row, and it holds the place of the help that opens from it. */
   .text-input__name--helped {
-    --text-input-help-room: calc(var(--target-min) + var(--space-1));
+    /* As large as the button of the help, which grows with the text. */
+    --text-input-help-size: max(var(--target-min), 1rem);
+    --text-input-help-room: calc(var(--text-input-help-size) + var(--space-1));
 
     position: relative;
     padding-inline-end: var(--text-input-help-room);
@@ -196,7 +216,7 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
   .text-input__help {
     display: inline-block;
     padding-inline-start: var(--space-1);
-    margin-block: calc((1lh - var(--target-min)) / 2);
+    margin-block: calc((1lh - var(--text-input-help-size)) / 2);
     margin-inline-end: calc(var(--text-input-help-room) * -1);
     vertical-align: top;
   }
@@ -206,7 +226,9 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     font-weight: var(--weight-regular);
   }
 
+  /* In a row with a step, the box takes the room of one line and is centred in it. */
   .text-input__line {
+    margin-block: var(--field-row-bleed, 0);
     display: flex;
     gap: var(--space-2);
     align-items: center;
@@ -216,11 +238,15 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     position: relative;
   }
 
+  /* What is under the box has its whole gap from it. */
+  .text-input__line--followed {
+    margin-block-end: 0;
+  }
+
   .text-input__field {
     display: block;
-    flex: 1 1 0;
+    flex: 0 1 28rem;
     min-width: 0;
-    width: 100%;
     min-height: var(--control-height);
     padding: 0 var(--space-3);
     border: var(--border-hair) solid var(--color-rule-strong);
@@ -229,7 +255,13 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     color: var(--color-ink);
     font: inherit;
     font-size: var(--text-md);
+    /* A value that does not fit says that it goes on. */
+    text-overflow: ellipsis;
     transition: border-color var(--duration-state) var(--ease-state);
+  }
+
+  .text-input__field--short {
+    flex-basis: 10rem;
   }
 
   .text-input__field::placeholder {
@@ -256,10 +288,11 @@ const namedAbove = computed(() => Boolean(props.label && !props.labelledBy));
     cursor: not-allowed;
   }
 
-  /* A short unit has its whole width; a long one breaks into lines within its part. */
+  /* A short unit has its whole width; a long one breaks into lines within its part, which is never
+     so narrow that it breaks a common word. */
   .text-input__unit {
     flex: none;
-    max-width: 40%;
+    max-width: max(40%, 5.5em);
     overflow-wrap: anywhere;
     color: var(--color-ink);
     font-size: var(--text-sm);

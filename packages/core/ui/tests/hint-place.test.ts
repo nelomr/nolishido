@@ -6,24 +6,39 @@ import { expect, test } from "vite-plus/test";
 
 import { placeHint } from "../src/atoms/hint-place.ts";
 
-/** A name of 24 px, this far from the top of a window of 640. */
-const at = (top: number, wanted: number) => ({ top, bottom: top + 24, windowHeight: 640, wanted });
+/** A field of 24 px, this far from the top of a window of 640, with this room beside its button. */
+const at = (top: number, wanted: number, free = 0) => ({
+  top,
+  bottom: top + 24,
+  windowHeight: 640,
+  wanted,
+  free,
+  width: 480,
+});
 
 /** The side that is taken, and whether what is given to the help is some of the room of that side. */
 const placed = (top: number, wanted: number) => {
-  const { under, room } = placeHint(at(top, wanted));
-  const side = under ? 640 - top - 24 : top;
-  return { under, room: room > 0 && room <= side };
+  const { side, room } = placeHint(at(top, wanted));
+  const most = side === "under" ? 640 - top - 24 : top;
+  return { side, room: room > 0 && room <= most };
 };
 
-test("Help over the name where it fits, also with more room under it", () => {
-  expect(placed(200, 100)).toEqual({ under: false, room: true });
+test("Help beside its button when there is room beside it", () => {
+  expect(placeHint(at(200, 100, 520)).side).toBe("beside");
 });
 
-test("Help under the name when it does not fit over it and there is more room there", () => {
-  expect(placed(40, 100)).toEqual({ under: true, room: true });
+test("Help under the field where it fits, also with more room over it", () => {
+  expect(placed(400, 100)).toEqual({ side: "under", room: true });
 });
 
-test("Help over the name when it fits on neither side and there is more room over it", () => {
-  expect(placed(500, 900)).toEqual({ under: false, room: true });
+test("Help under the field when it does not fit over it and there is more room there", () => {
+  expect(placed(40, 100)).toEqual({ side: "under", room: true });
+});
+
+test("Help over the field when there is none under it", () => {
+  expect(placed(500, 200)).toEqual({ side: "over", room: true });
+});
+
+test("Help over the field when it fits on neither side and there is more room over it", () => {
+  expect(placed(500, 900)).toEqual({ side: "over", room: true });
 });

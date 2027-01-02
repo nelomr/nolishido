@@ -16,6 +16,8 @@ test("What the package exports", () => {
     "FieldRow",
     "FieldsBlock",
     "LoadNotice",
+    "NamedValue",
+    "PageFoot",
     "RadioList",
     "ScreenHeader",
     "SelectField",

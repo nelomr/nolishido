@@ -5,7 +5,7 @@
 // What the types that the package publishes ask of an app: the declarations are written as the build
 // writes them, and read from the entry to each one that they take.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,8 +48,46 @@ const followed = (folder: string): { read: string[]; packages: string[] } => {
   };
 };
 
+const CONSUMER = 'import { FieldGrid } from "./index";\nexport const used = FieldGrid;\n';
+
+/** What an editor shows of the `FieldGrid` that an app imports: struck through, and what it says. */
+const shownInAnEditor = (folder: string): { struck: boolean; says: string } => {
+  const consumer = join(folder, "consumer.ts");
+  writeFileSync(consumer, CONSUMER);
+  const service = ts.createLanguageService({
+    getCompilationSettings: () => ({
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
+    }),
+    getScriptFileNames: () => [consumer],
+    getScriptVersion: () => "0",
+    getScriptSnapshot: (file) => {
+      const text = ts.sys.readFile(file);
+      return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+    },
+    getCurrentDirectory: () => folder,
+    getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
+    fileExists: (file) => ts.sys.fileExists(file),
+    readFile: (file) => ts.sys.readFile(file),
+  });
+  const tags = service.getQuickInfoAtPosition(consumer, CONSUMER.lastIndexOf("FieldGrid"))?.tags;
+  return {
+    struck: service
+      .getSuggestionDiagnostics(consumer)
+      .some(({ reportsDeprecated }) => reportsDeprecated !== undefined),
+    says: (tags ?? [])
+      .filter(({ name }) => name === "deprecated")
+      .map(({ text }) => ts.displayPartsToString(text))
+      .join(" "),
+  };
+};
+
+interface Published extends ReturnType<typeof followed> {
+  readonly fieldGrid: ReturnType<typeof shownInAnEditor>;
+}
+
 /** Written once, outside the test, so that its time limit is not spent on it; and not into `dist`. */
-const writtenAndFollowed = (): ReturnType<typeof followed> => {
+const writtenAndFollowed = (): Published => {
   const folder = mkdtempSync(join(tmpdir(), "ui-declarations-"));
   try {
     execFileSync(
@@ -57,7 +95,7 @@ const writtenAndFollowed = (): ReturnType<typeof followed> => {
       ["exec", "vue-tsc", "-p", "tsconfig.declarations.json", "--outDir", folder],
       { cwd: PACKAGE, encoding: "utf8" },
     );
-    return followed(folder);
+    return { ...followed(folder), fieldGrid: shownInAnEditor(folder) };
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
@@ -77,4 +115,13 @@ test("Types of another package stay inside", () => {
     ofTheTable: OF_THE_TABLE.filter((file) => PUBLISHED.read.includes(file)),
     packages: PUBLISHED.packages,
   }).toEqual({ ofTheTable: OF_THE_TABLE, packages: ["vue"] });
+});
+
+test("Field grid in an editor", () => {
+  const { struck, says } = PUBLISHED.fieldGrid;
+
+  expect({ struck, namesTheRow: says.includes("FieldRow") }).toEqual({
+    struck: true,
+    namesTheRow: true,
+  });
 });

@@ -7,16 +7,15 @@ import { readFileSync } from "node:fs";
 
 import { expect, test } from "vite-plus/test";
 
+import { elementsIn, readMarkup } from "../../../../packages/core/ui/tests/rendered-markup.ts";
+
 const PAGE = new URL("../index.html", import.meta.url);
 
-/** The `content` of every colour scheme declaration of the page. */
-const declaredColourSchemes = (): (string | undefined)[] => {
-  const page = readFileSync(PAGE, "utf8").replaceAll(/<!--[\s\S]*?-->/g, "");
-  return [...page.matchAll(/<meta\b[^>]*>/gi)]
-    .map(([tag]) => tag)
-    .filter((tag) => /\bname\s*=\s*["']color-scheme["']/i.test(tag))
-    .map((tag) => /\bcontent\s*=\s*["']([^"']*)["']/i.exec(tag)?.[1]);
-};
+/** The `content` of every colour scheme declaration of the page. A page tells no case in its names. */
+const declaredColourSchemes = (): (string | undefined)[] =>
+  elementsIn(readMarkup(readFileSync(PAGE, "utf8").toLowerCase()))
+    .filter(({ tag, attributes }) => tag === "meta" && attributes.get("name") === "color-scheme")
+    .map(({ attributes }) => attributes.get("content"));
 
 test("Window of each app", () => {
   expect(declaredColourSchemes()).toEqual(["light"]);

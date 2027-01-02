@@ -9,6 +9,8 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite-plus";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 
+import { elementsIn, readMarkup } from "../../../../packages/core/ui/tests/rendered-markup.ts";
+
 const SHELL = fileURLToPath(new URL("../", import.meta.url));
 const TOKENS = new URL("../../../../packages/core/ui/src/styles/tokens.css", import.meta.url);
 
@@ -70,7 +72,16 @@ test("App builds with the package", () => {
   }).toEqual({ missingTokens: [], componentsWithStyles: true, componentsWithoutTheirStyles: [] });
 });
 
-/** A `style` element or attribute written in a page or in a piece of markup of a script. */
+/**
+ * Whether a page has a `style` element or attribute. A page tells no case in its names. A `template`
+ * counts as one, because what it holds is not read.
+ */
+const hasStyle = (page: string): boolean =>
+  elementsIn(readMarkup(page.toLowerCase())).some(
+    ({ tag, attributes }) => tag === "style" || tag === "template" || attributes.has("style"),
+  );
+
+/** A `style` element or attribute written in a piece of markup of a script. */
 const WRITTEN_STYLE = /<style[\s>/]|<[a-z][^<>]*\sstyle\s*=/i;
 /** A script that makes a style element or a stylesheet of its own. */
 const SCRIPTED_STYLE = /createElement\(\s*["'`]style["'`]|new CSSStyleSheet\b/;
@@ -78,7 +89,7 @@ const SCRIPTED_STYLE = /createElement\(\s*["'`]style["'`]|new CSSStyleSheet\b/;
 test("Built app has its styles in files", () => {
   const pages = filesEndingIn(".html").map(([name, page]) => ({
     name,
-    stylesInThePage: WRITTEN_STYLE.test(page.replaceAll(/<!--[\s\S]*?-->/g, "")),
+    stylesInThePage: hasStyle(page),
   }));
   const scriptsThatBringStyles = filesEndingIn(".js")
     .filter(([, code]) => WRITTEN_STYLE.test(code) || SCRIPTED_STYLE.test(code))

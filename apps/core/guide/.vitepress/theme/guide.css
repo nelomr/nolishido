@@ -65,11 +65,10 @@
   --guide-title-weight: var(--weight-strong);
   --guide-example-frame: var(--color-ground);
 
-  /* a block of code: its ground, the button under the pointer, the ring, the shade of what goes on, and its words */
+  /* a block of code: its ground, the button under the pointer, the ring, and its words */
   --guide-code-ground: var(--color-ground);
   --guide-code-press: var(--color-shell);
   --guide-code-focus: var(--color-accent);
-  --guide-code-shade: var(--color-rule);
   --guide-code-ink: var(--color-ink);
   --guide-code-name: var(--color-ink);
   --guide-code-value: var(--color-accent);
@@ -228,8 +227,10 @@ body .VPLocalSearchBox :focus-visible {
   gap: var(--space-0-5);
 }
 
-.VPSidebar .VPSidebarItem.is-link > .item > .link > .text,
-.VPSidebar .VPSidebarItem.is-link > .item > .link:hover > .text {
+/* The theme colours the words under the pointer with six classes of its own: these name more, so that
+   the words keep their colour and only the ground changes. */
+.Layout .VPSidebar .nav .VPSidebarItem.is-link > .item > .link > .text,
+.Layout .VPSidebar .nav .VPSidebarItem.is-link > .item > .link:hover > .text {
   color: var(--color-sidebar-ink);
 }
 
@@ -241,8 +242,8 @@ body .VPLocalSearchBox :focus-visible {
   background: var(--color-surface);
 }
 
-.VPSidebar .VPSidebarItem.is-active.is-link > .item > .link > .text,
-.VPSidebar .VPSidebarItem.is-active.is-link > .item > .link:hover > .text {
+.Layout .VPSidebar .nav .VPSidebarItem.is-active.is-link > .item > .link > .text,
+.Layout .VPSidebar .nav .VPSidebarItem.is-active.is-link > .item > .link:hover > .text {
   color: var(--color-sidebar-active-ink);
 }
 
@@ -401,38 +402,37 @@ body .VPLocalSearchBox :focus-visible {
   border-radius: var(--radius-control);
 }
 
-/* ---- tables ---- */
+/* ---- what goes on ---- */
 
-/* The shade at the end says that the table, or the line of code, goes on. It goes when its end is reached. */
-.vp-doc table,
-.vp-doc [class*="language-"] pre {
-  background-image:
-    linear-gradient(to left, var(--guide-scroll-ground) 40%, transparent),
-    linear-gradient(to left, var(--guide-scroll-shade), transparent);
-  background-position: right;
-  background-repeat: no-repeat;
-  background-size:
-    3rem 100%,
-    0.5rem 100%;
-  background-attachment: local, scroll;
+/* A thin bar, always in sight and there only when something does go on: under code and tables, beside
+   the results of the search. macOS hides the bar of the system, and these rules keep it. */
+.vp-doc :is(table, pre)::-webkit-scrollbar,
+body .VPLocalSearchBox .results::-webkit-scrollbar {
+  width: 0.375rem;
+  height: 0.375rem;
 }
 
-/* The shade is not motion. The package turns every background attachment off with reduced motion, as
-   important rules of its layer, which only an important rule of an earlier layer wins over. */
-@media (prefers-reduced-motion: reduce) {
-  @layer nolishido.tokens {
-    .vp-doc table,
-    .vp-doc [class*="language-"] pre,
-    body .VPLocalSearchBox .results {
-      background-attachment: local, scroll !important;
-    }
+.vp-doc :is(table, pre)::-webkit-scrollbar-thumb,
+body .VPLocalSearchBox .results::-webkit-scrollbar-thumb {
+  border-radius: var(--radius-control);
+  background: var(--color-rule-strong);
+}
+
+/* Under code the bar begins and ends with the code, clear of the round corners. */
+.vp-doc pre::-webkit-scrollbar-track {
+  margin-inline: var(--space-4);
+}
+
+/* A browser that has the rules above drops them where the standard ones are set. */
+@supports not selector(::-webkit-scrollbar) {
+  .vp-doc :is(table, pre),
+  body .VPLocalSearchBox .results {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-rule-strong) transparent;
   }
 }
 
-.vp-doc table {
-  --guide-scroll-ground: var(--color-surface);
-  --guide-scroll-shade: var(--color-rule);
-}
+/* ---- tables ---- */
 
 .vp-doc tr,
 .vp-doc tr:nth-child(2n),
@@ -533,9 +533,6 @@ body .VPLocalSearchBox :focus-visible {
 }
 
 .vp-doc [class*="language-"] pre {
-  --guide-scroll-ground: var(--guide-code-ground);
-  --guide-scroll-shade: var(--guide-code-shade);
-
   padding-block: var(--space-4);
 }
 
@@ -715,21 +712,7 @@ body .VPLocalSearchBox .search-input::placeholder {
   color: var(--color-ink-3);
 }
 
-/* The same sign at the bottom of the results when the list goes on. Each result lets it be seen. */
-body .VPLocalSearchBox .results {
-  background-image:
-    linear-gradient(to top, var(--color-surface) 40%, transparent),
-    linear-gradient(to top, var(--color-rule), transparent);
-  background-position: bottom;
-  background-repeat: no-repeat;
-  background-size:
-    100% 3rem,
-    100% 0.5rem;
-  background-attachment: local, scroll;
-}
-
 body .VPLocalSearchBox .result {
-  background: transparent;
   line-height: var(--leading-ui);
 }
 
@@ -833,6 +816,33 @@ body .VPLocalSearchBox .no-results {
 @media (min-width: 60rem) {
   .VPContent .NotFound,
   .Layout .VPFooter:not(.has-sidebar) {
-    padding-inline: max(2rem, (100% - var(--vp-layout-max-width)) / 2 + 2rem);
+    padding-inline: 2rem;
+  }
+}
+
+/* ---- a wide window ---- */
+
+/* Past the width of the theme the menu and the bar stay at the edges of the window. The text with its
+   outline stays in the middle of what is left beside the menu, and the search moves with it. */
+@media (min-width: 90rem) {
+  .Layout .VPSidebar {
+    width: var(--vp-sidebar-width);
+    padding-inline-start: 2rem;
+  }
+
+  .Layout .VPNavBar.has-sidebar {
+    --vp-nav-col-offset: var(--vp-sidebar-width);
+  }
+
+  .Layout .VPNavBar .container {
+    max-width: none;
+  }
+
+  /* What holds the search is narrower than the window by the name and the sides of the bar. */
+  .Layout .VPNavBar.has-sidebar .search {
+    margin-inline-start: calc(
+      var(--guide-gutter) - 2rem +
+        max(0px, (100% + var(--vp-sidebar-width) + 2rem - var(--vp-layout-max-width)) / 2)
+    );
   }
 }

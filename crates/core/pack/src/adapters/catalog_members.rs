@@ -13,45 +13,15 @@ use nolishido_trust::JsonObject;
 
 use super::catalog_json::{
     BlockDto, CatalogDto, InputDto, KindDto, LanguageTextDto, LanguageTextsDto, ProfileDto,
-    RuleDto, ScopeDto, SendDto, TypeDto, ValueDto,
+    RuleDto, ScopeDto, SendDto, TypeDto, UnitDto, ValueDto,
 };
+use super::later_members::{LaterMembers, later_members};
 use super::unique_name_map::UniqueNameMap;
 use crate::domain::{
-    AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, ChoiceValues, InputKind,
-    KindForm, LanguageText, LanguageTexts, MemberPointer, Mode, NameTable, Profile, QuestionType,
-    RefusalRule, RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic, TypeInput,
-    ValueFormat, ValuePattern, ValueSplit, WireParameter,
-};
-
-/// The members that only some schemas have, by the object that takes them.
-struct LaterMembers {
-    question_type: &'static [&'static str],
-    input: &'static [&'static str],
-    /// Those of a value of a block; a value inside a group takes none.
-    block_value: &'static [&'static str],
-}
-
-/// Schema 1, which has none of them.
-const NO_LATER_MEMBERS: LaterMembers = LaterMembers {
-    question_type: &[],
-    input: &[],
-    block_value: &[],
-};
-
-/// The first `catalog_schema` with [`MEMBERS_OF_SCHEMA_2`].
-const FIRST_SCHEMA_WITH_LATER_MEMBERS: u64 = 2;
-
-/// What schema 2 adds: the members that say how to read a question and the texts that say more to people.
-const MEMBERS_OF_SCHEMA_2: LaterMembers = LaterMembers {
-    question_type: &["by_order"],
-    input: &[
-        "marks",
-        "only_marked",
-        "not_beside",
-        "when_left_out",
-        "counts",
-    ],
-    block_value: &["label"],
+    AmountUnit, AnswerBlock, BlockRows, CatalogError, CatalogFault, CatalogParts, ChoiceValues,
+    InputKind, KindForm, LanguageText, LanguageTexts, MemberPointer, Mode, NameTable, Profile,
+    QuestionType, RefusalRule, RequestPart, RowsFrom, Scope, Template, TemplateValue, Topic,
+    TypeInput, ValueFormat, ValuePattern, ValueSplit, WireParameter,
 };
 
 /// The highest `min` and `max` of an integer kind: the last integer every JSON reader keeps exact.
@@ -79,18 +49,16 @@ type Checked<T> = Result<T, CatalogError>;
 /// out of its range.
 pub(super) fn catalog_parts(dto: CatalogDto) -> Checked<CatalogParts> {
     let root = MemberPointer::Catalog;
-    let later = if dto.catalog_schema >= FIRST_SCHEMA_WITH_LATER_MEMBERS {
-        &MEMBERS_OF_SCHEMA_2
-    } else {
-        &NO_LATER_MEMBERS
-    };
+    let later = later_members(dto.catalog_schema);
     Ok(CatalogParts {
         languages: dto.languages,
         words: language_text_map(dto.words),
         tables: dto
             .tables
             .map_or_else(BTreeMap::new, |tables| values_of(tables, language_text_map)),
-        kinds: map_of(&root.member("kinds"), dto.kinds, kind)?,
+        kinds: map_of(&root.member("kinds"), dto.kinds, |at, dto| {
+            kind(at, dto, later)
+        })?,
         scopes: optional_list(&root.member("scopes"), dto.scopes, scope)?,
         topics: filled_list(&root.member("topics"), dto.topics, |_, topic| {
             Ok(Topic {
@@ -124,7 +92,9 @@ fn profile(at: &MemberPointer<'_>, dto: ProfileDto) -> Checked<Profile> {
     })
 }
 
-fn kind(at: &MemberPointer<'_>, dto: KindDto) -> Checked<InputKind> {
+/// A kind that takes the members `later` of those that only some schemas have.
+fn kind(at: &MemberPointer<'_>, dto: KindDto, later: &LaterMembers) -> Checked<InputKind> {
+    require_own_members(at, &[("help", dto.help.is_some())], later.kind)?;
     let given = [
         ("pattern", dto.pattern.is_some()),
         ("values", dto.values.is_some()),
@@ -160,6 +130,7 @@ fn kind(at: &MemberPointer<'_>, dto: KindDto) -> Checked<InputKind> {
     Ok(InputKind {
         form,
         hint: language_text(dto.hint),
+        help: dto.help.map(language_text),
         example: dto.example,
         aliases: dto
             .aliases
@@ -232,12 +203,16 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, later: &LaterMembers) -> Ch
         ("not_beside", dto.not_beside.is_some()),
         ("when_left_out", dto.when_left_out.is_some()),
         ("counts", dto.counts.is_some()),
+        ("help", dto.help.is_some()),
+        ("units", dto.units.is_some()),
     ];
     require_own_members(at, &given, later.input)?;
     require(
         dto.when_left_out.is_none() || !dto.required,
         &at.member("when_left_out"),
     )?;
+    let units_at = at.member("units");
+    require(dto.units.is_none() || dto.counts.is_some(), &units_at)?;
     let send_at = at.member("send");
     Ok(TypeInput {
         name: dto.name,
@@ -254,7 +229,30 @@ fn type_input(at: &MemberPointer<'_>, dto: InputDto, later: &LaterMembers) -> Ch
         not_beside: aid_words(&at.member("not_beside"), dto.not_beside)?,
         when_left_out: dto.when_left_out.map(language_text),
         counts: dto.counts,
+        help: dto.help.map(language_text),
+        units: amount_units(&units_at, dto.units)?,
     })
+}
+
+/// The units of an amount, which can be left out. Only the last one may be for whatever is counted: no value
+/// would reach those after it.
+fn amount_units(
+    at: &MemberPointer<'_>,
+    dtos: Option<Vec<JsonObject<UnitDto>>>,
+) -> Checked<Vec<AmountUnit>> {
+    let units = optional_list(at, dtos, |_, unit| {
+        Ok(AmountUnit {
+            of: unit.of,
+            name: language_text(unit.name),
+        })
+    })?;
+    if let Some((_, before_the_last)) = units.split_last() {
+        before_the_last
+            .iter()
+            .enumerate()
+            .try_for_each(|(index, unit)| require(unit.of.is_some(), &at.entry(index)))?;
+    }
+    Ok(units)
 }
 
 /// The words of a reading aid that can be left out. A language may have none, but not all of them; an aid

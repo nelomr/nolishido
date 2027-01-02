@@ -3,8 +3,8 @@
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
 //! Requirement "Members of schema 2 in schema 1": what an amount counts and the inputs that the order
-//! fills are refused in schema 1, and both are read from a checked catalog as they were written, as is what
-//! is taken when an input is left out.
+//! fills are refused in schema 1, and both are read from a checked catalog of schema 2 or 3 as they were
+//! written, as is what is taken when an input is left out.
 
 use nolishido_pack::{Catalog, QuestionType, TypeInput, parse_catalog};
 use serde_json::{Value, json};
@@ -39,10 +39,10 @@ fn say_what_the_order_fills(catalog: &mut Value) {
     catalog["types"][0]["by_order"] = json!(["item", "shelf"]);
 }
 
-/// Makes the minimal catalog one of schema 2 in English and French, with a question type that has the three
+/// Makes the minimal catalog one of `schema` in English and French, with a question type that has the three
 /// members and another that has none.
-fn take_the_three_members(catalog: &mut Value) {
-    catalog["catalog_schema"] = json!(2);
+fn take_the_three_members(catalog: &mut Value, schema: u64) {
+    catalog["catalog_schema"] = json!(schema);
     take_four_inputs(catalog);
     declare_languages(catalog, &["en", "fr"]);
     let mut other_type = catalog["types"][0].clone();
@@ -80,29 +80,33 @@ fn catalog_of_schema_1(edit: fn(&mut Value)) -> Result<String, serde_json::Error
 
 #[test]
 fn each_member_in_each_schema() {
-    let with_the_three =
-        minimal_catalog_with(take_the_three_members).expect("the minimal catalog is JSON");
-    let read = parse_catalog(with_the_three.as_bytes())
-        .map(|catalog| read_members(&catalog))
-        .map_err(|error| (error.code(), error.at()));
+    for schema in [2, 3] {
+        let with_the_three =
+            minimal_catalog_with(|catalog| take_the_three_members(catalog, schema))
+                .expect("the minimal catalog is JSON");
+        let read = parse_catalog(with_the_three.as_bytes())
+            .map(|catalog| read_members(&catalog))
+            .map_err(|error| (error.code(), error.at()));
 
-    assert_eq!(
-        read,
-        Ok(json!([
-            {
-                "by_order": ["item", "shelf"],
-                "counts": [null, null, "item", null],
-                "when_left_out": [
-                    [null, null], [null, null], [null, null], ["Every copy", "Tous les exemplaires"]
-                ]
-            },
-            {
-                "by_order": [],
-                "counts": [null, null, null, null],
-                "when_left_out": [[null, null], [null, null], [null, null], [null, null]]
-            }
-        ]))
-    );
+        assert_eq!(
+            read,
+            Ok(json!([
+                {
+                    "by_order": ["item", "shelf"],
+                    "counts": [null, null, "item", null],
+                    "when_left_out": [
+                        [null, null], [null, null], [null, null], ["Every copy", "Tous les exemplaires"]
+                    ]
+                },
+                {
+                    "by_order": [],
+                    "counts": [null, null, null, null],
+                    "when_left_out": [[null, null], [null, null], [null, null], [null, null]]
+                }
+            ])),
+            "schema {schema}"
+        );
+    }
     for (catalog, place) in [
         (
             catalog_of_schema_1(say_what_copies_count),

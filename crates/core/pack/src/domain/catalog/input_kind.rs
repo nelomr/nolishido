@@ -17,6 +17,8 @@ const LONGEST_VALUE: usize = 1_024;
 pub(crate) struct InputKind {
     pub(crate) form: KindForm,
     pub(crate) hint: LanguageText,
+    /// More about a value, for who asks to read it.
+    pub(crate) help: Option<LanguageText>,
     pub(crate) example: Option<String>,
     /// The value each alias name stands for.
     pub(crate) aliases: BTreeMap<String, String>,

@@ -2,7 +2,7 @@
 // This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.
 // If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-//! Requirement "Catalog schema version": `catalog_schema` is the integer 1 or 2, judged before any other
+//! Requirement "Catalog schema version": `catalog_schema` is the integer 1, 2 or 3, judged before any other
 //! member.
 
 use serde_json::json;
@@ -36,10 +36,12 @@ fn sample_catalog_is_accepted() {
 
 #[test]
 fn same_catalog_in_both_schemas() {
-    let schema_2 = sample_catalog_with(|catalog| catalog["catalog_schema"] = json!(2))
-        .expect("the sample catalog is JSON");
+    let [schema_2, schema_3] = [2, 3].map(|schema| {
+        sample_catalog_with(|catalog| catalog["catalog_schema"] = json!(schema))
+            .expect("the sample catalog is JSON")
+    });
 
-    for (schema, catalog) in [(1, SAMPLE_CATALOG), (2, &schema_2)] {
+    for (schema, catalog) in [(1, SAMPLE_CATALOG), (2, &schema_2), (3, &schema_3)] {
         assert_eq!(
             answer_and_request(catalog),
             Ok((
@@ -58,7 +60,7 @@ fn same_catalog_in_both_schemas() {
 #[test]
 fn unknown_catalog_schema_is_refused() {
     let later_schema = minimal_catalog_with(|catalog| {
-        catalog["catalog_schema"] = json!(3);
+        catalog["catalog_schema"] = json!(4);
         catalog["seasons"] = json!(["summer"]);
     })
     .expect("the minimal catalog is JSON");
@@ -66,7 +68,7 @@ fn unknown_catalog_schema_is_refused() {
         .expect("the minimal catalog is JSON");
 
     for (case, catalog) in [
-        ("schema 3 with a member schema 2 lacks", later_schema),
+        ("schema 4 with a member schema 3 lacks", later_schema),
         ("schema -1", negative_schema),
     ] {
         assert_eq!(

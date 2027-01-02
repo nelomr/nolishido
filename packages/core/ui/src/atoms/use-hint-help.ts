@@ -14,6 +14,8 @@ export interface HintHelp {
   /** Closes it when the focus goes out of the element that holds the button and what it opened. */
   readonly left: (event: FocusEvent) => void;
   readonly keyed: (event: KeyboardEvent) => void;
+  /** Keeps it open as a press does, once the focus is inside what was opened. */
+  readonly used: () => void;
 }
 
 /** How long a pointer rests before it opens, and how long it is gone before it closes. */
@@ -96,18 +98,16 @@ const useShown = (
   return shown;
 };
 
-/** The state of what a button opens over the page: whether it is open, and what closes it. */
-export const useHintHelp: (
-  button: Readonly<Ref<HTMLElement | null>>,
-  box: Readonly<Ref<HTMLElement | null>>,
-  kind: () => HintKind,
-) => HintHelp = (button, box, kind) => {
-  const shown = useShown(button, box, kind);
-  const { open } = shown;
-
-  const keyed = (event: KeyboardEvent): void => {
+/** What the keys do with an open one: Escape closes it, and the arrows scroll it. */
+const keysOf =
+  (
+    shown: Shown,
+    button: Readonly<Ref<HTMLElement | null>>,
+    box: Readonly<Ref<HTMLElement | null>>,
+  ): HintHelp["keyed"] =>
+  (event) => {
     const step = STEPS.get(event.key);
-    if (!open.value || (step === undefined && event.key !== "Escape")) {
+    if (!shown.open.value || (step === undefined && event.key !== "Escape")) {
       return;
     }
     event.preventDefault();
@@ -117,16 +117,26 @@ export const useHintHelp: (
     }
     // It goes no further, so that what is around the field stays open.
     event.stopPropagation();
-    button.value?.focus();
+    // The button was in sight when it was used, so the page does not move for it.
+    button.value?.focus({ preventScroll: true });
     shown.close();
   };
+
+/** The state of what a button opens over the page: whether it is open, and what closes it. */
+export const useHintHelp: (
+  button: Readonly<Ref<HTMLElement | null>>,
+  box: Readonly<Ref<HTMLElement | null>>,
+  kind: () => HintKind,
+) => HintHelp = (button, box, kind) => {
+  const shown = useShown(button, box, kind);
+  const { open } = shown;
 
   return {
     open: readonly(open),
     toggle: () => {
       // A press from a script or in WebKit gives no focus by itself, and the help closes when the
       // focus leaves.
-      button.value?.focus();
+      button.value?.focus({ preventScroll: true });
       shown.stop();
       if (!open.value) {
         shown.show(true);
@@ -162,6 +172,10 @@ export const useHintHelp: (
         shown.close();
       }
     },
-    keyed,
+    keyed: keysOf(shown, button, box),
+    used: () => {
+      shown.stop();
+      shown.pinned = true;
+    },
   };
 };

@@ -364,3 +364,92 @@ test("Name opens and closes as a hint does", async () => {
     pressedElsewhere: "closed",
   });
 });
+
+test("Value in use when the pointer leaves", async () => {
+  await page.viewport(800, 600);
+  /**
+   * In a page of its own: the value is opened by the pointer with the focus in its name, used, left by
+   * the pointer for a second, and then something else is pressed.
+   */
+  const leftAfter = async (use: (copy: HTMLElement) => Promise<unknown>) => {
+    const host = await inPage(
+      () => [named(), h("p", { style: { marginTop: "200px" } }, "Opening hours")],
+      { width: "600px" },
+    );
+    const { button, box } = partsIn(host);
+    button.focus();
+    await userEvent.hover(button);
+    await passes(120);
+    const byThePointer = stateOf(button, box);
+    window.getSelection()?.removeAllRanges();
+    const copy = copyIn(box);
+
+    await use(copy);
+    await userEvent.unhover(copy);
+    await passes(1000);
+    const left = {
+      state: stateOf(button, box),
+      onCopy: document.activeElement === copy,
+      selected: window.getSelection()?.toString().trim(),
+    };
+    await userEvent.click(one("p", HTMLParagraphElement, host));
+    await passes(0);
+    return { byThePointer, ...left, afterAPressElsewhere: stateOf(button, box) };
+  };
+
+  const tabbed = await leftAfter(() => userEvent.tab());
+  const pressed = await leftAfter(async (copy) => {
+    // Set once the page has been used, since what drives it can put a clipboard of its own.
+    vi.spyOn(navigator.clipboard, "writeText").mockImplementation(() =>
+      Promise.reject(new DOMException("Refused", "NotAllowedError")),
+    );
+    await userEvent.click(copy);
+    await passes(0);
+  });
+
+  const kept = { byThePointer: "open", state: "open", afterAPressElsewhere: "closed" };
+  // Only the walk with Tab asks where the focus is: a press gives a button none in every engine.
+  expect({ tabbed, pressed: { ...pressed, onCopy: undefined } }).toEqual({
+    tabbed: { ...kept, selected: "", onCopy: true },
+    pressed: { ...kept, selected: VALUE },
+  });
+});
+
+/** A line long enough for the whole of what is open to be higher than the room under a tall row. */
+const LONG_LINE =
+  "The library calls it “Atlas”, and the archive of the city lists it by that name. " +
+  "The catalogue of the branch on the second floor keeps it under the same name.";
+
+test("Name in a very tall row", async () => {
+  await page.viewport(800, 400);
+  const names = Array.from({ length: 12 }, (_, index) =>
+    h("div", h(NamedValue, propsOf(`Atlas ${index + 1}`, VALUE), { default: () => LONG_LINE })),
+  );
+  const tall = () => h("div", { style: { height: "242px" } }, names);
+  const host = await inPage(() => h("dl", h(FieldRow, { label: "Shelf" }, { default: tall })), {
+    width: "700px",
+  });
+  expect(every("button[aria-expanded]", host)).toHaveLength(12);
+  const sixth = nth("button[aria-expanded]", 5);
+  const box = one(`#${CSS.escape(sixth.getAttribute("aria-controls") ?? "")}`, HTMLElement, host);
+
+  await userEvent.click(sixth);
+  await passes(0);
+
+  const [bounds, row] = [box, nth(".field-row", 0)].map((part) => part.getBoundingClientRect());
+  const high = box.scrollHeight;
+  expect({
+    rowHeight: Math.round(row?.height ?? 0),
+    // It fits neither over the row, at the top of the window, nor under it.
+    fitsByItsRow: (row?.bottom ?? 0) + high <= document.documentElement.clientHeight,
+    state: stateOf(sixth, box),
+    whole: isInWindow(box) && high <= box.clientHeight,
+    underThatName: Math.round((bounds?.top ?? 0) - sixth.getBoundingClientRect().bottom),
+  }).toEqual({
+    rowHeight: 250,
+    fitsByItsRow: false,
+    state: "open",
+    whole: true,
+    underThatName: 4,
+  });
+});

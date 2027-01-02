@@ -15,13 +15,15 @@ defineOptions({ inheritAttrs: false });
 const props = defineProps<{
   /** The text in the field; use it with `v-model`. */
   modelValue: string;
-  /** The name of the field, seen over it. A field needs this or `labelledBy`. */
+  /** The name of the field, seen over it. A field needs this, `labelledBy` or the `labelFor` of its
+   * row. */
   label?: string | undefined;
   /** The language of the label, when it is data in another one. */
   labelLang?: string | undefined;
   /** Words of the app after the label, such as that the field can be left empty; part of its name. */
   labelAfter?: string | undefined;
-  /** The id of an element on the screen that names the field, and wins over `label`. A field needs one. */
+  /** The id of an element on the screen that names the field, and wins over `label`. It also describes
+   * the button of the help, so a field with a help in a row needs it also with `labelFor`. */
   labelledBy?: string | undefined;
   /** What the value is counted in, seen after the field. */
   unit?: string | undefined;

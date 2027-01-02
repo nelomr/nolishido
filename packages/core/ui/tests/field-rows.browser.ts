@@ -320,3 +320,25 @@ test("Words of the app after the name of a row", async () => {
     .element(one("input", HTMLInputElement, host))
     .toHaveAccessibleName(named.label + " (optional)");
 });
+
+test("Name at the height of its field", async () => {
+  await page.viewport(1200, 600);
+  const field = ({ labelId }: { labelId: string }) =>
+    h(TextInput, { modelValue: "Maps", labelledBy: labelId });
+  const host = await inPage(() => h("dl", h(FieldRow, { label: "Shelf" }, { default: field })), {
+    width: "60rem",
+  });
+  /** How far the middle of the name is from that of the field. */
+  const apart = (): string => {
+    const middle = ({ top, height }: DOMRect): number => top + height / 2;
+    const name = wordsOf(one("dt bdi", HTMLElement, host));
+    const off = middle(name) - middle(boxOf("input", host));
+    return Math.abs(off) <= 1 ? "1 px at most" : `${off.toFixed(1)} px`;
+  };
+
+  const asItIs = apart();
+  appStyleFirst(":root { font-size: 200%; }");
+  const larger = apart();
+
+  expect({ asItIs, larger }).toEqual({ asItIs: "1 px at most", larger: "1 px at most" });
+});

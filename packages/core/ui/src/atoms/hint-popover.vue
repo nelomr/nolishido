@@ -32,7 +32,7 @@ defineSlots<{
 
 const button = useTemplateRef<HTMLButtonElement>("button");
 const box = useTemplateRef<HTMLElement>("box");
-const { open, toggle, entered, gone, left, keyed } = useHintHelp(button, box, () => ({
+const { open, toggle, entered, gone, left, keyed, used } = useHintHelp(button, box, () => ({
   beside: props.beside === true,
   fills: props.kind !== "value",
 }));
@@ -65,7 +65,17 @@ defineExpose({
     >
       <slot name="trigger"><AppIcon name="info" :size="16" /></slot>
     </button>
-    <span :id="boxId" ref="box" class="hint-popover__box" tabindex="-1" :hidden="!open">
+    <!-- The mark tells the foot of a page that the focus here moves nothing. A press or a selection
+         here brings the focus, and what is in use stays open. -->
+    <span
+      :id="boxId"
+      ref="box"
+      class="hint-popover__box"
+      tabindex="-1"
+      :hidden="!open"
+      data-hint-box
+      @focusin="used"
+    >
       <slot />
     </span>
   </span>

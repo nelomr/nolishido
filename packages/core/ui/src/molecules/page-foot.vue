@@ -5,6 +5,8 @@
 -->
 
 <script setup lang="ts">
+import { useTemplateRef, watch } from "vue";
+
 import AppIcon from "../atoms/app-icon.vue";
 import { useMoreBelow } from "./use-more-below.ts";
 
@@ -19,12 +21,29 @@ defineSlots<{
 }>();
 
 const { left, goOn } = useMoreBelow();
+
+const foot = useTemplateRef<HTMLElement>("foot");
+const more = useTemplateRef<HTMLElement>("more");
+// Runs before the button is hidden, which would lose the focus. It goes to the foot and not to a
+// button of the app, which one more Enter would press.
+watch(left, (some) => {
+  if (!some && document.activeElement === more.value) {
+    foot.value?.focus({ preventScroll: true });
+  }
+});
 </script>
 
 <template>
-  <div class="page-foot" :class="{ 'page-foot--over': left }" data-page-foot>
+  <div
+    ref="foot"
+    class="page-foot"
+    :class="{ 'page-foot--over': left }"
+    tabindex="-1"
+    data-page-foot
+  >
     <div class="page-foot__content"><slot /></div>
     <button
+      ref="more"
       class="page-foot__more"
       :class="{ 'page-foot__more--none': !left }"
       type="button"
@@ -47,6 +66,11 @@ const { left, goOn } = useMoreBelow();
     padding-block: var(--space-3);
     border-block-start: var(--border-hair) solid var(--color-rule);
     background: var(--color-surface);
+  }
+
+  /* It takes the focus only so as not to lose it. */
+  .page-foot:focus-visible {
+    outline: none;
   }
 
   .page-foot__content {
@@ -116,9 +140,10 @@ const { left, goOn } = useMoreBelow();
       pointer-events: none;
     }
 
-    /* What gets the focus is brought over the foot, not under it. */
-    :global(html:has(.page-foot)) {
-      scroll-padding-block-end: 7rem;
+    /* What gets the focus is brought over the foot, not under it. What is in the foot, or opened
+       over the page, is in sight already, and the page would move for it. */
+    :global(html:has(.page-foot):not(:has(:is(.page-foot, [data-hint-box]):focus-within))) {
+      scroll-padding-block-end: var(--page-foot-room);
     }
   }
 }

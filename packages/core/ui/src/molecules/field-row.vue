@@ -73,6 +73,8 @@ const labelId = `${useId()}-label`;
     --field-row-pad: calc((var(--field-row-step) - 1lh) / 2);
     /* What a box or a button takes over one line, over and under it, so that no row grows. */
     --field-row-bleed: calc((1lh - var(--control-height)) / 2 + 0 * var(--field-row-step));
+    /* Nothing with a step, where the box takes the room of one line. */
+    --field-row-name-drop: calc(0 * var(--field-row-step));
 
     display: grid;
     grid-template-columns:
@@ -127,6 +129,19 @@ const labelId = `${useId()}-label`;
   .field-row__machine {
     font-family: var(--font-mono);
     font-size: var(--text-xs);
+  }
+
+  /* Beside a field with no step, the name comes down to the middle of the box, which is as high as a
+     control or as its line with its edges, whichever is more. */
+  @container (width >= 28rem) {
+    .field-row:has(> dd [data-hint-anchor]) > .field-row__label {
+      --field-row-box: max(
+        var(--control-height),
+        var(--text-md) * var(--leading-ui) + 2 * var(--border-hair)
+      );
+
+      padding-top: var(--field-row-name-drop, calc((var(--field-row-box) - 1lh) / 2));
+    }
   }
 
   /* In a narrow row the value goes under the label. */

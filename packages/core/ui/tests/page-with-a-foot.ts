@@ -13,23 +13,28 @@ import { drawn, every, inPage } from "./in-page.ts";
 const ACTION = "Show the plan";
 export const MORE = "More below";
 
-export const footWith = (): VNode =>
+/** The foot, with what the app has over its button. */
+export const footWith = (...over: VNode[]): VNode =>
   h(
     PageFoot,
     { moreLabel: MORE },
-    { default: () => h(AppButton, { label: ACTION, variant: "primary" }) },
+    { default: () => [...over, h(AppButton, { label: ACTION, variant: "primary" })] },
   );
 
-/** A page whose foot comes after what is this high, in px. */
-export const longPage = async (height: Ref<number> = ref(1200)): Promise<HTMLElement> => {
+/** A page with what `render` gives and then its foot, with `over` in it, at its start. */
+export const pageWithAFoot = async (
+  render: () => VNode[],
+  over: () => VNode[] = () => [],
+): Promise<HTMLElement> => {
   window.scrollTo({ top: 0, behavior: "instant" });
-  const host = await inPage(() => [
-    h("div", { style: { height: `${height.value}px` } }),
-    footWith(),
-  ]);
+  const host = await inPage(() => [...render(), footWith(...over())]);
   await drawn();
   return host;
 };
+
+/** A page whose foot comes after what is this high, in px. */
+export const longPage = async (height: Ref<number> = ref(1200)): Promise<HTMLElement> =>
+  pageWithAFoot(() => [h("div", { style: { height: `${height.value}px` } })]);
 
 const nameOf = (button: Element): string =>
   button.getAttribute("aria-label") ?? button.textContent.trim();

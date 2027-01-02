@@ -131,12 +131,15 @@ Event: `update:modelValue`, with the new `string`, so `v-model` works. Exposed: 
 With `hintLabel` the hint is not under the field. A button of that name, after the label, shows it, and
 `hintLead` and `hintAfter` go with it; with neither `hint` nor `hintAfter` there is no button. The hint
 describes the field also while it is closed. A press, Enter or Space opens and closes it, and so does a
-pointer that rests on the button or leaves it, unless it was pressed. Escape, which then goes no further, a
-press elsewhere and a focus that leaves close it. One help is open at a time. It opens under the field, or
-over it when there is no room under, as wide as its words, 20rem and the width of the field at most, and
-scrolls inside itself when the window is short. In a narrow place, under the field, it takes the whole
-width. In no field or row, it keeps 16 px from the sides of the window. With `labelledBy` the button is after
-the field, and the help opens beside it when there is room. The sign of the button grows with the text.
+pointer that rests on the button or leaves it, unless it was pressed. What is in use stays open: after a
+press, a selection or the focus inside a help that the pointer opened, it closes as one that was pressed.
+Escape, which then goes no further, a press elsewhere and a focus that leaves close it. One help is open at a
+time. It opens under the field, or over it when there is no room under, and scrolls inside itself when the
+window is short. It is as wide as its words, up to 20rem and the width of the field. Under the field of a
+row, or of a place in no row, that is under 28rem wide, it takes the whole width of the field. In no field or
+row, it keeps 16 px from the sides of the window. With `labelledBy` the button is after the field, and the
+help opens beside it when there is room: from right to left, at the left of the button. The sign of the
+button grows with the text.
 
 The field is as wide as its place, up to 28rem, or 10rem with `size="short"`. A value longer than its
 field ends with an ellipsis while it is not being written in.
@@ -162,8 +165,10 @@ with parts of its own, such as a name in another language. The string has to car
 is what decides that something is said: with no `error`, the slot is not drawn and the field is not marked.
 The package puts no `bdi` around the slot, so isolate each name of data in it.
 
-A field needs `label` or `labelledBy`: with neither it has no name. `labelledBy` wins, and then no label is
-drawn. A press on the element it points at does not take the focus to the field, as a press on a label does.
+A field is named by `label`, by `labelledBy` or by the `labelFor` of its `FieldRow`: with none it has no
+name. `labelledBy` wins over `label`, and then no label is drawn. The button of a help is described by the
+label, or by `labelledBy`, which a field with a help in a row needs also when `labelFor` names it. A press on
+the element it points at does not take the focus to the field, as a press on a label does.
 
 Other attributes, such as `placeholder`, `name` or `class`, go to the `input`, and so does an `id` of the
 app, so that a label of the app can name the field. The field sets `dir`, `aria-invalid` and
@@ -244,7 +249,8 @@ A select with a list of its own, in which each option can have a line that says 
 | `labelBeside` | `boolean`                 | `false`  | The name before the control, or over it with no room |
 
 Event: `update:modelValue`, with the `id`, only when another option that can be chosen is picked. No
-method is exposed. It has no `disabled`, `hint` or `error`.
+method is exposed. It has no `disabled`, `hint` or `error`. Its list can open under the foot of a
+`PageFoot`.
 
 ```ts
 interface SelectOption {
@@ -526,8 +532,8 @@ the label. A row takes its width from its place, so the
 ### `NamedValue`
 
 A value that is known by a name, such as a long identifier. The name is a button that opens the whole value,
-a line of the app and a button that copies the value. It opens and closes as a help does. In no row or
-field, what it opens keeps 16 px from the sides of the window.
+a line of the app and a button that copies the value. It opens and closes as a help does, and what is in use
+stays open too. In no row or field, what it opens keeps 16 px from the sides of the window.
 
 | Prop          | Type     | Default  | Holds                                          |
 | ------------- | -------- | -------- | ---------------------------------------------- |
@@ -564,6 +570,10 @@ it. While something is left below, a button says so and scrolls half a window.
 The default slot holds what closes the page. It is for a page that scrolls with the window, and for one foot
 in it. In a window under 30rem high it does not stay. In a window under 34rem wide, its button shows only an
 arrow.
+
+What gets the focus is brought over the foot: `--page-foot-room`, 7rem, is kept for it at the foot of the
+window. For a foot that is higher, set the token on the root. An app gives this token and no
+`scroll-padding` of its own on `html`.
 
 ```vue
 <PageFoot more-label="More below">
@@ -1094,6 +1104,7 @@ with what each is for, is in
 | Select             | `--select-beside-min`                                      |
 | Rows of fields     | `--field-row-step`, `--field-row-name-width`               |
 | Lists of a text    | `--list-indent`, `--list-mark-size`, `--list-mark-clip`    |
+| Foot of a page     | `--page-foot-room`                                         |
 | Elevation          | `--elevation-1`, `--elevation-2`                           |
 | Lists              | `--layer-list`, `--list-height`                            |
 | Motion             | `--duration-state`, `--ease-state`                         |

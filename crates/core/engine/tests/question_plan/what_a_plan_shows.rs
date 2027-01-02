@@ -58,7 +58,7 @@ fn add_a_scope(manifest: &mut Value) {
 }
 
 /// Gives each English text of `member` one in `pt-BR`, which is the same after `PT `.
-fn add_portuguese(member: &mut Value) {
+pub fn add_portuguese(member: &mut Value) {
     match member {
         Value::Object(members) => {
             if let Some(english) = members.get("en").cloned() {

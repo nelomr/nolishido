@@ -36,7 +36,9 @@ pub(crate) fn require_every_language(catalog: &CatalogParts) -> Result<(), Catal
             ReadableText::Plain(text)
             | ReadableText::Template(text)
             | ReadableText::Label(text)
-            | ReadableText::WhenLeftOut(text) => holds_exactly(text, &catalog.languages),
+            | ReadableText::WhenLeftOut(text)
+            | ReadableText::Help(text)
+            | ReadableText::UnitName(text) => holds_exactly(text, &catalog.languages),
             ReadableText::List(texts) => holds_exactly(texts, &catalog.languages),
         };
         if holds_the_languages {

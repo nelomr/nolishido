@@ -285,7 +285,7 @@ describe("Pack SDK validates packs without registry metadata", () => {
     // of the manifest nor where it is in the catalog alone.
     const manifest = JSON.stringify({ ...sampleManifest(), catalog: {} }, null, 2);
     const emptyCatalog = signPack(bytes(manifest), [publisher.signingKey]);
-    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 3 };
+    const catalog = { ...objectValue(JSON.parse(SAMPLE_CATALOG_TEXT)), catalog_schema: 4 };
     const unknownSchema = signedEnvelope({ ...sampleManifest(), catalog }, publisher);
 
     expect({

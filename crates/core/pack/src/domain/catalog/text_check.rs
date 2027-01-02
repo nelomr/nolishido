@@ -18,9 +18,15 @@ const LONGEST_LABEL: usize = 100;
 /// The most characters of the text of what is asked when an input gets no value.
 const LONGEST_WHEN_LEFT_OUT: usize = 200;
 
+/// The most characters of a help.
+const LONGEST_HELP: usize = 200;
+
+/// The most characters of the name of a unit.
+const LONGEST_UNIT_NAME: usize = 40;
+
 /// Accepts a catalog whose texts, choices, aliases, table keys and examples are safe to show, and whose
-/// keywords, example questions and words of the reading aids each have a letter. A label of a value, and a
-/// text of what is asked when an input gets no value, have one too and are short.
+/// keywords, example questions and words of the reading aids each have a letter. A label of a value, a text
+/// of what is asked when an input gets no value, a help and the name of a unit have one too and are short.
 ///
 /// # Errors
 ///
@@ -56,6 +62,12 @@ fn require_safe_languages(
         ReadableText::WhenLeftOut(text) => require_each_language(at, text, |text| {
             is_short_wording(text, LONGEST_WHEN_LEFT_OUT)
         }),
+        ReadableText::Help(text) => {
+            require_each_language(at, text, |text| is_short_wording(text, LONGEST_HELP))
+        }
+        ReadableText::UnitName(text) => {
+            require_each_language(at, text, |text| is_short_wording(text, LONGEST_UNIT_NAME))
+        }
         ReadableText::List(texts) => texts.iter().try_for_each(|(language, texts)| {
             require_safe_list(&at.member(language), texts, is_safe_wording)
         }),

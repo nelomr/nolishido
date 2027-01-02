@@ -13,7 +13,14 @@ const ROOT_KEY_ID = /^[0-9a-f]{64}$/;
 /** A `secrets` or `vars` context use, with the property name when it is a dot access. */
 const CONTEXT_USE = /(?<![\w.-])(?:secrets|vars)\.?[\w-]*/gi;
 
-const ALLOWED_SECRET = "secrets.GITHUB_TOKEN";
+const ALLOWED_ANYWHERE: readonly string[] = ["secrets.GITHUB_TOKEN"];
+
+/** What the job that deploys the guide may name too. */
+const ALLOWED_IN_GUIDE_DEPLOY: readonly string[] = [
+  ...ALLOWED_ANYWHERE,
+  "secrets.CLOUDFLARE_API_TOKEN",
+  "secrets.CLOUDFLARE_ACCOUNT_ID",
+];
 
 const ascii = new TextEncoder();
 
@@ -52,12 +59,29 @@ export const decideBinary = (binary: Uint8Array, rootKeyId: string): GuardResult
   return { pass: reasons.length === 0, reasons };
 };
 
+/** A workflow: the name of its file in `.github/workflows`, and its text. */
+export interface Workflow {
+  readonly fileName: string;
+  readonly text: string;
+}
+
 /**
  * Every `secrets` or `vars` context use in a workflow text (case-insensitive, not preceded by a word
- * character, `.` or `-`), inside or outside `${{ }}`, deny by default; `secrets.GITHUB_TOKEN` alone is
- * allowed.
+ * character, `.` or `-`), inside or outside `${{ }}`, deny by default. `secrets.GITHUB_TOKEN` is allowed
+ * anywhere, and the two secrets of Cloudflare only in the job `guide-deploy` of `ci.yml`. Any line with
+ * an indent of two or less ends that job, a comment too, so what cannot be placed is refused.
  */
-export const secretReferences = (workflowText: string): string[] =>
-  Array.from(workflowText.matchAll(CONTEXT_USE), ([use]) => use).filter(
-    (use) => use !== ALLOWED_SECRET,
-  );
+export const secretReferences = ({ fileName, text }: Workflow): string[] => {
+  let topLevelLine: string | undefined;
+  let jobLine: string | undefined;
+  return text.split(/[\r\n]/).flatMap((line) => {
+    if (/^\S/.test(line)) topLevelLine = line;
+    if (/^\s{0,2}\S/.test(line)) jobLine = line;
+    const inGuideDeploy =
+      fileName === "ci.yml" && topLevelLine === "jobs:" && jobLine === "  guide-deploy:";
+    const allowed = inGuideDeploy ? ALLOWED_IN_GUIDE_DEPLOY : ALLOWED_ANYWHERE;
+    return Array.from(line.matchAll(CONTEXT_USE), ([use]) => use).filter(
+      (use) => !allowed.includes(use),
+    );
+  });
+};

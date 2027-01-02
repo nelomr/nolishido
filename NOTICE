@@ -3,6 +3,10 @@ Copyright 2026 nelomr
 
 Licensed under the Mozilla Public License 2.0 (see LICENSE).
 The name Nolishido and its logos are not licensed (see TRADEMARK.md).
+The look of the developer guide is not licensed either. These files are not under the
+Mozilla Public License, and all rights in them are reserved:
+apps/core/guide/.vitepress/theme/identity.css, apps/core/guide/pages/public/mark.svg and
+apps/core/guide/pages/public/favicon.svg.
 
 The fonts and the icons of @nolishido/ui are not under the Mozilla Public License:
 Atkinson Hyperlegible Next and Atkinson Hyperlegible Mono are under the SIL Open Font

@@ -22,6 +22,9 @@ dist
 # Cache of the guide
 apps/core/guide/.vitepress/cache/
 
+# What cf writes when it deploys the guide
+apps/core/guide/.cloudflare/
+
 # Rust build output
 target/
 

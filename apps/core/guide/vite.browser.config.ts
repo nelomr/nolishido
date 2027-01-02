@@ -7,6 +7,7 @@
 import { defineConfig } from "vite-plus";
 import { preview } from "vite-plus/test/browser-preview";
 
+import { realInput } from "../../../scripts/page-tests/real-input.ts";
 import { serveBuilt } from "./tests/serve-built.ts";
 
 export default defineConfig({
@@ -16,6 +17,7 @@ export default defineConfig({
     browser: {
       enabled: true,
       provider: preview(),
+      commands: realInput,
       instances: [{ browser: "chromium", name: "page" }],
       // Vitest asks for one with no window in CI, which `preview` refuses. The browser is ours.
       headless: false,

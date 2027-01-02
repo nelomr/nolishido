@@ -47,17 +47,24 @@ CI has no WebKit of Apple, so what may differ there is tried by hand, in `packag
 
 ## The developer guide
 
-The guide in `apps/core/guide` is built with VitePress. CI runs these, and deploys nothing:
+The guide in `apps/core/guide` is built with VitePress. CI runs these on pull requests and pushes to main:
 
 - `pnpm --filter @nolishido/guide check`: types
 - `pnpm --filter @nolishido/guide build`
 - `pnpm --filter @nolishido/guide test:page`: the built pages, with their headers, in a browser as in
   [tests in a page](#tests-in-a-page). It does not build, so run it after `build`.
+- `pnpm --filter @nolishido/guide exec cf deploy .vitepress/dist --dry-run`: the deploy, only tried. It needs no
+  token and uploads nothing.
 
 The build fails, and names the page, if a link leads to a page, a part of a page or a file of the repository
 that is not there, or to its issues or pull requests, if the content policy lacks an inline script, or if a
 page or style sheet loads something from another host. A failed build still leaves its output behind, which
 must not be published.
+
+Each release publishes its guide at https://docs.nolishido.com, once the crates are out and the version is tagged:
+the same checks run again on the released commit, the built folder is deployed, and every file online is compared with
+it. If any of that fails, the run fails and the release stays as it is. With no Cloudflare credential, or in a fork,
+nothing is deployed.
 
 ## Golden files and signature vectors
 

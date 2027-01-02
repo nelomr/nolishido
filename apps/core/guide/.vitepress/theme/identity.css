@@ -1,0 +1,187 @@
+/* The look of the developer guide of Nolishido. This file is not under the Mozilla Public License:
+   all rights in it are reserved (see NOTICE and TRADEMARK.md at the root of the repository). A guide
+   of your own replaces it. It is imported last, so that it wins over guide.css, and no selector of it
+   but `.vp-raw > *` reaches an example. The pictures of the edges are masks, with no colour. */
+
+/* the colours and sizes of the identity */
+:root {
+  --color-indigo: #1e3a6e;
+  --color-indigo-tint: #e8eef7;
+  --color-silver: #e6eef3;
+  --highlight-silver: inset 0 1px 0 rgb(230 238 243 / 0.5);
+  --color-sidebar-edge-line: #87bdd8;
+  --color-sidebar-edge-band: #3b8db5;
+  --sidebar-edge-width: 16px;
+  --edge-length: 96px;
+  --screen-rule-clip: polygon(0 0, var(--edge-length) 50%, 100% 50%, 100% 100%, 0 100%);
+  --color-sidebar: #0a7ba8;
+  --color-sidebar-hover: #086d96;
+  --color-sidebar-active-ink: #075f84;
+  --color-sidebar-tick: #bfe3f2;
+  --color-accent: #0a6f9c;
+  --color-accent-strong: #075a80;
+  --color-accent-tint: #ddf1fa;
+  --color-ground: #f0f7fa;
+  --color-shell: #e0eff5;
+}
+
+/* an example keeps the values of the package, as it would be drawn in an app */
+.vp-raw > * {
+  --color-sidebar: #33474a;
+  --color-sidebar-hover: #28393c;
+  --color-sidebar-active-ink: #33474a;
+  --color-sidebar-tick: #93a0a2;
+  --color-ground: #f5f7f7;
+  --color-shell: #e5ebeb;
+  --color-accent: #1b6362;
+  --color-accent-strong: #124849;
+  --color-accent-tint: #deeeec;
+  --screen-rule-clip: inset(50% 0 0);
+}
+
+/* headings, the frame of an example and the dark ground of code */
+:root {
+  --guide-title-weight: var(--weight-regular);
+
+  --guide-example-frame: var(--color-shell);
+
+  --guide-code-ground: var(--color-ink);
+  /* under the pointer and once copied, where the sign of the button keeps its 3:1 */
+  --guide-code-press: color-mix(in srgb, var(--color-ink-2) 40%, var(--color-ink));
+  --guide-code-focus: var(--color-sidebar-tick);
+  --guide-code-ink: var(--color-shell);
+  --guide-code-name: var(--color-sidebar-edge-line);
+  --guide-code-value: var(--color-on-accent);
+  --guide-code-sign: var(--color-rule-strong);
+  --guide-code-note: var(--color-rule-strong);
+}
+
+/* the name at the size that it has on the menu */
+.VPNavBar .VPNavBarTitle .title {
+  font-size: var(--text-lg);
+}
+
+/* the honed edge of the menu: a light and a dark line, then a band with its wave */
+.Layout .VPSidebar {
+  background-image:
+    linear-gradient(var(--color-sidebar), transparent 3rem),
+    linear-gradient(
+      to left,
+      var(--color-sidebar-hover) 2px,
+      var(--color-sidebar-edge-line) 2px 3px,
+      transparent 3px
+    );
+  background-position: right top;
+  background-repeat: no-repeat;
+  background-size: var(--sidebar-edge-width) 100%;
+}
+
+.VPSidebar::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 3px;
+  z-index: 2;
+  width: calc(var(--sidebar-edge-width) - 3px);
+  background: linear-gradient(transparent, var(--color-sidebar-edge-band) 3rem);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 248' %3E%3Cpath d='M17-1H8V0C8 20 5.5 34 5.5 56S9.5 94 9.5 118 7 152 7 170 10 198 10 214 8 236 8 248V249H17Z' stroke='%23000' stroke-opacity='.75' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 168' %3E%3Cpath d='M17-1H10V0C10 18 7.5 32 7.5 52S11 80 11 96 9.5 122 9.5 132 10 156 10 168V169H17Z' stroke='%23000' stroke-opacity='.75' stroke-width='2'/%3E%3C/svg%3E");
+  mask-position: left top;
+  mask-repeat: repeat-y;
+  mask-size:
+    16px 248px,
+    16px 168px;
+  pointer-events: none;
+}
+
+.VPSidebar .curtain {
+  margin-inline-end: -1rem;
+}
+
+/* the light on the edge, beside the page that is open */
+.VPSidebar .VPSidebarItem.is-active > .item > .link::after {
+  content: "";
+  position: absolute;
+  inset-block: -0.5rem;
+  inset-inline-start: calc(100% + var(--identity-edge-far, 2rem) - 4px);
+  z-index: 3;
+  width: 3px;
+  background: var(--color-sidebar-tick);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 52' preserveAspectRatio='none'%3E%3Cpath d='M1.5 0C1.5 13 3 17 3 26S1.5 39 1.5 52C1.5 39 0 35 0 26S1.5 13 1.5 0Z'/%3E%3C/svg%3E")
+    center / 100% 100% no-repeat;
+  pointer-events: none;
+}
+
+@media (width < 60rem) {
+  .VPSidebar {
+    --identity-edge-far: 1rem;
+  }
+}
+
+/* the same edge under the bar, where the bar has the ground of the menu */
+.Layout .VPNav {
+  padding-bottom: 28px;
+  background: linear-gradient(
+    to top,
+    var(--color-sidebar-hover) 3px,
+    var(--color-sidebar-tick) 3px 4.5px,
+    var(--color-sidebar) 4.5px
+  );
+}
+
+.VPNav::before,
+.VPNav::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 4.5px;
+  height: 23.5px;
+  mask-position: left top;
+  mask-repeat: repeat-x;
+  mask-size:
+    625px 28px,
+    433.4px 28px;
+  pointer-events: none;
+}
+
+/* the light on the curve, and the band over it, which leaves only its outer side in sight */
+.VPNav::before {
+  background: var(--color-sidebar-edge-line);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 625 28' %3E%3Cpath d='M-49.6 20.5C-28.5 20.9 -21.8 22.3 0 22.2C21.8 22.2 41.9 21.6 71.4 20.2C100.9 18.7 130.5 16.4 163.8 14.1C197.1 11.7 228.2 8.6 256.2 6.9C284.2 5.2 299.7 4.3 319.2 4.5C338.7 4.8 349.4 6.1 364.6 8.3C379.7 10.4 388.7 14.1 403.2 16.4C417.7 18.8 426.3 20.6 445.2 21.2C464.1 21.8 484.8 20 508.2 19.8C531.6 19.7 554.4 20.1 575.4 20.5C596.4 20.9 603.2 22.3 625 22.2C646.7 22.2 666.9 21.6 696.4 20.2L696.4 68L-49.6 68Z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 433.4 28' %3E%3Cpath d='M-51.2 22.9C-32.2 22.9 -21.3 23.8 0 23.6C21.3 23.3 40.7 22.8 67.2 21.5C93.7 20.3 119.8 18.2 147 16.4C174.2 14.7 198.7 12.5 218.4 12C238.1 11.5 243.3 12.3 256.2 13.7C269.1 15.1 276.9 18.1 289.8 19.8C302.7 21.6 311 23 327.6 23.6C344.2 24.1 363.1 22.9 382.2 22.9C401.3 22.9 412.1 23.8 433.4 23.6C454.8 23.3 474.2 22.8 500.6 21.5L500.6 68L-51.2 68Z' fill='none' stroke='%23000' stroke-width='2'/%3E%3C/svg%3E");
+}
+
+.VPNav::after {
+  background: var(--color-sidebar-edge-band);
+  mask-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 625 28' %3E%3Cpath d='M-49.6 20.5C-28.5 20.9 -21.8 22.3 0 22.2C21.8 22.2 41.9 21.6 71.4 20.2C100.9 18.7 130.5 16.4 163.8 14.1C197.1 11.7 228.2 8.6 256.2 6.9C284.2 5.2 299.7 4.3 319.2 4.5C338.7 4.8 349.4 6.1 364.6 8.3C379.7 10.4 388.7 14.1 403.2 16.4C417.7 18.8 426.3 20.6 445.2 21.2C464.1 21.8 484.8 20 508.2 19.8C531.6 19.7 554.4 20.1 575.4 20.5C596.4 20.9 603.2 22.3 625 22.2C646.7 22.2 666.9 21.6 696.4 20.2L696.4 68L-49.6 68Z'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 433.4 28' %3E%3Cpath d='M-51.2 22.9C-32.2 22.9 -21.3 23.8 0 23.6C21.3 23.3 40.7 22.8 67.2 21.5C93.7 20.3 119.8 18.2 147 16.4C174.2 14.7 198.7 12.5 218.4 12C238.1 11.5 243.3 12.3 256.2 13.7C269.1 15.1 276.9 18.1 289.8 19.8C302.7 21.6 311 23 327.6 23.6C344.2 24.1 363.1 22.9 382.2 22.9C401.3 22.9 412.1 23.8 433.4 23.6C454.8 23.3 474.2 22.8 500.6 21.5L500.6 68L-51.2 68Z'/%3E%3C/svg%3E");
+}
+
+/* beside the menu the bar is white, and the edge is that of the menu */
+@media (min-width: 60rem) {
+  .Layout .VPNav:has(.VPNavBar.has-sidebar) {
+    padding-bottom: 0;
+    background: none;
+  }
+
+  .VPNav:has(.VPNavBar.has-sidebar)::before,
+  .VPNav:has(.VPNavBar.has-sidebar)::after {
+    display: none;
+  }
+
+  .VPContent .NotFound {
+    padding-top: calc(var(--space-7) + 28px);
+  }
+}
+
+/* with colours forced by the system, the edges are not drawn */
+@media (forced-colors: active) {
+  .VPSidebar::after,
+  .VPNav::before,
+  .VPNav::after,
+  .VPSidebar .VPSidebarItem.is-active > .item > .link::after {
+    display: none;
+  }
+}

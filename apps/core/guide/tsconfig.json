@@ -11,6 +11,7 @@
   "vueCompilerOptions": { "strictTemplates": true },
   "include": [
     ".vitepress/**/*.ts",
+    "cloudflare.config.ts",
     "env.d.ts",
     "examples/**/*.ts",
     "examples/**/*.vue",

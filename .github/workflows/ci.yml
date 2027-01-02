@@ -9,7 +9,7 @@ name: CI
 #   changes ──────┐
 #   release-only ─┼─> web ──┐
 #                 └─> rust ─┤
-#   leaks ──────────────────┼─> release ─> prepare | publish ─> npm-stage ─> tag
+#   leaks ──────────────────┼─> release ─> prepare | publish ─> npm-stage ─> tag ─> guide ─> guide-deploy
 #   boundary ───────────────┘
 #
 # The crates are published by `publish` and the npm packages are only staged by `npm-stage`: approving a
@@ -154,10 +154,14 @@ jobs:
       - run: pnpm --filter @nolishido/ui test:page
       # The frontend builds here: the rust job's paths miss frontend-only changes.
       - run: pnpm --filter @nolishido/shell-desktop build
-      # The developer guide is checked, built and opened in the browser of the runner. Nothing is deployed.
+      # The developer guide is checked, built and opened in the browser of the runner. Its deploy is only tried:
+      # with no token and nothing sent, so a configuration that fails shows here and not in a release.
       - run: pnpm --filter @nolishido/guide check
       - run: pnpm --filter @nolishido/guide build
       - run: pnpm --filter @nolishido/guide test:page
+      - run: pnpm --filter @nolishido/guide exec cf deploy .vitepress/dist --dry-run
+        env:
+          CF_SEND_TELEMETRY: "false"
       # Packs the publishable packages: shows their publishConfig exports and the catalog: replacement.
       - run: pnpm --filter "./packages/core/*" pack --pack-destination "$RUNNER_TEMP"
       - uses: knope-dev/action@19617851f9f13ab2f27a05989c55efb18aca3675 # v2.1.2
@@ -398,7 +402,7 @@ jobs:
 
   # main is green and its version has no v<version> tag yet (the version PR was merged). Three jobs, each
   # holding only the permission it needs: `publish` releases the crates to crates.io, `npm-stage` stages the
-  # npm packages, and `tag` tags main's tip and creates the GitHub Release.
+  # npm packages, and `tag` tags main's tip and creates the GitHub Release. Then the guide goes online.
   #
   # crates.io: trusted publishing. The job's OIDC token is exchanged for a short-lived registry token that
   # the action's post step revokes. The environment `release` limits the job to main. A crate version on
@@ -522,3 +526,126 @@ jobs:
       - run: knope release
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+  # The developer guide of the version just released, built from its commit. No job of the release needs this one
+  # nor the next, so a failure here leaves the release whole. In a fork neither does anything.
+  # Two jobs, so that no package of the build ever runs beside the Cloudflare token. The checks run again because
+  # the run of a version PR skips `web`, and the pages show the new version.
+  guide:
+    needs: [release, tag]
+    # A status function is required: without one, success() applies and the skipped web/rust ancestors skip this job.
+    if: ${{ !cancelled() && github.repository == 'nelomr/nolishido' && needs.tag.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @nolishido/guide check
+      - run: pnpm --filter @nolishido/guide build
+      - run: pnpm --filter @nolishido/guide test:page
+      # Kept for as long as GitHub lets a failed job run again. The folder is under one whose name starts with a dot.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: guide
+          path: apps/core/guide/.vitepress/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+
+  # Puts the built guide online. Only `cf` runs here with the token, which updates that one Worker and no other.
+  # The environment `release` limits the job to main. Without that credential it says so and ends well.
+  guide-deploy:
+    needs: [release, guide]
+    if: ${{ !cancelled() && github.repository == 'nelomr/nolishido' && needs.guide.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    concurrency:
+      group: guide
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - id: credential
+        name: Look for the Cloudflare credential
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          enabled=true
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::The guide was not deployed: CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set."
+            enabled=false
+          fi
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.credential.outputs.enabled == 'true'
+        with:
+          ref: ${{ needs.release.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.credential.outputs.enabled == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.credential.outputs.enabled == 'true'
+        with:
+          node-version-file: .nvmrc
+          check-latest: true
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+        if: steps.credential.outputs.enabled == 'true'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: steps.credential.outputs.enabled == 'true'
+        with:
+          name: guide
+          path: ${{ runner.temp }}/guide
+      # --no-provision: a deploy makes nothing new in the account.
+      - name: Deploy the guide
+        if: steps.credential.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_SEND_TELEMETRY: "false"
+        run: pnpm --filter @nolishido/guide exec cf deploy "$RUNNER_TEMP/guide" --no-provision --message "v$(jq -r .version package.json) $(git rev-parse --short HEAD)"
+      # Every file is asked for by its address and compared with the built one. Names are encoded, since Cloudflare
+      # redirects an address with an `@`. `_headers` is not served: it says what the pages are served with.
+      - name: Check that the guide online is the one that was built
+        if: steps.credential.outputs.enabled == 'true'
+        run: |
+          url=https://docs.nolishido.com
+          version=$(jq -r .version package.json)
+          cd "$RUNNER_TEMP/guide"
+          until curl -sS --max-time 10 "$url/" | grep -F "Version $version<" >/dev/null; do
+            if [ "$SECONDS" -ge 300 ]; then
+              echo "::error::After five minutes $url does not show version $version."
+              exit 1
+            fi
+            sleep 10
+          done
+          failed=""
+          while IFS= read -r file; do
+            address=$(printf '%s' "$file" | sed -E 's|^\./||; s#(^|/)index\.html$#\1#; s|\.html$||' | jq -rR 'split("/") | map(@uri) | join("/")')
+            if ! curl -fsS --retry 3 --max-time 30 "$url/$address" | cmp -s - "$file"; then
+              echo "::error::$url/$address is not the built ${file#./}."
+              failed=true
+            fi
+          done < <(find . -type f ! -name _headers)
+          status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/no-such-page")
+          if [ "$status" != 404 ]; then
+            echo "::error::$url/no-such-page answers $status, not 404."
+            failed=true
+          fi
+          policies=$(curl -sSI "$url/" | grep -ic '^content-security-policy:' || true)
+          if [ "$policies" != 1 ]; then
+            echo "::error::$url answers with $policies content policies, not one."
+            failed=true
+          fi
+          [ -z "$failed" ]

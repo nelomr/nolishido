@@ -15,8 +15,8 @@ with no network. See the pack architecture notes linked below.
 
 ## Status
 
-Versions are 0.x: the public API may break in a minor release. `catalog_schema` 1 and 2 are known. The
-format of 1 does not change, and a new one gets a new number. The package signs packs, computes key ids,
+Versions are 0.x: the public API may break in a minor release. `catalog_schema` 1, 2 and 3 are known. A
+published format does not change, and a new one gets a new number. The package signs packs, computes key ids,
 validates signed packs and previews catalogs. `signPack` does not validate the pack manifest: the payload
 bytes are signed as given. Run `validatePack` on the result to check it. `signEnvelope` does not validate
 the payload type or the payload either: both are signed as given.
@@ -195,6 +195,26 @@ The answer has four members:
 - `fields`: the paths of the response that the answer of the type reads. A member of an object is
   `penalty.amount`, a member of each row of a list is `loans[].title`, and it is `[].title` when the
   response itself is the list.
+
+### Help and units
+
+A catalog of `catalog_schema` 3 can have two more members. `validatePack` checks them; a preview shows
+neither, since they change no answer and no request.
+
+| Member  | Where                  | Write it                                                                              |
+| ------- | ---------------------- | ------------------------------------------------------------------------------------- |
+| `help`  | A kind or an input     | As a short text that is opened only when needed. Never repeat the description or hint |
+| `units` | An input with `counts` | When the number of an amount is not in the whole unit of what it counts               |
+
+```json
+"help": { "en": "It is under the bar code on the back." }
+"units": [{ "of": "serial", "name": { "en": "volumes" } }]
+```
+
+Here `serial` is a kind of the catalog: an amount that counts a value of it is in volumes. No number is
+converted. The [catalog
+format](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md#help-and-units)
+has the rules, the limits and a longer example.
 
 ### Refusals
 

@@ -32,7 +32,7 @@ The examples come from a sample catalog of a library:
 
 | Member           | Type                   | Meaning                                                         |
 | ---------------- | ---------------------- | --------------------------------------------------------------- |
-| `catalog_schema` | integer                | The version of this format: `1` or `2`                          |
+| `catalog_schema` | integer                | The version of this format: `1`, `2` or `3`                     |
 | `languages`      | list of tags           | The languages of every text; the first is the default           |
 | `words`          | {id: `L`}              | Words an answer prints: the five fixed ones and any it declares |
 | `tables`?        | {id: {value: `L`}}     | Texts for values of a response                                  |
@@ -52,9 +52,10 @@ The examples come from a sample catalog of a library:
 how the app finds them in a question is not part of the format. Each has at least one letter: as a keyword,
 a number alone would take the place of an amount.
 
-`catalog_schema` is read first. `1` and `2` are known, and `2` is `1` with the
+`catalog_schema` is read first. `1`, `2` and `3` are known. `2` is `1` with the
 [reading aids](#reading-aids) of an input, its [`when_left_out` and `counts`](#inputs), the
-[`by_order`](#types) of a question type and the [label](#labels) of a value. Another integer, negative ones
+[`by_order`](#types) of a question type and the [label](#labels) of a value. `3` is `2` with
+[`help` and `units`](#help-and-units). Another integer, negative ones
 included, is refused as `Catalog.UnknownSchema` before any other member is judged. A missing one, `-0`, or a
 number with a fraction or an exponent is `Catalog.Shape`. A change of member or of meaning is a new number.
 
@@ -85,7 +86,7 @@ and the words for `null` that values name.
 | `integer` | `min`, `max`                | It is ASCII digits from `min` to `max`           |
 | `decimal` | none                        | It is ASCII digits with an optional fraction     |
 
-Every kind also has `hint` `L` and may have `example`. `aliases` is {name: value}: a name a user may type
+Every kind also has `hint` `L` and may have `example` and, in `catalog_schema` 3, [`help`](#help-and-units). `aliases` is {name: value}: a name a user may type
 that stands for a value. The values of a `choice` are distinct. `min` is not over `max`. The `example` and
 every alias target must fit the kind; the `example` may also be an alias name. An alias name the kind
 accepts must have that same text as target, so no alias replaces a valid value. Nor does it take the place
@@ -134,7 +135,7 @@ request and no answer.
 }
 ```
 
-`by_order`, only in `catalog_schema` 2, names two or more inputs of the type, each once. It says that the order
+`by_order`, in `catalog_schema` 2 and 3, names two or more inputs of the type, each once. It says that the order
 in which a question gives their values is enough to know which value goes to which input: each value is of the
 first name that can take it and has none yet, required or not. The names are in the order of `inputs`, though
 other inputs may stand between them. None is of an input that is `only_marked` or has `counts`, since the order
@@ -161,7 +162,8 @@ inputs `from` and `to`:
 | `when_left_out`? | `L`              | What is asked, for people, when the input gets no value  |
 | `counts`?        | name of an input | The input whose value this one is an amount of           |
 
-An input of a `catalog_schema` 2 catalog may also have [reading aids](#reading-aids).
+An input of a `catalog_schema` 2 or 3 catalog may also have [reading aids](#reading-aids), and one of `3`
+a [`help` and `units`](#help-and-units).
 
 `send` has `in` (`path` or `query`), `name` (the name in the request, the wire name) and, optionally,
 `split`, an object of `at` (one printable ASCII character) and `rest` (a wire name). Wire names are unique in the path
@@ -180,7 +182,7 @@ takes one value. A `split` is only for a query input of a `pattern` kind that ta
 }
 ```
 
-`when_left_out` is only for an input that is not `required`, in `catalog_schema` 2. It is a
+`when_left_out` is only for an input that is not `required`, in `catalog_schema` 2 and 3. It is a
 [safe text](#safe-texts) of up to 200 characters with a letter, and it changes no request and no answer. Write
 what the API does with no value, so a person can see what the question then covers. For the input `most` of
 `branch-loans`:
@@ -189,11 +191,12 @@ what the API does with no value, so a person can see what the question then cove
 "when_left_out": { "en": "Loans of any balance" }
 ```
 
-`counts`, only in `catalog_schema` 2, says what an amount is of. The input that has it takes one
+`counts`, in `catalog_schema` 2 and 3, says what an amount is of. The input that has it takes one
 [number](#reading-aids) and no list. The one it names is another input of the same type, stands before it, and
 takes one value that is no number. No two inputs count the same one. A `required` input counts only a
 `required` one: with the other left out, its number would be of nothing. The number is in the unit that people
-say with what is counted; when the request takes another unit, see [Reading aids](#reading-aids). It changes no
+say with what is counted; when the request takes another unit, name it with
+[`units`](#help-and-units) (schema 3) and see [Reading aids](#reading-aids). It changes no
 request. In a type that asks for some copies of a book, with the input `book` before it:
 
 ```json
@@ -209,7 +212,7 @@ request. In a type that asks for some copies of a book, with the input `book` be
 
 ### Reading aids
 
-Three members of an input, only in `catalog_schema` 2, that help an app take the value of an
+Three members of an input, in `catalog_schema` 2 and 3, that help an app take the value of an
 input from a question. They change no answer, no request and no check of a given value.
 
 | Member         | Type    | Meaning                                                                       |
@@ -224,8 +227,9 @@ comes before its value. Never write a unit, such as `days`, as a mark or as a ke
 two numbers, each could be read as the other. There is one exception: an amount with [`counts`](#inputs)
 that the request takes in a unit that people do not say, such as a weight in grams of what is asked for by
 the box. Its input is `only_marked`, and its marks name that unit, or it has no marks when the unit depends
-on the value that is counted; then no question fills it, and the app asks. No check can tell a unit. The
-format has no member for the unit of a number, so an app that meets one should ask. An input takes numbers
+on the value that is counted; then no question fills it, and the app asks. No check can tell a unit. Before schema 3
+the format has no member for the unit of a number, so an app that meets one should ask; in `3`,
+[`units`](#help-and-units) names it. An input takes numbers
 when its kind is `decimal` or `integer`, or is a `pattern` whose `example`, or the value the example stands
 for, is ASCII digits with an optional fraction; so a pattern for numbers has a number as `example`.
 `not_beside` only matters for an input that takes numbers, and is accepted on any other. In schema 1 each of
@@ -296,6 +300,52 @@ A whole catalog with the three:
 }
 ```
 
+### Help and units
+
+Two members of `catalog_schema` 3. Neither changes an answer, a request or the check of a value.
+
+| Member   | Where                  | Is                                      | Use it                                                      |
+| -------- | ---------------------- | --------------------------------------- | ----------------------------------------------------------- |
+| `help`?  | A kind or an input     | `L`, up to 200 characters with a letter | For a short text that a person opens only when they need it |
+| `units`? | An input with `counts` | A list of units, in order, not empty    | When the number of an amount is not in the whole unit       |
+
+Write a `help` for what a person may not know, such as where to find a code. Never repeat the `description`
+of the input, which names it, or the `hint`, which says what form a value takes. With nothing more to say,
+leave it out.
+
+The help of an input is its own, else that of its kind, else none. So write it in the kind, and in an input
+only when that one needs other words. A kind whose help does not suit one of its inputs leaves it out, and
+the others give it.
+
+A unit is `name` (`L`, up to 40 characters with a letter) and `of`? (the id of a kind). The unit of an amount
+is the first of the list whose `of` takes the counted value as it is sent, or that has no `of`. So only the
+last entry may lack `of`. A name from `aliases` is looked at by the value it stands for. With no such entry,
+or no `units`, the number is in the whole unit of what is counted. Nothing is converted: the format does not
+say how many of one unit are in another, and the number sent is the number given.
+
+Here a library asks for copies of a book, counted whole, or volumes of a journal:
+
+```json
+"kinds": {
+  "item": { "is": "pattern", "pattern": "[0-9]{13}|J-[0-9]{4}", "hint": { "en": "An ISBN or a journal code" },
+    "help": { "en": "It is under the bar code on the back." } },
+  "serial": { "is": "pattern", "pattern": "J-[0-9]{4}", "hint": { "en": "A journal code" } },
+  "count": { "is": "integer", "min": 1, "max": 99, "hint": { "en": "A whole number" } }
+}
+```
+
+```json
+"inputs": [
+  { "name": "item", "kind": "item", "required": true, "description": { "en": "What to set aside" },
+    "send": { "in": "query", "name": "item" } },
+  { "name": "copies", "kind": "count", "required": true, "description": { "en": "How many" },
+    "send": { "in": "query", "name": "copies" }, "counts": "item",
+    "units": [{ "of": "serial", "name": { "en": "volumes" } }] }
+]
+```
+
+With `J-0042` the unit of `copies` is `volumes`; with an ISBN there is none.
+
 ### Routes
 
 A route is one or more segments, each after `/`. A segment is a `{name}` placeholder or fixed text (see
@@ -354,7 +404,7 @@ and are read from the same place as the group, not from the member at its `path`
 
 ### Labels
 
-A value of a block may have a `label` in `catalog_schema` 2: in a text block, in a `rows` block and in the
+A value of a block may have a `label` in `catalog_schema` 2 and 3: in a text block, in a `rows` block and in the
 `answer` of a [refusal rule](#refusal-rules). A `group` may have one, for the group as a whole, but not the
 values inside it. A label names what the value is, for an app that shows it apart from its line. It is a
 [safe text](#safe-texts) of up to 100 characters with a letter: a number alone, beside a value, would read
@@ -402,8 +452,8 @@ Alias names are unique in their kind when ASCII case is ignored.
 ## Safe texts
 
 Every text has 1 to 1,000 characters: texts per language, the words of a [reading aid](#reading-aids)
-included, choices, alias names and targets, table keys and examples. A [label](#labels) and a
-[`when_left_out`](#inputs) are shorter. Where a text needs a letter, it is one of any script: a character of
+included, choices, alias names and targets, table keys and examples. A [label](#labels), a
+[`when_left_out`](#inputs), a [help and the name of a unit](#help-and-units) are shorter. Where a text needs a letter, it is one of any script: a character of
 the Unicode property `Alphabetic`, so `Ⅷ`, `ⓐ` and `一百` have one, and `100` has none. No text holds an
 invisible character, and U+0020 is the only white space, in every `catalog_schema`. The invisible characters
 are, by Unicode 17.0:
@@ -580,6 +630,8 @@ For `branch-events` the fields are `[].title`, `[].date` and `[].rooms`.
 | Characters of a text                                                                      | 1 to 1,000            | `Catalog.Text`          |
 | Characters of a `label`                                                                   | 1 to 100              | `Catalog.Text`          |
 | Characters of a `when_left_out`                                                           | 1 to 200              | `Catalog.Text`          |
+| Characters of a `help`                                                                    | 1 to 200              | `Catalog.Text`          |
+| Characters of the name of a unit                                                          | 1 to 40               | `Catalog.Text`          |
 | Characters of an id or a name                                                             | 64                    | `Catalog.Id`            |
 | Characters of a language tag                                                              | 35                    | `Catalog.Language`      |
 | Characters of a path                                                                      | 512                   | `Catalog.Shape`         |
@@ -619,11 +671,13 @@ values given is up to the program that reads them.
 | A reading aid in schema 1, or with no word in any language                                                                                                          | `Catalog.Shape`         |
 | A `label` in schema 1 or on a value inside a `group`; a `when_left_out` in schema 1 or on a `required` input                                                        | `Catalog.Shape`         |
 | A `counts` or a `by_order` in schema 1, or a `by_order` with fewer than two names                                                                                   | `Catalog.Shape`         |
+| A `help` or `units` in schema 1 or 2; `units` that is empty or in an input with no `counts`; a unit with no `of` before the last                                    | `Catalog.Shape`         |
 | An empty list, one language of `[L]` and the `answer` of a rule included, but the `inputs` of a type, the words of a reading aid and the lists with their own row   | `Catalog.Shape`         |
 | `catalog_schema` is another integer                                                                                                                                 | `Catalog.UnknownSchema` |
 | `languages` empty, a tag malformed, too long or repeated, or a text without exactly those tags                                                                      | `Catalog.Language`      |
 | A text outside [Safe texts](#safe-texts), a brace that is no placeholder, or a keyword, an example question or a word of a reading aid with no letter               | `Catalog.Text`          |
 | A `label` or a `when_left_out` over its [limit](#limits), or with no letter                                                                                         | `Catalog.Text`          |
+| A `help` or the name of a unit over its [limit](#limits), or with no letter                                                                                         | `Catalog.Text`          |
 | The placeholders of a text differ from `values`                                                                                                                     | `Catalog.Placeholder`   |
 | A malformed id, or name of an input, a value or a wire parameter, where it is declared                                                                              | `Catalog.Id`            |
 | Repeated: an id in its list, a profile, an input name or a name of `by_order` in a type, a wire name, an alias name in a kind                                       | `Catalog.Id`            |
@@ -672,21 +726,21 @@ cannot be decoded; levels of nesting count from the manifest.
 
 The pointer of each code:
 
-| Code            | Points at                                                                                                                                                       |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group; a reading aid with no word                                |
-| `UnknownSchema` | `/catalog_schema`                                                                                                                                               |
-| `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                                                       |
-| `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`); for a key its holder (`/kinds/k/aliases`, `/tables/t`)                          |
-| `Placeholder`   | The text of the language that differs (`/types/0/answer/1/text/en`)                                                                                             |
-| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`, `/types/0/by_order/1`); for a key its holder (`/kinds`)                                         |
-| `Reference`     | The member that names it (`/types/1/topic`, `/types/0/inputs/1/counts`, `/types/0/by_order/1`); `/words` for a fixed word                                       |
-| `Pattern`       | `/kinds/k/pattern`                                                                                                                                              |
-| `Kind`          | `/kinds/k/min`, `/kinds/k/values/2` (the later choice), `/kinds/k/example`, `/kinds/k/aliases/<name>`                                                           |
-| `Route`         | `/types/0/routes/0`                                                                                                                                             |
-| `Answer`        | `/types/0`                                                                                                                                                      |
-| `Input`         | `/types/0/inputs/1`, `/types/0/refusals/0/over/input` for a rule, `/types/0/inputs/1/counts`, or `/types/0/by_order/1` (the first name that breaks a rule)      |
-| `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values, and for the keywords, words of the reading aids and alias names together |
+| Code            | Points at                                                                                                                                                                                                                           |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Shape`         | The member; a missing one, where it should be (`/kinds/k/pattern`); the inner `as` of a nested group; a reading aid with no word; `/types/0/inputs/1/units`, or `/types/0/inputs/1/units/0` for a unit with no `of` before the last |
+| `UnknownSchema` | `/catalog_schema`                                                                                                                                                                                                                   |
+| `Language`      | The tag (`/languages/1`, the later one), `/languages` when empty, else the text object (`/types/0/title`)                                                                                                                           |
+| `Text`          | The text (`/types/0/title/en`, `/kinds/k/values/1`, `/kinds/k/aliases/<name>`, `/types/0/inputs/1/units/0/name/en`); for a key its holder (`/kinds/k/aliases`, `/tables/t`)                                                         |
+| `Placeholder`   | The text of the language that differs (`/types/0/answer/1/text/en`)                                                                                                                                                                 |
+| `Id`            | The later member (`/types/1/id`, `/types/0/inputs/1/send/name`, `/types/0/by_order/1`); for a key its holder (`/kinds`)                                                                                                             |
+| `Reference`     | The member that names it (`/types/1/topic`, `/types/0/inputs/1/counts`, `/types/0/by_order/1`, `/types/0/inputs/1/units/0/of`); `/words` for a fixed word                                                                           |
+| `Pattern`       | `/kinds/k/pattern`                                                                                                                                                                                                                  |
+| `Kind`          | `/kinds/k/min`, `/kinds/k/values/2` (the later choice), `/kinds/k/example`, `/kinds/k/aliases/<name>`                                                                                                                               |
+| `Route`         | `/types/0/routes/0`                                                                                                                                                                                                                 |
+| `Answer`        | `/types/0`                                                                                                                                                                                                                          |
+| `Input`         | `/types/0/inputs/1`, `/types/0/refusals/0/over/input` for a rule, `/types/0/inputs/1/counts`, or `/types/0/by_order/1` (the first name that breaks a rule)                                                                          |
+| `Limit`         | The list or map over its limit; `/kinds` for the texts to match; empty for the values, and for the keywords, words of the reading aids and alias names together                                                                     |
 
 A pointer never holds a key that is no [safe text](#safe-texts): it ends at the object that holds it, so
 an alias whose name has U+200D is placed at `/kinds/k/aliases`.

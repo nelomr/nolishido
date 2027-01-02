@@ -8,8 +8,10 @@ Read when: defining or changing the pack schema, adding a pack section, or rende
   per section present (below). `format_version` is the integer `1`; a build refuses any other value as
   an unknown format version. The signed envelope (payload type `application/vnd.nolishido.pack+json`)
   is frozen with it.
-- The catalog has its own version, `catalog_schema`; `1` and `2` are known. Its members, rules and codes
-  are in the [catalog format](#catalog-format).
+- The catalog has its own version, `catalog_schema`; `1`, `2` and `3` are known, and each has all that the
+  one before has. `3` adds a [`help` of a value and the `units` of an amount](catalog-format.md#help-and-units).
+  An app that does not know a number refuses the pack as `Catalog.UnknownSchema`. Its members, rules and
+  codes are in the [catalog format](#catalog-format).
 - Unknown members are refused: optional means "may be absent", never "anything goes". Nor does `null`
   mean absent: a section given as `null`, required or not, is refused as malformed. The catalog follows
   both rules at every level, with its own codes.
@@ -91,7 +93,8 @@ installed. A loaded pack gives its checked catalog and its API host.
 
 Before the request of a question is sent, the person has to see what will be sent. The plan of `nolishido-engine`
 meets that duty: it judges every value, shows them with the full address and what was left out, and only it gives the
-request, once. The request ends with its reply in an answer or a failure and a receipt; the crate sends nothing itself.
+request, once. An amount in a plan has the [unit](catalog-format.md#help-and-units) that the catalog names
+for it; the number is the one given and sent. The request ends with its reply in an answer or a failure and a receipt; the crate sends nothing itself.
 `nolishido-plan-executor` sends it: over HTTPS, only to the host of the pack, and only when the pack just loaded has the
 signed bytes that the plan was made from.
 A kind of value that needs a check, beyond its form, comes with a module id in `required_modules`. When a new version

@@ -29,9 +29,9 @@ The full reference is on [docs.rs](https://docs.rs/nolishido-pack).
   the same signed bytes; the same content signed again is another pack.
 - **Validate.** `validate_pack` checks a signed envelope against the public keys of its publisher, with no
   registry, for the tool that authors a pack.
-- **Catalog.** `parse_catalog` reads a catalog of `catalog_schema` 1 or 2 and checks it; a loaded pack gives
+- **Catalog.** `parse_catalog` reads a catalog of `catalog_schema` 1, 2 or 3 and checks it; a loaded pack gives
   its own. A checked catalog gives its languages, scopes, topics, profiles and question types, with their
-  texts.
+  texts. `Catalog::help` and `Catalog::unit` give those of schema 3.
 - **Request and answer.** `build_request` gives the path and query of the one request of a question type for
   the values given, with no host, and sends nothing; `render_answer` gives the lines of its answer from the
   response, each with its pieces; `readable_response` gives the whole response as text for people.
@@ -78,6 +78,21 @@ fn show(pack: &VerifiedPack, asked: &str) {
     }
 }
 ```
+
+## Help and units
+
+A catalog of schema 3 can have two more members; see
+[help and units](https://github.com/nelomr/nolishido/blob/main/docs/architecture/catalog-format.md#help-and-units)
+for the rules and an example.
+
+| Member  | Is                                                             | Read it with                              |
+| ------- | -------------------------------------------------------------- | ----------------------------------------- |
+| `help`  | A short text about a value, opened only when a person needs it | `Catalog::help(input, language)`          |
+| `units` | The names of the unit of an amount, by what it counts          | `Catalog::unit(input, counted, language)` |
+
+Each gives nothing when the publisher wrote none. `counted` is the text that is sent for what the amount
+counts, not a name that stands for it. No number is converted. In a plan of
+[`nolishido-engine`](https://crates.io/crates/nolishido-engine), `PlannedInput::unit` has the unit already.
 
 ## Show an answer
 

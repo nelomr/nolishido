@@ -10,27 +10,41 @@ export type SignedPiece =
   | { readonly kind: "words"; readonly text: string }
   | ({ readonly kind: "value"; readonly before: string; readonly after: string } & ShownValue);
 
-/** What ends a part of a sentence or closes, always. */
-const CLOSES = /^[\p{Terminal_Punctuation}\p{Pe}\u2026]$/u;
+/** The signs of one side of a value. */
+interface SideSigns {
+  readonly always: RegExp;
+  /** Those that are a sign only when what is at their other side is no letter nor digit. */
+  readonly apart: RegExp;
+}
 
-/** What opens, always: a bracket, and the inverted marks of Spanish. */
-const OPENS = /^[\p{Ps}\u00BF\u00A1]$/u;
+/**
+ * What ends a part of a sentence or closes. The signs of ASCII are also inside a figure, an hour or an
+ * address. Those of a script with no spaces always have a letter after them, so they ask nothing.
+ */
+const CLOSES: SideSigns = {
+  always: /^(?![.,:;!?])[\p{Terminal_Punctuation}\p{Pe}\u2026]$/u,
+  apart: /^[.,:;!?\p{Pi}\p{Pf}"']$/u,
+};
 
-/** The same quote opens in one language and closes in another. */
-const QUOTE = /^[\p{Pi}\p{Pf}"]$/u;
+/** What opens: a bracket, and the inverted marks of Spanish. */
+const OPENS: SideSigns = {
+  always: /^[\p{Ps}\u00BF\u00A1]$/u,
+  // The same quote opens in one language and closes in another, and an apostrophe is of its word.
+  apart: /^[\p{Pi}\p{Pf}"']$/u,
+};
 
 /** With the marks, which are part of the letter that they are on. */
 const LETTER_OR_DIGIT = /^[\p{L}\p{M}\p{N}]$/u;
 
-/**
- * The signs that touch a value, from the nearest one. A quote is one only when what is at its other
- * side is no letter nor digit, so that an apostrophe stays with its word.
- */
-function signsFrom(nearestFirst: readonly string[], always: RegExp): readonly string[] {
+/** The signs that touch a value at one side, from the nearest one. */
+function signsFrom(
+  nearestFirst: readonly string[],
+  { always, apart }: SideSigns,
+): readonly string[] {
   const end = nearestFirst.findIndex(
     (character, at) =>
       !always.test(character) &&
-      !(QUOTE.test(character) && !LETTER_OR_DIGIT.test(nearestFirst[at + 1] ?? "")),
+      !(apart.test(character) && !LETTER_OR_DIGIT.test(nearestFirst[at + 1] ?? "")),
   );
   return end === -1 ? nearestFirst : nearestFirst.slice(0, end);
 }

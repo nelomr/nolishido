@@ -11,7 +11,8 @@ import { TextBlock, type TextPiece } from "../src/index.ts";
 import { EACH_ISOLATE_CUT } from "./each-isolate-cut.ts";
 import { appStyleFirst, every, inPage, linesOf, scrollsSideways, usePage } from "./in-page.ts";
 import { loadPackageFonts } from "./package-fonts.ts";
-import { linesWritten } from "./written-lines.ts";
+import { cutBoxOf, MARKS, piled, withoutMarks } from "./piled-marks.ts";
+import { linesWritten, rightSidesOf } from "./written-lines.ts";
 
 usePage();
 
@@ -452,24 +453,6 @@ test("Comma after a value of several lines", async () => {
   }).toEqual({ severalLines: true, afterTheLastWord: true, apart: 0 });
 });
 
-const MARKS = "\u0347\u0305";
-
-/** The same, with 50 marks on each letter: half of them under it and half over it. */
-const piled = (text: string): string => text.replaceAll(/\p{L}/gu, `$&${MARKS.repeat(25)}`);
-
-const lettersOf = (text: string): string => text.replaceAll(/[\u0347\u0305]/g, "");
-
-/** The nearest box that cuts what goes out over it and under it. A box in a line is never cut. */
-const cutBoxOf = (element: Element | null): Element | null => {
-  if (element === null) {
-    return null;
-  }
-  const { display, overflowY } = getComputedStyle(element);
-  return overflowY !== "visible" && display !== "inline" && display !== "contents"
-    ? element
-    : cutBoxOf(element.parentElement);
-};
-
 const linesIn = (node: Node): DOMRect[] => {
   const range = document.createRange();
   range.selectNodeContents(node);
@@ -481,7 +464,7 @@ const A_PART = 0.5;
 
 /**
  * The box that is cut around the text with marks, and how far they can go, in px, into the lines of
- * the texts out of it. No page says how far a mark is drawn, so it counts as drawn up to where it is cut.
+ * the texts out of it.
  */
 const marksIn = (host: HTMLElement): { readonly heldBy: string; readonly into: number } => {
   const nodes = textNodes(host);
@@ -499,7 +482,7 @@ const marksIn = (host: HTMLElement): { readonly heldBy: string; readonly into: n
     )
     .map((line) => Math.min(bottom, line.bottom) - Math.max(top, line.top));
   return {
-    heldBy: lettersOf(box?.textContent ?? "nothing"),
+    heldBy: withoutMarks(box?.textContent ?? "nothing"),
     into: Math.round(Math.max(0, ...depths) * 10) / 10,
   };
 };
@@ -534,17 +517,31 @@ test("Marks piled on the letters of a value", async () => {
 });
 
 test("What follows is not a sign", async () => {
-  const followers = ["%", " books", "th", "’s"];
+  const followed = [
+    ["12", "%"],
+    ["12", " books"],
+    ["12", "th"],
+    ["12", "’s"],
+    ["12", "'s"],
+    ["12", ".50 each"],
+    ["10", ":30"],
+    ["library", ".example.com"],
+  ] as const;
   await page.viewport(800, 600);
-  const lines = followers.map((each) => ({
+  const lines = followed.map(([shown, after]) => ({
     kind: "sentence" as const,
-    pieces: [words("On loan: "), number("12"), words(each)],
+    pieces: [words("At the desk: "), value(shown), words(after)],
   }));
   const host = await inPage(() => h(TextBlock, { lines }), { width: "600px" });
 
   expect(
-    every("p", host).map((each) => ({ reads: each.innerText, held: heldWith(each, "12") })),
-  ).toEqual(followers.map((each) => ({ reads: `On loan: 12${each}`, held: "12" })));
+    every("p", host).map((each) => ({
+      reads: each.innerText,
+      held: every("bdi", each).map(({ textContent }) => textContent),
+    })),
+  ).toEqual(
+    followed.map(([shown, after]) => ({ reads: `At the desk: ${shown}${after}`, held: [shown] })),
+  );
 });
 
 test("Signs in a line from right to left", async () => {
@@ -648,6 +645,20 @@ test("Code that does not fit in a line", async () => {
   });
 });
 
+test("Code of several lines in a sentence, from right to left", async () => {
+  const before = "حالة هذه الإعارة:";
+  await page.viewport(320, 600);
+  const lines = [{ kind: "sentence" as const, pieces: [words(`${before} `), value(CODE)] }];
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px", direction: "rtl" });
+  const side = boxOf(host, before)?.right ?? Number.NaN;
+  const sides = rightSidesOf(every("bdi", host)[0] ?? host);
+
+  expect({
+    severalLines: sides.length > 1,
+    awayFromTheSide: sides.map((right) => Math.round(side - right)).filter((away) => away !== 0),
+  }).toEqual({ severalLines: true, awayFromTheSide: [] });
+});
+
 test("Code with signs beside it", async () => {
   // The second one ends with a low line, so nothing but its sign follows that low line.
   const codes = [CODE, `${CODE}_`];
@@ -722,4 +733,26 @@ test("Value that is no code", async () => {
       inItsLine: held.getClientRects().length > 1,
     })),
   ).toEqual(values.map(() => ({ texts: 1, inItsLine: true })));
+});
+
+test("Word with low lines of more than 200 characters", async () => {
+  const longest = "BAY_".repeat(50);
+  await page.viewport(320, 900);
+  const lines = [longest, `${longest}S`].map((each) => ({
+    kind: "sentence" as const,
+    pieces: [words("Marked as "), value(each)],
+  }));
+  const host = await inPage(() => h(TextBlock, { lines }), { width: "288px" });
+
+  // A line can break between two texts of a code. The low line that ends it has nothing after it.
+  expect(
+    every("bdi", host).map((held) => ({
+      characters: held.textContent.length,
+      texts: textNodes(held).filter(({ textContent }) => textContent !== "").length,
+      inItsLine: held.getClientRects().length > 1,
+    })),
+  ).toEqual([
+    { characters: 200, texts: 50, inItsLine: false },
+    { characters: 201, texts: 1, inItsLine: true },
+  ]);
 });

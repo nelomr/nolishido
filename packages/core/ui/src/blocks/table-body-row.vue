@@ -45,7 +45,6 @@ defineProps<{
     --table-body-row-bar-height: 10px;
     --table-body-row-bar-number: 40px;
     /* A number stays in one line: the table scrolls sideways before. */
-    --value-text-number-display: inline;
     --value-text-number-space: nowrap;
 
     padding-block: var(--space-2);

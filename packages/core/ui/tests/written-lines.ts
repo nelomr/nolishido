@@ -28,3 +28,18 @@ export const linesWritten = (element: Element): string[] => {
   }
   return lines;
 };
+
+/** Where each line of an element ends at the right of the page. */
+export const rightSidesOf = (element: Element): number[] => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  const sides = new Map<number, number>();
+  for (const { top, right, width } of range.getClientRects()) {
+    // Where the line wraps, an engine also gives an empty box, at the end of the line before.
+    if (width > 0) {
+      const line = Math.round(top);
+      sides.set(line, Math.max(right, sides.get(line) ?? -Infinity));
+    }
+  }
+  return [...sides.values()];
+};

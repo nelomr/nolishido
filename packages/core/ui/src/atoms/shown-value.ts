@@ -22,9 +22,12 @@ const WHITE_SPACE = /\s/u;
 /** After a run of low lines, but not one that ends the text. */
 const AFTER_LOW_LINES = /(?<=_)(?!_)/u;
 
-/** Whether a text is one word with a low line in it. */
+/** How long a code can be: each place where it can break takes time to lay out. */
+const LONGEST_CODE = 200;
+
+/** Whether a text is one word with a low line in it, and no longer than a code. */
 export function isCode(text: string): boolean {
-  return text.includes("_") && !WHITE_SPACE.test(text);
+  return text.length <= LONGEST_CODE && text.includes("_") && !WHITE_SPACE.test(text);
 }
 
 /** The parts between which a line can break a code. A text that is no code is one part. */

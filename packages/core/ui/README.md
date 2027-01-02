@@ -598,9 +598,9 @@ type TextLine =
 Items that follow one another are one list. Pieces are drawn with nothing between them, so words carry their
 own spaces. A note holds words of the app. With no lines nothing is drawn.
 
-A sign that touches a value stays in its line with it: a comma, a full stop or a bracket that closes after it,
-a bracket that opens before it, and a quote that touches no letter nor digit at its other side. The value and
-its signs are in one `bdi`, so what an app cuts with a `bdi` has the signs in it.
+A sign that touches a value stays in its line with it: a bracket that closes after it, a bracket that opens
+before it, and a comma, a full stop or a quote that touches no letter nor digit at its other side. The value
+and its signs are in one `bdi`, so what an app cuts with a `bdi` has the signs in it.
 
 A class on the block sets the size of the sentences, `--text-block-sentence-size` (`var(--text-lg)`). Items
 and notes keep their own size.

@@ -36,6 +36,12 @@ test.each<Case>([
   { line: "{12}… or more", parts: ["{12}…", " or more"] },
   // Ends a part of a sentence in another writing.
   { line: "{12}، أو أكثر", parts: ["{12}،", " أو أكثر"] },
+  // Written with no spaces: a letter always follows its signs.
+  { line: "{12}、または", parts: ["{12}、", "または"] },
+  {
+    line: "{1}. {2}, {3}: {4}; {5}! {6}?",
+    parts: ["{1}.", " ", "{2},", " ", "{3}:", " ", "{4};", " ", "{5}!", " ", "{6}?"],
+  },
 ])("A sign that closes or ends goes with the value before it: $line", ({ line, parts }) => {
   expect(drawnParts(line)).toEqual(parts);
 });
@@ -53,6 +59,7 @@ test.each<Case>([
   { line: "am „{12}“ heute", parts: ["am ", "„{12}“", " heute"] },
   { line: "am »{12}« heute", parts: ["am ", "»{12}«", " heute"] },
   { line: 'on "{12}" today', parts: ["on ", '"{12}"', " today"] },
+  { line: "on '{12}' today", parts: ["on ", "'{12}'", " today"] },
   { line: "on (“{12}”), today", parts: ["on ", "(“{12}”),", " today"] },
 ])("A quote goes with the value that it is around: $line", ({ line, parts }) => {
   expect(drawnParts(line)).toEqual(parts);
@@ -63,7 +70,21 @@ test.each<Case>([
   { line: "({12}’90)", parts: ["({12}", "’90)"] },
   { line: "l’{12}, ici", parts: ["l’", "{12},", " ici"] },
   { line: '7"{12}, here', parts: ['7"', "{12},", " here"] },
+  { line: "'{12}'s shelf", parts: ["'{12}", "'s shelf"] },
+  { line: "l'{12}', ici", parts: ["l'", "{12}',", " ici"] },
 ])("A quote stays with the letter or digit that it touches: $line", ({ line, parts }) => {
+  expect(drawnParts(line)).toEqual(parts);
+});
+
+test.each<Case>([
+  { line: "{12}.50 each", parts: ["{12}", ".50 each"] },
+  { line: "{12},5 km", parts: ["{12}", ",5 km"] },
+  { line: "{10}:30", parts: ["{10}", ":30"] },
+  { line: "{12};a", parts: ["{12}", ";a"] },
+  { line: "{12}!a", parts: ["{12}", "!a"] },
+  { line: "{library}?page=2", parts: ["{library}", "?page=2"] },
+  { line: "{library}.example.com", parts: ["{library}", ".example.com"] },
+])("A sign inside a figure, an hour or an address is not taken: $line", ({ line, parts }) => {
   expect(drawnParts(line)).toEqual(parts);
 });
 

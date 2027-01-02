@@ -135,11 +135,10 @@ pointer that rests on the button or leaves it, unless it was pressed. What is in
 press, a selection or the focus inside a help that the pointer opened, it closes as one that was pressed.
 Escape, which then goes no further, a press elsewhere and a focus that leaves close it. One help is open at a
 time. It opens under the field, or over it when there is no room under, and scrolls inside itself when the
-window is short. It is as wide as its words, up to 20rem and the width of the field. Under the field of a
-row, or of a place in no row, that is under 28rem wide, it takes the whole width of the field. In no field or
-row, it keeps 16 px from the sides of the window. With `labelledBy` the button is after the field, and the
-help opens beside it when there is room: from right to left, at the left of the button. The sign of the
-button grows with the text.
+window is short. It is as wide as its words, up to 20rem, or 30rem beside its button, and never wider than the
+place of the field. Under the field of a row, or of a place in no row, that is under 28rem wide, it takes the
+whole width of that place. With `labelledBy` the button is after the field, and the help opens beside it when
+there is room: from right to left, at the left of the button. The sign of the button grows with the text.
 
 The field is as wide as its place, up to 28rem, or 10rem with `size="short"`. A value longer than its
 field ends with an ellipsis while it is not being written in.

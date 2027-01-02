@@ -67,6 +67,13 @@ const useShown = (
       shown.close();
     }
   };
+  /** What another one that opens calls: who uses the keyboard keeps the place. */
+  const giveWay = (): void => {
+    if (box.value?.contains(document.activeElement) === true) {
+      button.value?.focus({ preventScroll: true });
+    }
+    shown.close();
+  };
   const shown: Shown = {
     open,
     pinned: false,
@@ -83,10 +90,10 @@ const useShown = (
       window.removeEventListener("keydown", escaped, true);
     },
     show: (pinned) => {
-      if (closeOpen !== shown.close) {
+      if (closeOpen !== giveWay) {
         closeOpen?.();
       }
-      closeOpen = shown.close;
+      closeOpen = giveWay;
       shown.pinned = pinned;
       open.value = true;
       window.addEventListener("resize", measure);

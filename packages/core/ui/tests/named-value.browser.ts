@@ -11,6 +11,7 @@ import NamedValue from "../src/atoms/named-value.vue";
 import { FieldRow } from "../src/index.ts";
 import {
   boxesAfter,
+  drawn,
   every,
   inPage,
   isInWindow,
@@ -451,5 +452,50 @@ test("Name in a very tall row", async () => {
     state: "open",
     whole: true,
     underThatName: 4,
+  });
+});
+
+test("Value in use when another opens", async () => {
+  await page.viewport(800, 600);
+  const host = await inPage(
+    () => [
+      named(),
+      h("div", { style: { height: "300px" } }),
+      named("Borealis"),
+      h("div", { style: { height: "900px" } }),
+    ],
+    { width: "600px" },
+  );
+  expect(every("button[aria-expanded]", host)).toHaveLength(2);
+  const [first, second] = [nth("button[aria-expanded]", 0), nth("button[aria-expanded]", 1)];
+  const openedBy = (button: HTMLElement): HTMLElement =>
+    one(`#${CSS.escape(button.getAttribute("aria-controls") ?? "")}`, HTMLElement, host);
+  await userEvent.click(first);
+  await passes(0);
+  await userEvent.tab();
+  const copy = copyIn(openedBy(first));
+  const onCopy = document.activeElement === copy;
+  // The page is further on: the first name is over the window, and what it opened is still in sight.
+  window.scrollBy({ top: first.getBoundingClientRect().bottom + 4, behavior: "instant" });
+  await drawn();
+  const inSight = { name: isInWindow(first), copy: isInWindow(copy) };
+  const scrolled = window.scrollY;
+
+  await userEvent.hover(second);
+  await passes(120);
+  await drawn();
+
+  expect({
+    onCopy,
+    inSight,
+    open: [stateOf(first, openedBy(first)), stateOf(second, openedBy(second))],
+    focusOnTheFirstName: document.activeElement === first,
+    moved: window.scrollY - scrolled,
+  }).toEqual({
+    onCopy: true,
+    inSight: { name: false, copy: true },
+    open: ["closed", "open"],
+    focusOnTheFirstName: true,
+    moved: 0,
   });
 });

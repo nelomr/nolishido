@@ -132,9 +132,11 @@ const labelId = `${useId()}-label`;
   }
 
   /* Beside a field with no step, the name comes down to the middle of the box, which is as high as a
-     control or as its line with its edges, whichever is more. */
+     control or as its line with its edges, whichever is more. A field with its own label begins with
+     it, and a row that holds rows has their names to be level with. */
   @container (width >= 28rem) {
-    .field-row:has(> dd [data-hint-anchor]) > .field-row__label {
+    .field-row:has(> dd [data-hint-anchor] > :first-child input):not(:has(> dd .field-row))
+      > .field-row__label {
       --field-row-box: max(
         var(--control-height),
         var(--text-md) * var(--leading-ui) + 2 * var(--border-hair)

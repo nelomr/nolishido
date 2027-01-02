@@ -342,3 +342,44 @@ test("Name at the height of its field", async () => {
 
   expect({ asItIs, larger }).toEqual({ asItIs: "1 px at most", larger: "1 px at most" });
 });
+
+test("Name of a row with no field of its own", async () => {
+  await page.viewport(1200, 600);
+  const rowOfAField = (label: string) =>
+    h(
+      FieldRow,
+      { label },
+      {
+        default: ({ labelId }: { labelId: string }) =>
+          h(TextInput, { modelValue: "", labelledBy: labelId }),
+      },
+    );
+  const rows = () => [
+    h(FieldRow, { label: "Loans", value: "None" }),
+    h(
+      FieldRow,
+      { label: "Place" },
+      { default: () => h("dl", [rowOfAField("Room"), rowOfAField("Shelf")]) },
+    ),
+    h(
+      FieldRow,
+      { label: "Title" },
+      { default: () => h(TextInput, { modelValue: "", label: "On the spine" }) },
+    ),
+  ];
+  const host = await inPage(() => h("dl", rows()), { width: "60rem" });
+  const held = every(":scope > dl > .field-row", host);
+  const down = held.map(
+    (row) =>
+      wordsOf(one(":scope > dt bdi", HTMLElement, row)).top - row.getBoundingClientRect().top,
+  );
+  const [ofAText = Number.NaN] = down;
+
+  expect({
+    rows: held.length,
+    fields: every("input", host).length,
+    lower: down.map((from) =>
+      Math.abs(from - ofAText) <= 1 ? "1 px at most" : `${(from - ofAText).toFixed(1)} px`,
+    ),
+  }).toEqual({ rows: 3, fields: 3, lower: ["1 px at most", "1 px at most", "1 px at most"] });
+});

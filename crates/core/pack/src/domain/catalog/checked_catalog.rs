@@ -18,8 +18,8 @@ use super::route_check::require_routes;
 use super::text_check::require_safe_texts;
 use super::type_form_check::require_type_forms;
 use super::{
-    AnswerBlock, CatalogError, InputKind, LanguageText, LanguageTexts, MemberPointer, PreviewError,
-    Profile, QuestionType, Template, Topic, TypeInput, ValueFormat,
+    AnswerBlock, CatalogError, InputKind, KindForm, LanguageText, LanguageTexts, MemberPointer,
+    PreviewError, Profile, QuestionType, Template, Topic, TypeInput, ValueFormat,
 };
 
 /// A catalog that passed every check; built only by `parse_catalog`.
@@ -176,6 +176,13 @@ impl Catalog {
     #[must_use]
     pub fn takes_numbers(&self, input: &TypeInput) -> bool {
         self.kind_of(input).is_some_and(|kind| kind.takes_numbers)
+    }
+
+    /// Whether `input`, one of this catalog, takes a choice: its kind is a list of values, whatever they are.
+    #[must_use]
+    pub fn takes_a_choice(&self, input: &TypeInput) -> bool {
+        self.kind_of(input)
+            .is_some_and(|kind| matches!(kind.form, KindForm::Choice(_)))
     }
 
     /// The names that stand for a value of `input`, one of this catalog, as the catalog writes them; none

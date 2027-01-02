@@ -20,6 +20,8 @@ match &input.unit {
 }
 ```
 
+`Catalog::takes_a_choice` says whether the kind of an input is a `choice`, in a catalog of any schema.
+
 Update `nolishido-pack` and `nolishido-engine` together. `nolishido-engine` 0.6.3 accepts this version of
 `nolishido-pack`, but its plans drop the unit and say nothing.
 
